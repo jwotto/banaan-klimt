@@ -157,7 +157,7 @@
       <label class="schakel"><span>Omhoog en omlaag omdraaien <small>rechterstick</small></span><input type="checkbox" id="padOmY"><i></i></label>
       <label class="schakel"><span>Links en rechts omdraaien <small>rechterstick</small></span><input type="checkbox" id="padOmX"><i></i></label>
     </div>
-    <p class="toetsen">A of B springen, X, ZL of ZR bukken, linkerstick of kruistoets lopen (helemaal duwen is rennen), rechterstick rondkijken, LB en RB camera draaien, Start instellingen.</p>
+    <p class="toetsen">A of B springen, X, ZL of ZR bukken, linkerstick of kruistoets lopen (helemaal duwen is rennen), rechterstick rondkijken, LB camera achter Botto, RB camera draaien, Start instellingen.</p>
     <h2 class="uitlegkop">Het verhaal</h2>
     <p class="klein verhaalUitleg">Botto is stagiair bij Studio Wotto en wil carrière maken. Elke piek is een promotie. Hij klimt en klimt, op zoek naar de top. Die is er vast wel. Toch?</p>
     <h2 class="uitlegkop">Hoe speel je?</h2>
@@ -2422,7 +2422,7 @@ const S = {};
 function nieuweSpeler(start) {
   Object.assign(S, { pos: new THREE.Vector3(0, 0, 0.5), vel: new THREE.Vector3(), grond: null, coyote: 0, buffer: 0, extra: 1, afgekapt: true,
     muurN: null, muurT: 0, hang: null, klim: null, los: 0, slot: 0, onkw: 0, salto: 0, saltoDuur: 0.42, saltoRicht: 1, platt: 1, fase: 0,
-    veilig: start, veiligY: 0, feest: 0, zone: 0, piek: 0, inLift: false, paraplu: 0, kanonCool: 0, renT: 0, rent: false, renRichting: null, maxY: 0, levens: 3, stenen: 0, dood: false, valSnel: 0, combo: 0, comboT: 0, stil: 0,
+    veilig: start, veiligY: 0, feest: 0, zone: 0, piek: 0, inLift: false, paraplu: 0, kanonCool: 0, renT: 0, rent: false, stampSprong: 0, skid: 0, skidDir: null, draaitStil: false, renRichting: null, maxY: 0, levens: 3, stenen: 0, dood: false, valSnel: 0, combo: 0, comboT: 0, stil: 0,
     reeks: 0, landT: 9, buk: false, lang: false, stamp: null, stampT: 0, achter: false, kijk: new THREE.Vector3(1, 0, 0),
     flip: 1, voor: 1, rug: 0, knipper: 0, au: 0, wind: 0 });
 }
@@ -2430,7 +2430,7 @@ function nieuweSpeler(start) {
 // ------------------------------------------------------------------ invoer
 const toets = new Set();
 let springHoud = false, bukHoud = false, bukDruk = 0;
-function spring(aan) { if (aan && !springHoud) S.buffer = 0.13; springHoud = aan; }
+function spring(aan) { if (aan && !springHoud) S.buffer = 0.15; springHoud = aan; }
 function buk(aan) { if (aan && !bukHoud) bukDruk = 0.12; bukHoud = aan; }
 const SPRINGTOETS = ['Space', 'KeyK'], BUKTOETS = ['ShiftLeft', 'ShiftRight', 'KeyC', 'KeyJ'];
 addEventListener('keydown', e => {
@@ -2440,6 +2440,7 @@ addEventListener('keydown', e => {
   if (SPRINGTOETS.includes(e.code)) spring(true);
   if (BUKTOETS.includes(e.code)) buk(true);
   if (e.code === 'KeyM') zetMuziek(!muziekAan);
+  if (e.code === 'KeyR') camAchter();
   if (e.code === 'Escape') toonInstel(instEl.classList.contains('verborgen'));
 });
 addEventListener('keyup', e => {
@@ -2458,7 +2459,8 @@ for (const [id, f] of [['springKnop', spring], ['bukKnop', buk]]) {
   el.addEventListener('pointerup', los); el.addEventListener('pointercancel', los);
 }
 // camera: met de muis slepen (overal) of op een scherm rechts slepen; scrollen = in- en uitzoomen
-const cam = { yaw: 0, pitch: 0.5, dist: 11.5, hand: 9, x: 0, z: 0 };
+const cam = { yaw: 0, pitch: 0.5, dist: 11.5, hand: 9, x: 0, z: 0, terug: null };
+function camAchter() { cam.terug = Math.atan2(-S.kijk.x, -S.kijk.z); cam.hand = 9; }
 const sleep = { id: null, x: 0, y: 0 };
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 renderer.domElement.addEventListener('pointerdown', e => {
@@ -2482,7 +2484,7 @@ addEventListener('pointermove', e => {
     const dx = vast ? e.movementX : e.clientX - sleep.x, dy = vast ? e.movementY : e.clientY - sleep.y;
     cam.yaw -= dx * 0.005 * f;
     cam.pitch = klem(cam.pitch + dy * 0.004 * f, 0.08, 1.3);
-    sleep.x = e.clientX; sleep.y = e.clientY; cam.hand = 0;
+    sleep.x = e.clientX; sleep.y = e.clientY; cam.hand = 0; cam.terug = null;
     return;
   }
   if (e.pointerId !== stick.id) return;
@@ -2528,10 +2530,10 @@ function leesPad(dt) {
   // camera: rechterstick rondkijken, LB en RB draaien
   if (pad.rx || pad.ry) {
     cam.yaw -= pad.rx * (padInst.omX ? -1 : 1) * padInst.gevoel * 2.6 * dt;
-    cam.pitch = klem(cam.pitch + pad.ry * (padInst.omY ? -1 : 1) * padInst.gevoel * 1.6 * dt, 0.08, 1.3); cam.hand = 0;
+    cam.pitch = klem(cam.pitch + pad.ry * (padInst.omY ? -1 : 1) * padInst.gevoel * 1.6 * dt, 0.08, 1.3); cam.hand = 0; cam.terug = null;
   }
-  if (nu[4]) { cam.yaw += dt * 2.2; cam.hand = 0; }
-  if (nu[5]) { cam.yaw -= dt * 2.2; cam.hand = 0; }
+  if (gedrukt(4)) camAchter();
+  if (nu[5]) { cam.yaw -= dt * 2.4; cam.hand = 0; cam.terug = null; }
 }
 function padStatus() {
   const el = document.getElementById('padStatus'); if (!el) return;
@@ -2539,6 +2541,14 @@ function padStatus() {
 }
 addEventListener('gamepadconnected', () => { leesPad(0); melding('Controller gevonden!'); });
 addEventListener('gamepaddisconnected', () => leesPad(0));
+function invoerRuw() {
+  let x = pad.x, z = pad.y;
+  if (toets.has('ArrowLeft') || toets.has('KeyA')) x -= 1;
+  if (toets.has('ArrowRight') || toets.has('KeyD')) x += 1;
+  if (toets.has('ArrowUp') || toets.has('KeyW')) z -= 1;
+  if (toets.has('ArrowDown') || toets.has('KeyS')) z += 1;
+  return { x: x + stick.x, z: z + stick.y };
+}
 function invoer() {
   let x = pad.x, z = pad.y;
   if (toets.has('ArrowLeft') || toets.has('KeyA')) x -= 1;
@@ -2805,8 +2815,15 @@ function update(dt) {
   }
 
   const inp = invoer();
-  S.buffer -= dt; bukDruk -= dt; S.muurT -= dt; S.slot -= dt; S.onkw -= dt; S.landT += dt; S.au -= dt;
+  S.buffer -= dt; bukDruk -= dt; S.muurT -= dt; S.slot -= dt; S.onkw -= dt; S.landT += dt; S.au -= dt; S.stampSprong -= dt; S.skid -= dt;
   const hor = Math.hypot(S.vel.x, S.vel.z);
+  // Stilstaan met alleen links of rechts (pijltje of stick opzij): de camera draait om Botto heen en hij draait mee.
+  // Met omhoog erbij loop je. Stuur je de camera zelf (muis, rechterstick, Q/E), dan is opzij gewoon opzij lopen.
+  const ruw = invoerRuw(); S.draaitStil = false;
+  if (S.grond && !S.hang && !S.klim && hor < 1.2 && Math.abs(ruw.z) < 0.35 && Math.abs(ruw.x) > 0.45 && cam.hand > 1.5 && !S.buk) {
+    cam.yaw -= Math.sign(ruw.x) * Math.min(1, Math.abs(ruw.x)) * 2.6 * dt; cam.terug = null;
+    S.kijk.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)); inp.set(0, 0, 0); S.draaitStil = true;
+  }
 
   if (S.klim) {
     const k = S.klim; k.t += dt / 0.32;
@@ -2828,7 +2845,11 @@ function update(dt) {
     else S.los = 0;
   } else if (S.stamp === 'draai') {
     S.vel.set(0, 0, 0); S.stampT -= dt;
-    if (S.stampT <= 0) { S.stamp = 'val'; S.vel.y = -32; }
+    if (S.buffer > 0) {   // duik (Odyssey): tijdens het stampen springen = schuin vooruit duiken
+      S.buffer = 0; S.stamp = null; const v = inp.lengthSq() > 0.01 ? inp.clone().normalize() : S.kijk.clone();
+      S.vel.set(v.x * 11.5, 5.5, v.z * 11.5); S.kijk.copy(v); S.lang = true; S.afgekapt = true; S.extra = 0;
+      salto(S.flip, 0.45); klank('verre'); stof(S.pos, 6);
+    } else if (S.stampT <= 0) { S.stamp = 'val'; S.vel.y = -32; }
   } else {
     // bukken op de grond (een bukdruk op de grond is nooit een stamp)
     const wasBuk = S.buk;
@@ -2846,17 +2867,24 @@ function update(dt) {
         // Rennen zoals in Mario 64/Odyssey: stick helemaal duwen is rennen. Op het toetsenbord (geen half indrukken) ga je
         // na een halve seconde in dezelfde richting vanzelf rennen; omdraaien of loslaten is weer lopen.
         const kracht = inp.length(), richting = kracht > 0.1 ? inp.clone().normalize() : null;
+        // skid: hard rennen en ineens de andere kant op duwen = remmen met een stofwolkje (springen = zijwaartse salto)
+        if (S.grond && richting && hor > SNEL * 0.85 && S.skid <= 0 && richting.dot(new THREE.Vector3(S.vel.x, 0, S.vel.z).normalize()) < -0.55) {
+          S.skid = 0.2; S.skidDir = richting.clone(); klank('glij', 1); stof(S.pos, 6);
+        }
         if (richting && kracht > 0.85 && (!S.renRichting || richting.dot(S.renRichting) > 0.7)) S.renT += dt; else S.renT = 0;
         if (richting) S.renRichting = richting;
         S.rent = S.grond ? S.renT > 0.45 : S.rent;                                     // in de lucht houd je je vaart
         const max = S.buk ? 2.2 : S.rent ? REN : SNEL;
         // strak: snel op snelheid, meteen stoppen als je loslaat, en goed sturen in de lucht
         const acc = (S.grond ? (S.buk ? 12 : kracht < 0.1 ? 95 : 80) : 34) * dt;
-        S.vel.x += klem(inp.x * max - S.vel.x, -acc, acc);
-        S.vel.z += klem(inp.z * max - S.vel.z, -acc, acc);
+        if (S.skid > 0 && S.grond) { const f = Math.exp(-dt * 16); S.vel.x *= f; S.vel.z *= f; }
+        else {
+          S.vel.x += klem(inp.x * max - S.vel.x, -acc, acc);
+          S.vel.z += klem(inp.z * max - S.vel.z, -acc, acc);
+        }
       }
     }
-    S.vel.y += ZWAARTE * dt;
+    S.vel.y += ZWAARTE * dt * (S.vel.y < 0 && !S.lang && S.paraplu <= 0 && !S.inLift ? 1.2 : 1);
     for (const l of liften) {   // ufo-lift: in de straal word je omhoog gezogen en blijf je bovenin zweven
       if (Math.hypot(S.pos.x - l.x, S.pos.z - l.z) < l.r && S.pos.y > l.y0 - 0.5 && S.pos.y < l.y1 + 0.5 && !S.stamp) {
         S.vel.y = S.pos.y < l.y1 - 0.6 ? Math.max(S.vel.y, 6.5) : Math.max(S.vel.y, -0.5) * 0.6; S.extra = 1;
@@ -2876,7 +2904,12 @@ function update(dt) {
     if (S.buffer > 0 && S.stamp !== 'val') {
       if (S.grond || S.coyote > 0) {
         S.grond = null; S.coyote = 0; S.buffer = 0; S.afgekapt = false; S.achter = false;
-        if ((S.buk || bukHoud) && hor > 3.2) {                         // verre sprong
+        if (S.skid > 0 && S.skidDir) {                                 // zijwaartse salto (uit een skid)
+          S.vel.set(S.skidDir.x * 3.5, SPRONGEN[2] * 1.05, S.skidDir.z * 3.5); S.kijk.copy(S.skidDir); S.skid = 0; S.afgekapt = true; S.reeks = 0;
+          salto(S.flip, 0.65); klank('sprong3'); stof(S.pos, 8); S.platt = 1.3;
+        } else if (S.stampSprong > 0) {                                // stampsprong: meteen na een stamp-landing extra hoog
+          S.vel.y = SPRONGEN[2] * 1.12; S.stampSprong = 0; S.afgekapt = true; S.reeks = 0; salto(S.flip, 0.6); klank('sprong3'); stof(S.pos, 10); S.platt = 1.35;
+        } else if ((S.buk || bukHoud) && hor > 3.2) {                         // verre sprong
           const dir = new THREE.Vector3(S.vel.x, 0, S.vel.z).normalize();
           S.vel.set(dir.x * LANG, 8.6, dir.z * LANG); S.lang = true; S.afgekapt = true; S.reeks = 0;
           klank('verre'); stof(S.pos, 8); S.platt = 1.15;
@@ -2912,7 +2945,7 @@ function update(dt) {
     if (!geland) S.valSnel = Math.max(0, -S.vel.y);
     S.grond = geland;
     if (S.grond) {
-      S.coyote = 0.1; S.extra = 1; S.muurN = null; S.lang = false; S.achter = false;
+      S.coyote = 0.12; S.extra = 1; S.muurN = null; S.lang = false; S.achter = false;
       const g = S.grond;
       if (wasLucht) {
         S.landT = 0;
@@ -2920,7 +2953,7 @@ function update(dt) {
         if (S.stamp !== 'val') klank(g.soort === 'beweeg' || g.soort === 'brokkel' ? 'plaat' : g.soort === 'muur' ? 'speaker' : 'land', S.valSnel);
         stof(S.pos, 4 + Math.floor(S.valSnel / 2)); if (S.valSnel > 18) { schud = Math.max(schud, 0.15); }
         if (S.stamp === 'val') {
-          S.stamp = null; S.platt = 0.55; schud = Math.max(schud, 0.35);
+          S.stamp = null; S.platt = 0.55; schud = Math.max(schud, 0.35); S.stampSprong = 0.28;
           stoot(S.pos.clone().setY(S.pos.y + 0.15), 24, [K.CREAM, K.ZON, K.BUBBLEGUM], 6, 0.5, 1.1, 0.2, true);
           klank('stampLand');
           if (g.soort === 'kist') { breekKist(g); S.grond = null; S.vel.y = 9; }
@@ -3386,20 +3419,37 @@ function zetZicht(s, stand) {
   });
 }
 function volgCamera(dt) {
-  const doelY = Math.max(S.pos.y, S.veiligY - 3);
-  focus.y += (doelY - focus.y) * (1 - Math.exp(-dt * 4));
-  const k = 1 - Math.exp(-dt * 6);
-  cam.x += (S.pos.x - cam.x) * k; cam.z += (S.pos.z - cam.z) * k;
-  if (toets.has('KeyQ')) { cam.yaw += dt * 2.2; cam.hand = 0; }
-  if (toets.has('KeyE')) { cam.yaw -= dt * 2.2; cam.hand = 0; }
+  // Camera zoals Mario Odyssey. Hoogte: in de lucht blijft hij op de hoogte waar je afsprong, pas bij landen (of als je
+  // ver valt of hoog boven die hoogte komt) gaat hij mee. Zo blijft het beeld rustig bij elke sprong.
+  if (S.grond || S.hang || S.klim) cam.landY = S.pos.y;
+  const ly = cam.landY ?? S.pos.y;
+  const luchtY = S.pos.y < ly - 0.4 ? S.pos.y : S.pos.y > ly + 3 ? S.pos.y - 3 : ly;
+  const doelY = Math.max(S.grond || S.hang ? S.pos.y : luchtY, S.veiligY - 3);
+  focus.y += (doelY - focus.y) * (1 - Math.exp(-dt * (S.pos.y < ly - 2 ? 9 : 5)));
+  // een stukje vooruitkijken in de looprichting
+  const hor = Math.hypot(S.vel.x, S.vel.z), kv = 1 - Math.exp(-dt * 3);
+  cam.vx = (cam.vx || 0) + (S.vel.x * 0.28 - (cam.vx || 0)) * kv; cam.vz = (cam.vz || 0) + (S.vel.z * 0.28 - (cam.vz || 0)) * kv;
+  const k = 1 - Math.exp(-dt * 7);
+  cam.x += (S.pos.x + cam.vx - cam.x) * k; cam.z += (S.pos.z + cam.vz - cam.z) * k;
+  // zelf draaien (muis, rechterstick, Q/E) gaat altijd voor; de automaat komt pas zacht terug als je loslaat
+  if (toets.has('KeyQ')) { cam.yaw += dt * 2.4; cam.hand = 0; cam.terug = null; }
+  if (toets.has('KeyE')) { cam.yaw -= dt * 2.4; cam.hand = 0; cam.terug = null; }
   cam.hand += dt;
-  // tijdens het rennen draait de camera zachtjes achter Botto aan (niet als je naar de camera toe rent)
-  const hor = Math.hypot(S.vel.x, S.vel.z);
-  if (speelt && cam.hand > 1.2 && hor > 3 && !S.hang) {
-    const doel = Math.atan2(-S.kijk.x, -S.kijk.z), d = Math.atan2(Math.sin(doel - cam.yaw), Math.cos(doel - cam.yaw));
-    if (Math.abs(d) < 1.9) cam.yaw += d * Math.min(1, dt * 0.7);
+  const auto = speelt ? klem((cam.hand - 0.35) / 1.2, 0, 1) : 0;
+  // terugzetten achter Botto (R, of LB op de controller): snel en vloeiend
+  if (cam.terug !== null && cam.terug !== undefined) {
+    const d = Math.atan2(Math.sin(cam.terug - cam.yaw), Math.cos(cam.terug - cam.yaw));
+    cam.yaw += d * Math.min(1, dt * 10); if (Math.abs(d) < 0.01) cam.terug = null;
+  } else if (auto > 0 && !S.hang && !S.klim) {
+    // lui meedraaien: alleen door zijwaarts te lopen (zoals Odyssey). Naar de camera toe lopen draait hem niet om.
+    const zij = S.vel.x * Math.cos(cam.yaw) - S.vel.z * Math.sin(cam.yaw);
+    cam.yaw -= zij / Math.max(6, cam.dist) * 0.75 * auto * (S.grond ? 1 : 0.5) * dt;
+    // de hoek omhoog/omlaag zakt rustig terug naar de standaard
+    if (cam.hand > 2.5) cam.pitch += (0.45 - cam.pitch) * Math.min(1, dt * 0.6);
   }
-  const ver = camera.aspect < 1 ? 1.3 : 1, gewenst = cam.dist * ver;
+  // iets uitzoomen bij rennen en hoge sprongen
+  cam.zoom = (cam.zoom || 1) + ((1 + 0.14 * klem(hor / REN, 0, 1) + (S.grond ? 0 : 0.06)) - (cam.zoom || 1)) * Math.min(1, dt * 2);
+  const ver = camera.aspect < 1 ? 1.3 : 1, gewenst = cam.dist * ver * cam.zoom;
   const tx = cam.x, ty = focus.y + 1.6, tz = cam.z;
   const ux = Math.sin(cam.yaw) * Math.cos(cam.pitch), uy = Math.sin(cam.pitch), uz = Math.cos(cam.yaw) * Math.cos(cam.pitch);
   // Wat tussen de camera en Botto in hangt, verdwijnt zolang het in de weg zit (de camera blijft gewoon staan).
@@ -3658,7 +3708,7 @@ function lus() {
   if (speelt || startEl.classList.contains('zuigen') || startEl.classList.contains('verborgen')) renderer.render(scene, camera);
 }
 lus();
-window.__spel = { S, get solids() { return solids; }, renderer, test: { dingNamen: () => DING_NAMEN, paraplu: (x, y, z) => maakParaplu(x, y, z), maakDingVoorTest: naam => { const s = maakDing(naam, 300 + Math.random() * 50, 50, Math.random() * 50, 1, true); return s; }, galerij: (deel = 0) => { const namen = DING_NAMEN.slice(deel * 26, deel * 26 + 26); namen.forEach((n, i) => { const s = maakDing(n, 500 + (i % 7) * 9, 300, (Math.floor(i / 7)) * 9, 1, true); }); S.pos.set(500 + 27, 300, 14); S.grond = null; cam.yaw = 0; cam.pitch = 0.75; cam.dist = 34; cam.x = 527; cam.z = 14; focus.y = 300; renderer.render(scene, camera); camera.position.set(527, 330, 48); camera.lookAt(527, 300, 12); renderer.render(scene, camera); return namen.length; }, dingTest: () => { const fout = []; let x = 0; for (const n of DING_NAMEN) { try { const s = maakDing(n, 200 + (x++) * 9, 300, 0, 1, true); if (!s) fout.push(n + ': null'); } catch (e) { fout.push(n + ': ' + e.message); } } return { aantal: DING_NAMEN.length, fout }; }, gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
+window.__spel = { S, cam, get solids() { return solids; }, renderer, test: { dingNamen: () => DING_NAMEN, paraplu: (x, y, z) => maakParaplu(x, y, z), maakDingVoorTest: naam => { const s = maakDing(naam, 300 + Math.random() * 50, 50, Math.random() * 50, 1, true); return s; }, galerij: (deel = 0) => { const namen = DING_NAMEN.slice(deel * 26, deel * 26 + 26); namen.forEach((n, i) => { const s = maakDing(n, 500 + (i % 7) * 9, 300, (Math.floor(i / 7)) * 9, 1, true); }); S.pos.set(500 + 27, 300, 14); S.grond = null; cam.yaw = 0; cam.pitch = 0.75; cam.dist = 34; cam.x = 527; cam.z = 14; focus.y = 300; renderer.render(scene, camera); camera.position.set(527, 330, 48); camera.lookAt(527, 300, 12); renderer.render(scene, camera); return namen.length; }, dingTest: () => { const fout = []; let x = 0; for (const n of DING_NAMEN) { try { const s = maakDing(n, 200 + (x++) * 9, 300, 0, 1, true); if (!s) fout.push(n + ': null'); } catch (e) { fout.push(n + ': ' + e.message); } } return { aantal: DING_NAMEN.length, fout }; }, gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
 </script>
 </body>
 </html>
