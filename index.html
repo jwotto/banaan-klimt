@@ -3230,6 +3230,7 @@ function update(dt) {
       const g = S.grond;
       if (wasLucht) {
         S.landT = 0;
+        if (g.genSnap && g !== cam.laatstePlat) { cam.laatstePlat = g; cam.vooruit = 1.4; }
         S.platt = klem(1 - S.valSnel * 0.022, 0.6, 0.85);
         if (S.stamp !== 'val') klank(g.soort === 'beweeg' || g.soort === 'brokkel' ? 'plaat' : g.soort === 'muur' ? 'speaker' : 'land', S.valSnel);
         stof(S.pos, 4 + Math.floor(S.valSnel / 2)); if (S.valSnel > 18) { schud = Math.max(schud, 0.15); }
@@ -3734,13 +3735,12 @@ function volgCamera(dt) {
     // achter Botto aan: stilstaand draaien = strak mee, lopen en rennen = vlot (hoe harder, hoe sneller), in de lucht rustiger
     // achter Botto, maar een stukje gedraaid richting het volgende platform (als dat ongeveer voor je ligt)
     let wilYaw = S.koers;
-    const doelC = S.grond && !S.draaitStil ? routeDoel() : null;
+    // alleen net na een landing op een nieuw platform: even een stukje vooruitkijken naar het volgende
+    const doelC = cam.vooruit > 0 && S.grond && !S.draaitStil ? routeDoel() : null;
     if (doelC) { const dx = doelC.x - S.pos.x, dz = doelC.z - S.pos.z; if (Math.hypot(dx, dz) > 2) { const v = hoekVerschil(Math.atan2(-dx, -dz), S.koers); if (Math.abs(v) < 1.3) wilYaw += klem(v, -0.7, 0.7) * 0.45; } }
-    // soepel: de camera draait als een gedempte veer achter Botto aan (zachte start, zachte stop, nooit schokkerig)
     const d = hoekVerschil(wilYaw, cam.yaw);
-    const w = (!S.grond ? 1.6 : S.draaitStil ? 5 : 2.4 + 1.4 * klem(hor / REN, 0, 1)) * auto;
-    cam.yawV = (cam.yawV || 0) + (w * w * d - 2 * w * (cam.yawV || 0)) * dt;
-    cam.yaw += cam.yawV * dt;
+    const snel = !S.grond ? 1.6 : S.draaitStil ? 9 : 3.2 + 2.6 * klem(hor / REN, 0, 1);
+    cam.yaw += d * Math.min(1, dt * snel * auto);
     cam.rust = 0;
     if (cam.hand > 2.5) cam.pitch += (0.42 - cam.pitch) * Math.min(1, dt * 0.8);
   } else if (auto > 0 && !S.klim && (cam.rust = (cam.rust || 0) + dt) > 1.2) {
@@ -3758,7 +3758,7 @@ function volgCamera(dt) {
       cam.pitch += (wilP - cam.pitch) * Math.min(1, dt * 0.8 * auto);
     }
   }
-  if (Math.abs(cam.yaw - yawVoor - (cam.yawV || 0) * dt) > 1e-6) cam.yawV = 0;   // niet de veer gebruikt: veer stil
+  cam.vooruit = Math.max(0, (cam.vooruit || 0) - dt);
   // iets uitzoomen bij rennen en hoge sprongen
   cam.zoom = (cam.zoom || 1) + ((1 + 0.14 * klem(hor / REN, 0, 1) + (S.grond ? 0 : 0.06)) - (cam.zoom || 1)) * Math.min(1, dt * 2);
   const ver = camera.aspect < 1 ? 1.3 : 1, gewenst = cam.dist * ver * cam.zoom;
