@@ -25,7 +25,7 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 - **Controller:** A of B springen, X, ZL of ZR bukken, linkerstick of kruistoets lopen (helemaal duwen is rennen),
   rechterstick rondkijken, LB en RB camera draaien, Start instellingen. In de instellingen: hoe snel je rondkijkt, de dode
   zone en assen omdraaien (`leesPad`, bewaard in `localStorage`).
-- **FPS-teller:** linksboven onder de hoogte, met hoe scherp er getekend wordt (aan/uit in de instellingen). Op telefoons tekent de game zonder MSAA en met maximaal 1,5x scherpte, en het plaatje van Botto en de dansers wordt op halve snelheid bijgewerkt.
+- **FPS-teller:** bovenaan onder de hoogte, met hoe scherp er getekend wordt (aan/uit in de instellingen). Op telefoons tekent de game zonder MSAA en met maximaal 1,5x scherpte, en het plaatje van Botto en de dansers wordt op halve snelheid bijgewerkt.
 - **Volledig scherm:** bij Start gaat de game meteen schermvullend; Esc of de schakelaar in de instellingen maakt hem weer klein.
 - **Instellingen (tandwiel, altijd rechtsboven in beeld):** muziek, geluidjes, volledig scherm, het verhaal, de uitleg en Stoppen (terug naar het startscherm).
 - **Nieuwe wereld na game over:** ben je alle drie je levens kwijt, dan begin je vanaf je laatste piek in een opnieuw gegenereerde wereld. Een gewone val zet je terug op hetzelfde level.
