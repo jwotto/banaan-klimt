@@ -13,6 +13,9 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 - **Toetsen:** pijltjes of WASD, spatie springen, shift of C bukken, Q/E camera draaien, slepen met de muis is
   rondkijken (de muis blijft dan vast staan), scrollen is zoomen, M muziek, Esc instellingen. Op een scherm: links
   slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Eerst laadt alles in (beat, eerste muziekstuk, applaus, lettertypes; de knop zegt dan "Laden…"), zodat het geluid meteen klopt. Op het startscherm (geel met roze spikkels) dansen Botto, Jantje Willie en Jaimy op een kale beat. Staat het geluid nog uit (de browser wacht op een klik), dan zet de eerste tik of toets de beat aan en start de volgende het spel; de Start-knop start altijd meteen.
+- **Controller:** A of B springen, X, ZL of ZR bukken, linkerstick of kruistoets lopen (helemaal duwen is rennen),
+  rechterstick rondkijken, LB en RB camera draaien, Start instellingen. In de instellingen: hoe snel je rondkijkt, de dode
+  zone en assen omdraaien (`leesPad`, bewaard in `localStorage`).
 - **Volledig scherm:** bij Start gaat de game meteen schermvullend; Esc of de schakelaar in de instellingen maakt hem weer klein.
 - **Instellingen (tandwiel, altijd rechtsboven in beeld):** muziek, geluidjes, volledig scherm, het verhaal, de uitleg en Stoppen (terug naar het startscherm).
 - **Pieken = promoties:** elke 35 m een groot eiland met Jantje Willie en Jaimy. Ze feliciteren Botto met zijn nieuwe functie

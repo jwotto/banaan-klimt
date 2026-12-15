@@ -31,7 +31,9 @@
   .knop.twee { background:var(--cream); font-size:1.06rem; padding:8px 18px; margin-top:10px; }
   .schakels { text-align:left; margin:8px 0 16px; }
   .schakel { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:2px dashed rgba(26,26,46,.2); font-weight:700; font-size:1.12rem; cursor:pointer; }
-  .schakel small { display:block; font-weight:500; font-size:0.812rem; opacity:.75; }
+  .schuif { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:2px dashed rgba(26,26,46,.2); font-weight:700; font-size:1.12rem; }
+  .schuif input { width:min(11rem, 40%); flex-shrink:0; accent-color:var(--blauw); height:1.6rem; }
+  .schuif small, .schakel small { display:block; font-weight:500; font-size:0.812rem; opacity:.75; }
   .schakel input { position:absolute; opacity:0; pointer-events:none; }
   .schakel i { flex:none; width:58px; height:32px; border-radius:20px; background:var(--bubblegum); border:3px solid var(--ink); position:relative; transition:background .15s; }
   .schakel i::after { content:''; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:var(--cream); border:3px solid var(--ink); transition:left .15s; }
@@ -147,6 +149,15 @@
       <label class="schakel"><span>Geluidjes</span><input type="checkbox" id="setGeluid"><i></i></label>
       <label class="schakel" id="volRij"><span>Volledig scherm <small>Esc maakt hem weer klein</small></span><input type="checkbox" id="setVol"><i></i></label>
     </div>
+    <h2 class="uitlegkop">Controller</h2>
+    <p class="klein padStatus" id="padStatus">Geen controller gevonden. Sluit er een aan en druk op een knop.</p>
+    <div class="schakels">
+      <label class="schuif"><span>Rondkijken <small>hoe snel de rechterstick draait</small></span><input type="range" id="padGevoel" min="0.4" max="2.5" step="0.1"></label>
+      <label class="schuif"><span>Dode zone <small>hoe ver je een stick moet duwen voor hij reageert</small></span><input type="range" id="padDood" min="0.05" max="0.4" step="0.01"></label>
+      <label class="schakel"><span>Omhoog en omlaag omdraaien <small>rechterstick</small></span><input type="checkbox" id="padOmY"><i></i></label>
+      <label class="schakel"><span>Links en rechts omdraaien <small>rechterstick</small></span><input type="checkbox" id="padOmX"><i></i></label>
+    </div>
+    <p class="toetsen">A of B springen, X, ZL of ZR bukken, linkerstick of kruistoets lopen (helemaal duwen is rennen), rechterstick rondkijken, LB en RB camera draaien, Start instellingen.</p>
     <h2 class="uitlegkop">Het verhaal</h2>
     <p class="klein verhaalUitleg">Botto is stagiair bij Studio Wotto en wil carrière maken. Elke piek is een promotie. Hij klimt en klimt, op zoek naar de top. Die is er vast wel. Toch?</p>
     <h2 class="uitlegkop">Hoe speel je?</h2>
@@ -2441,8 +2452,49 @@ const stickLos = e => {
 renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); cam.dist = klem(cam.dist * (1 + e.deltaY * 0.001), 6, 20); }, { passive: false });
 addEventListener('pointerup', stickLos); addEventListener('pointercancel', stickLos);
 
+// ---------------- controller (Gamepad API, standaard indeling: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 ZL, 7 ZR, 9 Start, 12-15 kruistoets)
+const pad = { x: 0, y: 0, rx: 0, ry: 0, knop: [], naam: '' };
+const padInst = { gevoel: 1.2, dood: 0.18, omY: false, omX: false };
+try { Object.assign(padInst, JSON.parse(localStorage.getItem('banaan-klimt-controller')) || {}); } catch {}
+const bewaarPad = () => { try { localStorage.setItem('banaan-klimt-controller', JSON.stringify(padInst)); } catch {} };
+function dood(x, y) {   // dode zone, rond, en daarna weer van 0 tot 1
+  const l = Math.hypot(x, y); if (l < padInst.dood) return [0, 0];
+  const k = Math.min(1, (l - padInst.dood) / (1 - padInst.dood)) / l; return [x * k, y * k];
+}
+function leesPad(dt) {
+  const gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(g => g && g.connected);
+  if (!gp) { if (pad.naam) { pad.naam = ''; padStatus(); } pad.x = pad.y = pad.rx = pad.ry = 0; return; }
+  if (pad.naam !== gp.id) { pad.naam = gp.id; padStatus(); }
+  const as = i => gp.axes[i] || 0, k = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+  [pad.x, pad.y] = dood(as(0), as(1));
+  [pad.rx, pad.ry] = dood(as(2), as(3));
+  if (k(14)) pad.x = -1; if (k(15)) pad.x = 1; if (k(12)) pad.y = -1; if (k(13)) pad.y = 1;
+  const nu = gp.buttons.map((_, i) => k(i)), was = pad.knop, gedrukt = i => nu[i] && !was[i], los = i => !nu[i] && was[i];
+  pad.knop = nu;
+  const instOpen = !instEl.classList.contains('verborgen');
+  if (gedrukt(9)) { maakAudio(); toonInstel(!instOpen); return; }
+  if (instOpen) { if (gedrukt(1)) toonInstel(false); return; }
+  if (!speelt && magStarten()) { if (gedrukt(0) || gedrukt(1)) { wekBeat(); verder(); } return; }
+  // springen (A of B), bukken (X, ZL of ZR)
+  const sp = nu[0] || nu[1], bk = nu[2] || nu[6] || nu[7];
+  if (sp && !springHoud) spring(true); else if (!sp && springHoud && (los(0) || los(1))) spring(false);
+  if (bk && !bukHoud) buk(true); else if (!bk && bukHoud && (los(2) || los(6) || los(7))) buk(false);
+  // camera: rechterstick rondkijken, LB en RB draaien
+  if (pad.rx || pad.ry) {
+    cam.yaw -= pad.rx * (padInst.omX ? -1 : 1) * padInst.gevoel * 2.6 * dt;
+    cam.pitch = klem(cam.pitch + pad.ry * (padInst.omY ? -1 : 1) * padInst.gevoel * 1.6 * dt, 0.08, 1.3); cam.hand = 0;
+  }
+  if (nu[4]) { cam.yaw += dt * 2.2; cam.hand = 0; }
+  if (nu[5]) { cam.yaw -= dt * 2.2; cam.hand = 0; }
+}
+function padStatus() {
+  const el = document.getElementById('padStatus'); if (!el) return;
+  el.textContent = pad.naam ? 'Controller gevonden: ' + pad.naam.replace(/\s*\(.*$/, '') : 'Geen controller gevonden. Sluit er een aan en druk op een knop.';
+}
+addEventListener('gamepadconnected', () => { leesPad(0); melding('Controller gevonden!'); });
+addEventListener('gamepaddisconnected', () => leesPad(0));
 function invoer() {
-  let x = 0, z = 0;
+  let x = pad.x, z = pad.y;
   if (toets.has('ArrowLeft') || toets.has('KeyA')) x -= 1;
   if (toets.has('ArrowRight') || toets.has('KeyD')) x += 1;
   if (toets.has('ArrowUp') || toets.has('KeyW')) z -= 1;
@@ -3481,6 +3533,15 @@ function volScherm(aan) {
   if (!aan && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 document.getElementById('setVol').addEventListener('change', e => volScherm(e.target.checked));
+for (const [id, sleutel] of [['padGevoel', 'gevoel'], ['padDood', 'dood']]) {
+  const el = document.getElementById(id); el.value = padInst[sleutel];
+  el.addEventListener('input', () => { padInst[sleutel] = +el.value; bewaarPad(); });
+}
+for (const [id, sleutel] of [['padOmY', 'omY'], ['padOmX', 'omX']]) {
+  const el = document.getElementById(id); el.checked = padInst[sleutel];
+  el.addEventListener('change', () => { padInst[sleutel] = el.checked; bewaarPad(); });
+}
+padStatus();
 document.addEventListener('fullscreenchange', () => { document.getElementById('setVol').checked = !!document.fullscreenElement; });
 document.getElementById('setMuziek').addEventListener('change', e => zetMuziek(e.target.checked));
 document.getElementById('setGeluid').addEventListener('change', e => { inst.geluid = e.target.checked; try { localStorage.setItem('banaan-klimt-geluidjes', inst.geluid ? 'aan' : 'uit'); } catch {} piep(587, 880, 0.12); });
@@ -3518,6 +3579,7 @@ function lus() {
   requestAnimationFrame(lus);
   if (weg || testPauze) return;
   const ruw = klok.getDelta(), dt = Math.min(ruw, 1 / 30); stuurKwaliteit(ruw); beeldNr++;
+  try { leesPad(dt); } catch {}
   if (speelt && !pauze) {
     update(dt);
     if (volgendeMijl < mijlpalen.length && S.maxY >= mijlpalen[volgendeMijl]) {
