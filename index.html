@@ -566,10 +566,12 @@ function tekenDanser(d) {
   else { for (const ox of [-16, 16]) { g.beginPath(); g.arc(kx + ox, ky - 2, 8, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); } }   // lachende oogjes
   // lach
   g.beginPath(); g.moveTo(kx - 20, ky + 20); g.quadraticCurveTo(kx, ky + 42 + 4 * klap, kx + 20, ky + 20); g.closePath(); g.fillStyle = HEX.CREAM; g.fill(); g.lineWidth = 4; g.stroke();
-  // snor (en Jaimy's sik)
-  const snor = jan ? SNOR_JAN : HAAR_JAIMY;
-  vul(() => { g.moveTo(kx, ky + 12); g.quadraticCurveTo(kx - 18, ky + 4, kx - 28, ky + 20); g.quadraticCurveTo(kx - 14, ky + 16, kx, ky + 18); g.quadraticCurveTo(kx + 14, ky + 16, kx + 28, ky + 20); g.quadraticCurveTo(kx + 18, ky + 4, kx, ky + 12); }, snor);
-  if (!jan) vul(() => { g.moveTo(kx - 10, ky + 40); g.quadraticCurveTo(kx, ky + 62, kx + 10, ky + 40); g.closePath(); }, HAAR_JAIMY);
+  // Jantje Willie: snor. Jaimy: een ringbaardje (snor en sik in één rondje om de mond)
+  if (jan) vul(() => { g.moveTo(kx, ky + 12); g.quadraticCurveTo(kx - 18, ky + 4, kx - 28, ky + 20); g.quadraticCurveTo(kx - 14, ky + 16, kx, ky + 18); g.quadraticCurveTo(kx + 14, ky + 16, kx + 28, ky + 20); g.quadraticCurveTo(kx + 18, ky + 4, kx, ky + 12); }, SNOR_JAN);
+  else {
+    g.beginPath(); g.ellipse(kx, ky + 33 + klap, 28, 23, 0, 0, TAU); g.ellipse(kx, ky + 31.5 + klap, 22.5, 17, 0, 0, TAU);
+    g.fillStyle = HAAR_JAIMY; g.fill('evenodd'); g.lineWidth = lw; g.strokeStyle = HEX.INK; g.stroke();
+  }
   if (d.tex) d.tex.needsUpdate = true;
 }
 function tekenDansers() {
