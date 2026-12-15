@@ -1,6 +1,8 @@
-# Banaan Klimt
+# Botto werkt zich omhoog
 
-3D-klimgame met Botto in zijn bananenpak, van Studio Wotto, gemaakt met three.js. Je klimt een
+Botto is al heel lang stagiair. Hij wil naar de top, dwars door het glazen plafond. Gaat het hem lukken?
+
+3D-klimgame met Botto in zijn bananenpak, van Studio Wotto, gemaakt met three.js, helemaal in de Wotto-huisstijl. Je klimt een
 route omhoog vol muziek- en game-dingen die steeds absurder worden, boven een oscilloscoopzee, op de discomuziek van
 de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 
@@ -10,9 +12,10 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 
 - **Toetsen:** pijltjes of WASD, spatie springen, shift of C bukken, Q/E camera draaien, slepen met de muis is
   rondkijken (de muis blijft dan vast staan), scrollen is zoomen, M muziek, Esc instellingen. Op een scherm: links
-  slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Het startscherm heeft een dansende Botto; elke toets of klik start het spel en zuigt je de wereld in.
+  slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Op het startscherm (geel met roze spikkels) dansen Botto, Jantje Willie en Jaimy op een kale beat; elke toets of klik start het spel en zuigt je de wereld in.
 - **Instellingen (tandwiel):** muziek, geluidjes, god mode (onkwetsbaar, vallen kost geen leven) en de uitleg.
-- **Pieken:** elke 35 m een groot eiland met Jantje Willie en Jaimy; je voortgang wordt bewaard en je gaat daar verder.
+- **Pieken = promoties:** elke 35 m een groot eiland met Jantje Willie en Jaimy. Ze feliciteren Botto met zijn nieuwe functie
+  (junior stagiair, hoofd koffie, teamleider, CEO, opperbanaan …), juichen en klappen. Je voortgang wordt bewaard en je gaat daar verder.
 
 ## Bewegingen
 
@@ -25,6 +28,7 @@ randjes pakken en omhoog klimmen.
 | Bestand | Wat |
 |---|---|
 | `index.html` | de hele game in één bestand (three.js 0.170 van jsdelivr) |
+| `snd/applaus.mp3` | applaus bij een promotie, van muziekfles.nl ("crowdyayapplause25pplshort", jessepash, freesound.org) |
 
 - **Licht houden:** geen lampen of schaduwberekening; vlakschaduw per vlak (PS1-stijl) zit in de vertexkleuren.
   Eén materiaal voor alles. Inktranden zijn een binnenstebuiten-kopie die in de shader een vast aantal pixels naar
@@ -44,9 +48,9 @@ randjes pakken en omhoog klimmen.
 - **Wereld:** een route die in een spiraal omhoog slingert (`volgende`, `STUKKEN`), makkelijk in het begin en steeds
   moeilijker en absurder, met stukken als hobbelige mega-eilanden, hellingen, donuts, tunnels, een knoppenveld (synth),
   laserharp, robotstofzuiger, petrischaal, pianotrap, draaitafel, maatplatforms, tetris-blokken, flipperkast, arcadekast,
-  kanon, reuzenrad, wolken, luchtballon en ufo-lift, plus ruim 50 losse objecten (`DINGEN`: cassettebandje, boombox,
+  kanon, reuzenrad, wolken, luchtballon en ufo-lift, plus ruim 50 losse objecten (`DINGEN`, botsing per onderdeel; kegels en bollen als trapje van lage schijven zodat je erop en eraf loopt: cassettebandje, boombox,
   tamagotchi, gelukskat, kopje koffie, sokken, badeend, pizza, lavalamp, vuurtoren …) in willekeurige kleuren en standen.
-  Elk gebied tussen twee pieken heeft een eigen kleurthema (`THEMAS`). Wat tussen de camera en Botto hangt, wordt
+  Elk gebied tussen twee pieken heeft een eigen volle merkkleur als lucht (`THEMAS`, huisstijl: koraal, blauw, bubblegum, zon, ink). Wat tussen de camera en Botto hangt, wordt
   gestippeld getekend; zit de camera ergens in, dan verdwijnt het.
   Elke 35 m een piek-eiland (`piekEiland`) met Jantje Willie en Jaimy; de voortgang staat in `localStorage`.
 - **Zee:** één vlak met 40 lijnen rond de speler, dat als een plat plaatje met de camera meedraait; elke lijn is een
