@@ -56,6 +56,14 @@
   .klein { font-size:0.938rem; font-weight:500; margin:0 0 16px; }
   .verborgen { display:none !important; }
   .startscherm { overflow:hidden; }
+  /* laadscherm: zelfde geel met roze spikkels, een dikke laadbalk en grappige stappen */
+  .laadscherm { z-index:8; background-color:var(--zon); background-image: radial-gradient(circle, var(--bubblegum) 0 22%, transparent 23%); background-size:3.4rem 3.4rem; transition:opacity .4s; }
+  .laadscherm.klaar { opacity:0; pointer-events:none; }
+  .laadinhoud { display:flex; flex-direction:column; align-items:center; gap:1.2rem; text-align:center; }
+  .kleintitel { font-size:clamp(2rem, 7vmin, 4.5rem); }
+  .laadbalk { width:min(70vw, 26rem); height:2.2rem; border:4px solid var(--ink); border-radius:999px; background:var(--cream); overflow:hidden; box-shadow:0.3rem 0.3rem 0 var(--ink); }
+  .laadbalk i { display:block; height:100%; width:0%; background:var(--blauw); border-right:4px solid var(--ink); transition:width .3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .laadtekst { color:var(--ink); font-weight:700; font-size:clamp(1rem, 2.6vmin, 1.3rem); margin:0; }
   /* geel met roze spikkels (huisstijl), de spikkels schuiven op de maat mee; bij het erin zuigen vervaagt het naar de game */
   .startscherm::before { content:''; position:absolute; inset:0; background-color:var(--zon);
     background-image: radial-gradient(circle, var(--bubblegum) 0 22%, transparent 23%); background-size:3.4rem 3.4rem; background-position:var(--spikkel, 0 0); }
@@ -128,6 +136,13 @@
 <div id="springKnop" class="tikknop"><svg viewBox="0 0 46 46"><path d="M23 6 L40 26 H30 V40 H16 V26 H6 Z" fill="#1a1a2e"/></svg>SPRING</div>
 <div id="bukKnop" class="tikknop"><svg viewBox="0 0 46 46"><path d="M23 40 L40 20 H30 V6 H16 V20 H6 Z" fill="#1a1a2e"/></svg>BUK</div>
 
+<div class="scherm laadscherm" id="laadscherm">
+  <div class="laadinhoud">
+    <h1 class="titel kleintitel">BOTTO WERKT<br>ZICH OMHOOG</h1>
+    <div class="laadbalk"><i id="laadVulling"></i></div>
+    <p class="laadtekst" id="laadTekst">Botto zet koffie…</p>
+  </div>
+</div>
 <div class="scherm startscherm" id="start">
   <div class="draaikolk"></div>
   <div class="startinhoud">
@@ -231,7 +246,7 @@ scene.background = lucht.clone();
 const DITHER_GLSL = `
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
-float dither() { return bayer4(floor(gl_FragCoord.xy / 3.0)) + 0.03125; }`;
+float dither() { return bayer4(floor(gl_FragCoord.xy / 5.0)) + 0.03125; }`;
 // een materiaal half zichtbaar maken met een pixelpatroon in plaats van doorzichtigheid; geeft de uniform terug (0..1)
 function ditherMat(m, a) {
   const u = { value: a ?? m.opacity }; m.transparent = false; m.opacity = 1; m.userData.dither = u;
@@ -1409,7 +1424,8 @@ function piep(f1, f2, duur, soort = 'square', vol = 0.06) {
 }
 
 // ------------------------------------------------------------------ wereld
-const R = 0.38, H = 2.1;          // speler als doos (straal, hoogte)
+const R = 0.38, H = 2.1;          // speler als doos (straal, hoogte van het plaatje)
+const HB = 1.5;                   // hoogte van het botslichaam: korter dan het plaatje, zo kun je onder dingen door en door tunnels
 const SPRONGEN = [12.2, 13.9, 15.6], SPRONG2 = 10.4, SNEL = 6.8, REN = 9.8, LANG = 13.5, ACHTER = 16;
 let solids = [], stenen = [], kegels = [], gen;
 
@@ -1623,23 +1639,36 @@ function nieuwWereld(h = 0, piekNr = 0) {
   dansers.length = 0;
   maakDanser('jan', -4.2, -2.6); maakDanser('jaimy', 4.2, -2.6);
   for (const d of dansers) d.sp.position.y = h;
-  gen = { volgendePiek: h + PIEK_AFSTAND, piekNr: piekNr, blok: start, x: 0, y: h, z: 0, w: 18, d: 18, nr: 0, laatste: '', draai: Math.random() < 0.5 ? 1 : -1 };
+  gen = { volgendePiek: h + PIEK_AFSTAND, piekNr: piekNr, blok: start, x: 0, y: h, z: 0, w: 18, d: 18, nr: 0, laatste: '', draai: Math.random() < 0.5 ? 1 : -1,
+    hoek: -Math.PI / 2 + rnd(-0.35, 0.35), vorm: 'recht', fase: 4, bocht: 0 };   // de eerste stukken recht vooruit: in beeld
   start.genSnap = { ...gen };
   return start;
 }
 // De route: één klimpad dat in een grote spiraal om het midden heen omhoog slingert.
 const MIDDEN_R = 12;
-function botst(x, top, z, w, h, d, marge = 0.9, negeer = gen.blok) {
+function botst(x, top, z, w, h, d, marge = 1.4, negeer = gen.blok) {
   return solids.some(s => s.aan && s !== negeer && x + w / 2 + marge > s.box.minX && x - w / 2 - marge < s.box.maxX && z + d / 2 + marge > s.box.minZ &&
     z - d / 2 - marge < s.box.maxZ && top + 2.4 + marge > s.box.minY && top - h - marge < s.box.maxY + 2.4);
 }
+// De route slingert organisch: soms een lang recht stuk, soms een bocht, soms heen en weer. Komt hij te ver van het
+// midden, dan buigt hij zachtjes terug.
 function koers(spreid = 0.5) {
+  if (gen.hoek === undefined) gen.hoek = -Math.PI / 2;
   const r = Math.hypot(gen.x, gen.z);
-  const ux = r > 0.5 ? gen.x / r : 1, uz = r > 0.5 ? gen.z / r : 0;
-  const terug = (MIDDEN_R - r) * 0.1;
-  const vx = -uz * gen.draai + ux * terug, vz = ux * gen.draai + uz * terug;
-  const a = Math.atan2(vz, vx) + rnd(-spreid, spreid);
+  let a = gen.hoek;
+  if (r > 34) a += Math.atan2(Math.sin(Math.atan2(-gen.z, -gen.x) - a), Math.cos(Math.atan2(-gen.z, -gen.x) - a)) * klem((r - 34) / 30, 0, 0.7);
+  a += rnd(-spreid, spreid) * 0.55;
   return new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+}
+function routeBuigen() {   // per stuk route: de richting een beetje laten veranderen
+  if (!(gen.fase > 0)) {
+    const q = Math.random();
+    if (q < 0.5) Object.assign(gen, { vorm: 'recht', fase: Math.floor(rnd(4, 10)), bocht: rnd(-0.05, 0.05) });
+    else if (q < 0.85) Object.assign(gen, { vorm: 'bocht', fase: Math.floor(rnd(3, 5)), bocht: rnd(0.15, 0.3) * (Math.random() < 0.5 ? 1 : -1) });
+    else Object.assign(gen, { vorm: 'slinger', fase: Math.floor(rnd(4, 7)), bocht: rnd(0.2, 0.35) });
+  }
+  gen.fase--;
+  gen.hoek = (gen.hoek ?? -Math.PI / 2) + (gen.vorm === 'slinger' ? gen.bocht * (gen.fase % 2 ? 1 : -1) : gen.bocht);
 }
 function plaatsLangs(w, d, gat, top, h) {
   let best = null;
@@ -1679,6 +1708,7 @@ STUK.pixel = m => pixelStap(m);
 Object.assign(STUK, { mega: m => megaEiland(m), helling: m => helling(m), donuts: m => donutRij(m), knoppen: m => knoppenveld(m), petri: m => petrischaal(m),
   laser: m => laserharp(m), tunnel: m => tunnel(m) });
 function volgende() {   // één stuk route bijbouwen, en op het laatste platform onthouden hoe de generator er toen voor stond
+  routeBuigen();
   volgendeStuk();
   if (gen.blok) gen.blok.genSnap = { ...gen };
 }
@@ -2453,7 +2483,23 @@ function schacht() {
 }
 
 // ------------------------------------------------------------------ speler
-const schaduw = new THREE.Mesh(schaduwGeo, schaduwMat); schaduw.renderOrder = 1; scene.add(schaduw);
+// Botto's schaduw: een rondje van ringen en spaken waarvan elk puntje op de grond eronder ligt, dus hij buigt over randen,
+// koepels en hellingen heen
+const schaduwBuig = new THREE.RingGeometry(0.001, 0.6, 18, 5).rotateX(-Math.PI / 2);
+const schaduwBasis = schaduwBuig.attributes.position.array.slice();
+schaduwMat.polygonOffset = true; schaduwMat.polygonOffsetFactor = -2; schaduwMat.polygonOffsetUnits = -2;
+const schaduw = new THREE.Mesh(schaduwBuig, schaduwMat); schaduw.renderOrder = 1; schaduw.frustumCulled = false; scene.add(schaduw);
+function buigSchaduw(ond, sc) {
+  const pos = schaduwBuig.attributes.position, a = pos.array, p = { x: 0, y: S.pos.y + 0.05, z: 0 }, m = 0.7 * sc;
+  const dichtbij = solids.filter(s => s.aan && s.box.maxX > S.pos.x - m && s.box.minX < S.pos.x + m && s.box.maxZ > S.pos.z - m && s.box.minZ < S.pos.z + m && s.box.minY < S.pos.y + 0.1);
+  for (let i = 0; i < pos.count; i++) {
+    p.x = S.pos.x + schaduwBasis[i * 3] * sc; p.z = S.pos.z + schaduwBasis[i * 3 + 2] * sc;
+    const h = grondOnder(p, 0, dichtbij);
+    if (h === null || Math.abs(h - ond) > 0.35) { a[i * 3] = 0; a[i * 3 + 2] = 0; a[i * 3 + 1] = 0.03; continue; }   // over de rand: dat stukje valt weg
+    a[i * 3] = schaduwBasis[i * 3] * sc; a[i * 3 + 2] = schaduwBasis[i * 3 + 2] * sc; a[i * 3 + 1] = h - ond + 0.03;
+  }
+  pos.needsUpdate = true;
+}
 const S = {};
 function nieuweSpeler(start) {
   Object.assign(S, { pos: new THREE.Vector3(0, 0, 0.5), vel: new THREE.Vector3(), grond: null, coyote: 0, buffer: 0, extra: 1, afgekapt: true,
@@ -2654,7 +2700,7 @@ const invoerVast = { yaw: 0, hoek: null };
 
 // ------------------------------------------------------------------ botsen (speler als doos tegen alle blokken)
 const E = 1e-4;
-function spelerBox(p = S.pos) { return { minX: p.x - R, maxX: p.x + R, minY: p.y, maxY: p.y + H, minZ: p.z - R, maxZ: p.z + R }; }
+function spelerBox(p = S.pos) { return { minX: p.x - R, maxX: p.x + R, minY: p.y, maxY: p.y + HB, minZ: p.z - R, maxZ: p.z + R }; }
 // ---- Echte 3D-botsing. Botto heeft een onzichtbaar lichaam: een capsule (straal R, van zijn voeten tot zijn hoofd).
 // Ronde en schuine dingen (objecten, donuts, hellingen, keien) botsen met hun echte vorm: de driehoeken van het plaatje
 // zelf, zonder inktrand. Schuin tot ~57 graden is grond (daar sta en loop je op), steiler is muur, eronder is plafond.
@@ -2680,7 +2726,7 @@ function vormDuw(s, p) {
   const bvh = botsVorm(s); if (!bvh) return null;
   const obj = s.bvhObj; obj.updateWorldMatrix(true, false);
   _m4.copy(obj.matrixWorld).invert(); _sc.setFromMatrixScale(obj.matrixWorld); const schaal = Math.max(1e-3, (_sc.x + _sc.y + _sc.z) / 3), r = CAP / schaal;
-  _seg.start.set(p.x, p.y + CAP, p.z).applyMatrix4(_m4); _seg.end.set(p.x, p.y + H - CAP, p.z).applyMatrix4(_m4);
+  _seg.start.set(p.x, p.y + CAP, p.z).applyMatrix4(_m4); _seg.end.set(p.x, p.y + HB - CAP, p.z).applyMatrix4(_m4);
   const s0 = _seg.start.clone();
   _box3.makeEmpty(); _box3.expandByPoint(_seg.start); _box3.expandByPoint(_seg.end); _box3.min.addScalar(-r); _box3.max.addScalar(r);
   let raak = false; vormDuw.ny = -1;
@@ -2708,10 +2754,14 @@ function botsVormen() {
     if (n.y > GROND_NY) {   // grond: staan, ook op een schuine rand
       S.pos.y += l / n.y;   // recht omhoog (zo glij je niet van een schuine rand af)
       if (S.vel.y < 0) S.vel.y = 0; geland = s;
-    } else if (grondRaak && n.y > -0.2) {   // grond en tegelijk een kant (tussen twee vormen in): gewoon uitduwen, wel staan
+    } else if (grondRaak && n.y > -0.2) {   // een rand of hoek (bijv. de rand van een plat ding): eerst proberen erop te stappen
+      const nh = new THREE.Vector3(n.x, 0, n.z); if (nh.lengthSq() > 1e-6) nh.normalize();
+      if ((S.grond || S.coyote > 0) && S.vel.y <= 0.5 && S.vel.x * nh.x + S.vel.z * nh.z < -0.3 && trapOp(s)) continue;
       S.pos.add(d); if (S.vel.y < 0) S.vel.y = 0; geland = s;
-    } else if (n.y < -0.5) {   // plafond
-      S.pos.add(d); if (S.vel.y > 0) S.vel.y = 0;
+    } else if (n.y < -0.5) {   // plafond (of een overhang): nooit door de grond heen duwen, dan opzij
+      if (S.grond || S.coyote > 0) { const h = Math.hypot(d.x, d.z); if (h > 1e-5) { S.pos.x += d.x / h * l; S.pos.z += d.z / h * l; } }
+      else S.pos.add(d);
+      if (S.vel.y > 0) S.vel.y = 0;
     } else {   // muur of te steil: opzij, en (op de grond) proberen een trapje op te stappen
       const nh = new THREE.Vector3(n.x, 0, n.z); if (nh.lengthSq() > 1e-6) nh.normalize();
       // trapje op: alleen als je er echt tegenaan loopt
@@ -2724,6 +2774,8 @@ function botsVormen() {
 function trapOp(s) {
   const oud = S.pos.clone();
   S.pos.y += 0.62;
+  // een stapje vooruit (de looprichting in), zodat je echt boven de trede staat en niet op het randje
+  const hv = Math.hypot(S.vel.x, S.vel.z); if (hv > 0.1) { S.pos.x += S.vel.x / hv * 0.22; S.pos.z += S.vel.z / hv * 0.22; }
   if (vormRaakt(s, S.pos) || solids.some(q => q.aan && q !== s && raaktS(spelerBox(), q))) { S.pos.copy(oud); return false; }
   let grond = false;
   for (let i = 0; i < 14; i++) {
@@ -2786,7 +2838,7 @@ function profBodem(s, d) {   // laagste punt van de onderkant op afstand d (voor
   return null;
 }
 function profRaakt(s, px, py, pz) {
-  const a = Math.max(py + 0.01, s.box.minY), b = Math.min(py + H, s.box.maxY);
+  const a = Math.max(py + 0.01, s.box.minY), b = Math.min(py + HB, s.box.maxY);
   if (a >= b) return false;
   return profRmax(s, a, b) > afstAs(s, px, pz) - VR + 1e-4;
 }
@@ -2794,7 +2846,7 @@ function profDuw(s) {   // opzij duwen, weg van de as
   const p = s.mesh.position; let vx = S.pos.x - p.x, vz = S.pos.z - p.z, l = Math.hypot(vx, vz);
   if (l < 1e-4) { vx = 1; vz = 0; l = 1; }
   vx /= l; vz /= l;
-  const a = Math.max(S.pos.y + 0.01, s.box.minY), b = Math.min(S.pos.y + H, s.box.maxY), r = profRmax(s, a, b) + VR + 0.002;
+  const a = Math.max(S.pos.y + 0.01, s.box.minY), b = Math.min(S.pos.y + HB, s.box.maxY), r = profRmax(s, a, b) + VR + 0.002;
   S.pos.x = p.x + vx * r; S.pos.z = p.z + vz * r;
   const vn = S.vel.x * vx + S.vel.z * vz;
   if (vn < 0) { S.vel.x -= vx * vn; S.vel.z -= vz * vn; }
@@ -2844,6 +2896,8 @@ function beweeg(as, d) {
     if (!s.aan || s.vorm3d) continue;   // echte vormen: zie botsVormen
     const o = s.box;
     if (!raaktS(spelerBox(), s)) continue;
+    // een paar centimeter in de bovenkant gezakt (bijv. door een overhang): gewoon weer bovenop zetten, niet opzij duwen
+    if (as !== 'y' && !s.profiel && o.maxY - S.pos.y > 0 && o.maxY - S.pos.y < 0.08) { S.pos.y = o.maxY; continue; }
     if (s.profiel) {
       const dA = afstAs(s, S.pos.x, S.pos.z) - VR;
       if (as === 'y' && d < 0) {
@@ -2851,7 +2905,7 @@ function beweeg(as, d) {
         if (t !== null && S.pos.y - d >= t - 0.3) { S.pos.y = t; S.vel.y = 0; geland = s; } else profDuw(s);
       } else if (as === 'y') {
         const bo = profBodem(s, dA);
-        if (bo !== null && S.pos.y - d + H <= bo + 0.05) { S.pos.y = bo - H; S.vel.y = 0; } else profDuw(s);
+        if (bo !== null && S.pos.y - d + HB <= bo + 0.05) { S.pos.y = bo - HB; S.vel.y = 0; } else profDuw(s);
       } else {
         // schuin omhoog lopen: zolang het stukje niet te hoog is, ga je gewoon mee met het oppervlak
         const t = profTop(s, dA), oudY = S.pos.y;
@@ -2882,7 +2936,7 @@ function beweeg(as, d) {
     }
     if (as === 'y') {
       if (d < 0) { S.pos.y = o.maxY; S.vel.y = 0; geland = s; }
-      else { S.pos.y = o.minY - H; S.vel.y = 0; if (s.soort === 'kist') breekKist(s); }
+      else { S.pos.y = o.minY - HB; S.vel.y = 0; if (s.soort === 'kist') breekKist(s); }
     } else if (s.rond) {   // rond: naar buiten duwen, weg van het midden
       const p = s.mesh.position; let vx = S.pos.x - p.x, vz = S.pos.z - p.z, l = Math.hypot(vx, vz);
       if (l < 1e-4) { vx = 1; vz = 0; l = 1; }
@@ -2979,11 +3033,18 @@ function update(dt) {
     if (s.lift) { s.t += dt; s.mesh.position.y = s.basis.y + s.lift.amp * (1 + Math.sin(s.t * s.lift.snel + s.lift.ph)); }   // ballon
     if (s.maatGroep !== undefined) {   // maatplatforms: om de twee tellen aan of uit, vlak voor het wisselen knipperen
       const fase = beat / 2, aan = (Math.floor(fase) + s.maatGroep) % 2 === 0, rest = 1 - (fase - Math.floor(fase));
-      s.aan = aan;
+      if (s.wasAan !== undefined && s.wasAan !== aan && s.mesh.position.distanceTo(S.pos) < 45) {   // poef! weg, of ploep! terug
+        const c = s.mesh.position.clone(); c.y -= s.h / 2;
+        stoot(c, aan ? 10 : 18, aan ? [K.CREAM, K.ZON, K.BUBBLEGUM] : [K.CREAM, K.BUBBLEGUM, K.ZON, K.INK], aan ? 2 : 4, 2, 1, 0.3);
+        if (aan) s.ploep = 0.3;
+      }
+      s.wasAan = aan; s.aan = aan; s.mesh.visible = aan;
       const knip = aan && rest < 0.22 && Math.floor(rest * 30) % 2 === 0;
-      const doel = aan ? (knip ? 0.75 : 1 + 0.06 * kickPuls) : 0.12;
+      if (s.ploep > 0) s.ploep = Math.max(0, s.ploep - dt);
+      const plop = s.ploep > 0 ? 1 + Math.sin((1 - s.ploep / 0.3) * Math.PI) * 0.25 - s.ploep / 0.3 * 0.6 : 1;   // klein -> te groot -> goed
+      const doel = knip ? 0.8 : 1 + 0.06 * kickPuls;
       s.schaal = (s.schaal || 1) + (doel - (s.schaal || 1)) * Math.min(1, dt * 18);
-      s.mesh.scale.set(aan ? 1 : 0.85, s.schaal, aan ? 1 : 0.85);
+      s.mesh.scale.set(plop, s.schaal * plop, plop);
     }
     if (s.dip > 0) { s.dip = Math.max(0, s.dip - dt); s.mesh.scale.y = 1 - 0.25 * Math.sin(Math.PI * s.dip / 0.25); }   // pianotoets zakt even in
     if (s.soort === 'muur') s.mesh.scale.set(1 + 0.04 * kickPuls, 1, 1 + 0.04 * kickPuls);          // speakers pompen
@@ -3302,9 +3363,9 @@ function update(dt) {
   hud();
 }
 
-function grondOnder(p, r) {
+function grondOnder(p, r, lijst = solids) {
   let best = null;
-  for (const s of solids) {
+  for (const s of lijst) {
     if (!s.aan) continue; const o = s.box;
     if (s.geenBotsing) continue;
     if (s.eenrichting) { const y = oppervlak(s, p.x, p.z); if (y !== null && y <= p.y + 0.05 && (best === null || y > best)) best = y; continue; }
@@ -3446,7 +3507,7 @@ function animeer(dt) {
   botto.visible = !(S.onkw > 0 && Math.floor(S.onkw * 12) % 2 === 0) || S.dood;
   const ond = grondOnder(S.pos, 0.15);
   schaduw.visible = ond !== null && !S.dood;
-  if (ond !== null) { schaduw.position.set(S.pos.x, ond + 0.025, S.pos.z); schaduw.scale.setScalar(klem(1 - (S.pos.y - ond) * 0.06, 0.45, 1)); }
+  if (ond !== null) { schaduw.position.set(S.pos.x, ond, S.pos.z); buigSchaduw(ond, klem(1 - (S.pos.y - ond) * 0.06, 0.45, 1)); }
 }
 
 // ---------------- achtergrond: platte plaatjes ver weg, net als de zon. Hoe hoger je komt, hoe gekker:
@@ -3633,7 +3694,11 @@ function volgCamera(dt) {
     cam.yaw += d * Math.min(1, dt * 10); if (Math.abs(d) < 0.01) cam.terug = null;
   } else if (auto > 0 && !S.klim && S.koers !== undefined && (S.tankIn || !S.grond || hor > 0.6)) {
     // achter Botto aan: stilstaand draaien = strak mee, lopen en rennen = vlot (hoe harder, hoe sneller), in de lucht rustiger
-    const d = hoekVerschil(S.koers, cam.yaw);
+    // achter Botto, maar een stukje gedraaid richting het volgende platform (als dat ongeveer voor je ligt)
+    let wilYaw = S.koers;
+    const doelC = S.grond && !S.draaitStil ? routeDoel() : null;
+    if (doelC) { const dx = doelC.x - S.pos.x, dz = doelC.z - S.pos.z; if (Math.hypot(dx, dz) > 2) { const v = hoekVerschil(Math.atan2(-dx, -dz), S.koers); if (Math.abs(v) < 1.3) wilYaw += klem(v, -0.7, 0.7) * 0.45; } }
+    const d = hoekVerschil(wilYaw, cam.yaw);
     const snel = !S.grond ? 1.6 : S.draaitStil ? 9 : 3.2 + 2.6 * klem(hor / REN, 0, 1);
     cam.yaw += d * Math.min(1, dt * snel * auto);
     cam.rust = 0;
@@ -3780,7 +3845,7 @@ function begin(hoogte, piekNr = 0) {
     S.pos.y = S.veiligY = S.maxY = hoogte; S.zone = zoneOp(hoogte);
     setTimeout(() => melding(piekNr ? rang(piekNr) : 'Stagiair'), 300);
   }
-  focus.set(0, hoogte, 0); Object.assign(cam, { yaw: 0, pitch: 0.5, x: 0, z: 0, hand: 9 }); kegelTimer = 4; volgendeMijl = 0; vorigeH = vorigeS = -1;
+  focus.set(0, hoogte, 0); Object.assign(cam, { yaw: 0, pitch: 0.5, x: 0, z: 0, hand: 9, terug: null }); S.koers = 0; S.kijk.set(0, 0, -1); kegelTimer = 4; volgendeMijl = 0; vorigeH = vorigeS = -1;
   harten();
   document.getElementById('start').classList.add('verborgen'); document.getElementById('einde').classList.add('verborgen');
   speelt = true; naarSpelMuziek(); geluidVanaf = tijd + 1;   // de eerste seconde stil: geen start- of valgeluidje
@@ -3863,15 +3928,23 @@ try { maakAudio(); if (ac) ac.onstatechange = startHint; } catch {}
 // eerst alles inladen (beat, eerste muziekstuk, applaus, lettertypes), pas dan kun je starten: zo begint het geluid meteen
 (async () => {
   const wacht = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(r, ms))]);   // nooit eeuwig blijven hangen
-  try {
-    await wacht(Promise.all([
-      document.fonts?.ready,
-      ac ? (sectie(104, 'S', 0), sectieBezig.get('104S|0')) : null,
-      ac ? (sectie(104, 'A', 0), sectieBezig.get('104A|0')) : null,
-      applausLaden,
-    ]), 12000);
-  } catch {}
+  const stappen = [
+    ['Botto zet koffie…', () => document.fonts?.ready],
+    ['De beat wordt opgewarmd…', () => ac ? (sectie(104, 'S', 0), sectieBezig.get('104S|0')) : null],
+    ['De funk wordt ingepakt…', () => ac ? (sectie(104, 'A', 0), sectieBezig.get('104A|0')) : null],
+    ['Jantje en Jaimy oefenen hun applaus…', () => applausLaden],
+    ['Het glazen plafond wordt gepoetst…', () => new Promise(r => setTimeout(r, 250))],
+  ];
+  const balk = document.getElementById('laadVulling'), tekst = document.getElementById('laadTekst');
+  const begin_ = performance.now();
+  for (let i = 0; i < stappen.length; i++) {
+    tekst.textContent = stappen[i][0]; balk.style.width = (i / stappen.length * 100) + '%';
+    try { await wacht(Promise.resolve(stappen[i][1]()), Math.max(500, 12000 - (performance.now() - begin_))); } catch {}
+  }
+  balk.style.width = '100%'; tekst.textContent = 'Klaar! Botto staat te springen.';
+  await new Promise(r => setTimeout(r, 350));
   alleGeladen = true; toonStartKnoppen(); startHint();
+  document.getElementById('laadscherm').classList.add('klaar'); setTimeout(() => document.getElementById('laadscherm').classList.add('verborgen'), 450);
 })();
 startHint();
 const klok = new THREE.Clock();
@@ -3903,7 +3976,7 @@ function lus() {
   deeltjes(dt);
   animeer(dt);
   if (prNu > PR_MAX * 0.8 || beeldNr % 2) tekenDansers();   // op een traag apparaat de dansers om het beeld bijtekenen
-  if (!speelt && !document.getElementById('start').classList.contains('verborgen')) {   // de grote dansende Botto op het startscherm
+  if (!speelt && alleGeladen && !document.getElementById('start').classList.contains('verborgen')) {   // de grote dansende Botto op het startscherm
     const sc = startBotto.getContext('2d'); sc.clearRect(0, 0, 384, 384); sc.drawImage(bcv, 0, 0);
     for (const d of startDansers) { d.g.clearRect(0, 0, 256, 320); tekenDanser(d); }
     startEl.style.setProperty('--spikkel', `${(beat * 0.85) % 1 * 3.4}rem ${Math.floor(beat) % 2 ? 0.5 : 0}rem`);
@@ -3914,7 +3987,7 @@ function lus() {
   if (speelt || startEl.classList.contains('zuigen') || startEl.classList.contains('verborgen')) renderer.render(scene, camera);
 }
 lus();
-window.__spel = { S, cam, get solids() { return solids; }, renderer, test: { dingNamen: () => DING_NAMEN, paraplu: (x, y, z) => maakParaplu(x, y, z), maakDingVoorTest: naam => { const s = maakDing(naam, 300 + Math.random() * 50, 50, Math.random() * 50, 1, true); return s; }, galerij: (deel = 0) => { const namen = DING_NAMEN.slice(deel * 26, deel * 26 + 26); namen.forEach((n, i) => { const s = maakDing(n, 500 + (i % 7) * 9, 300, (Math.floor(i / 7)) * 9, 1, true); }); S.pos.set(500 + 27, 300, 14); S.grond = null; cam.yaw = 0; cam.pitch = 0.75; cam.dist = 34; cam.x = 527; cam.z = 14; focus.y = 300; renderer.render(scene, camera); camera.position.set(527, 330, 48); camera.lookAt(527, 300, 12); renderer.render(scene, camera); return namen.length; }, dingTest: () => { const fout = []; let x = 0; for (const n of DING_NAMEN) { try { const s = maakDing(n, 200 + (x++) * 9, 300, 0, 1, true); if (!s) fout.push(n + ': null'); } catch (e) { fout.push(n + ': ' + e.message); } } return { aantal: DING_NAMEN.length, fout }; }, gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
+window.__spel = { S, cam, get solids() { return solids; }, renderer, test: { vormDuw: (s, p) => { const d = vormDuw(s, p); return d && { x: d.x, y: d.y, z: d.z, ny: vormDuw.ny }; }, trapOp, dingNamen: () => DING_NAMEN, paraplu: (x, y, z) => maakParaplu(x, y, z), maakDingVoorTest: naam => { const s = maakDing(naam, 300 + Math.random() * 50, 50, Math.random() * 50, 1, true); return s; }, galerij: (deel = 0) => { const namen = DING_NAMEN.slice(deel * 26, deel * 26 + 26); namen.forEach((n, i) => { const s = maakDing(n, 500 + (i % 7) * 9, 300, (Math.floor(i / 7)) * 9, 1, true); }); S.pos.set(500 + 27, 300, 14); S.grond = null; cam.yaw = 0; cam.pitch = 0.75; cam.dist = 34; cam.x = 527; cam.z = 14; focus.y = 300; renderer.render(scene, camera); camera.position.set(527, 330, 48); camera.lookAt(527, 300, 12); renderer.render(scene, camera); return namen.length; }, dingTest: () => { const fout = []; let x = 0; for (const n of DING_NAMEN) { try { const s = maakDing(n, 200 + (x++) * 9, 300, 0, 1, true); if (!s) fout.push(n + ': null'); } catch (e) { fout.push(n + ': ' + e.message); } } return { aantal: DING_NAMEN.length, fout }; }, gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
 </script>
 </body>
 </html>

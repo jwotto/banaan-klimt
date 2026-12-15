@@ -18,10 +18,10 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
   zijwaarts lopen (zoals in een shooter) en draait de camera niet vanzelf, tot 3 seconden erna of tot R/LB (`vrijeInvoer`). Extra: stampen + springen = duik, springen meteen na een stamp = stampsprong.
 - **Echte 3D-botsing:** Botto heeft een onzichtbaar lichaam (capsule) dat botst met de echte vorm van objecten, donuts,
   hellingen en keien (de driehoeken van het plaatje zelf, zonder inktrand, met three-mesh-bvh: `botsVormen`). Je staat op
-  schuine randen tot ~57 graden, steiler glij je af, en trapjes stap je vanzelf op.
+  schuine randen tot ~57 graden, steiler glij je af, en trapjes stap je vanzelf op. Het botslichaam is korter dan het plaatje (`HB`), zodat je onder dingen door en door tunnels past. De schaduw buigt over de vorm onder je mee (`buigSchaduw`), maar loopt nooit over een rand naar beneden.
 - **Toetsen:** pijltjes of WASD, spatie springen, shift of C bukken, Q/E camera draaien, slepen met de muis is
   rondkijken (de muis blijft dan vast staan), scrollen is zoomen, M muziek, Esc instellingen. Op een scherm: links
-  slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Eerst laadt alles in (beat, eerste muziekstuk, applaus, lettertypes; de knop zegt dan "Laden…"), zodat het geluid meteen klopt. Op het startscherm (geel met roze spikkels) dansen Botto, Jantje Willie en Jaimy op een kale beat. Staat het geluid nog uit (de browser wacht op een klik), dan zet de eerste tik of toets de beat aan en start de volgende het spel; de Start-knop start altijd meteen.
+  slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Eerst een laadscherm met een laadbalk (beat, eerste muziekstuk, applaus, lettertypes), zodat het geluid meteen klopt; pas daarna verschijnen en dansen Botto, Jantje Willie en Jaimy. Op het startscherm (geel met roze spikkels) dansen Botto, Jantje Willie en Jaimy op een kale beat. Staat het geluid nog uit (de browser wacht op een klik), dan zet de eerste tik of toets de beat aan en start de volgende het spel; de Start-knop start altijd meteen.
 - **Controller:** A of B springen, X, ZL of ZR bukken, linkerstick of kruistoets lopen (helemaal duwen is rennen),
   rechterstick rondkijken, LB en RB camera draaien, Start instellingen. In de instellingen: hoe snel je rondkijkt, de dode
   zone en assen omdraaien (`leesPad`, bewaard in `localStorage`).
@@ -62,7 +62,7 @@ randjes pakken en omhoog klimmen.
 - **Geluidjes:** synthklanken (`STEM`) die het akkoord volgen dat op dat moment klinkt (`AKK`) en op de zestiende
   vallen (`opDeMaat`). Sprongen lopen de blues-toonladder op en neer; een blue note gaat razendsnel door naar de 4 of 5.
   Stampen speelt een (bijna-)Hendrix-akkoord. Alleen edelstenen en kisten hebben echo.
-- **Wereld:** een route die in een spiraal omhoog slingert (`volgende`, `STUKKEN`), makkelijk in het begin en steeds
+- **Wereld:** een route die organisch omhoog slingert: lange rechte stukken, bochten en heen-en-weer (`routeBuigen`, `koers`), die in beeld begint (`volgende`, `STUKKEN`), makkelijk in het begin en steeds
   moeilijker en absurder, met stukken als hobbelige mega-eilanden, hellingen, donuts, tunnels, een knoppenveld (synth),
   laserharp, robotstofzuiger, petrischaal, pianotrap, draaitafel, maatplatforms, tetris-blokken, flipperkast, arcadekast,
   kanon, reuzenrad, wolken, luchtballon en ufo-lift, plus ruim 50 losse objecten (`DINGEN`, botsing per onderdeel; kegels, bollen, taps toelopende vormen en keien botsen als hun echte gladde vorm (`profiel`: `profTop`, `profBodem`, `profRmax`), dus je loopt er schuin op en af: cassettebandje, boombox,
