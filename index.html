@@ -2577,6 +2577,7 @@ function routeDoel() {
   const n = hier.genSnap.nr; let x = 0, y = 0, z = 0, w = 0;
   for (const s of solids) {
     if (!s.aan || !s.genSnap || s.genSnap.nr <= n || s.genSnap.nr > n + 3) continue;
+    if (s.op || s.ouder || s.soort === 'kei' || s.w < 2) continue;   // keien, dingetjes en andere losse dingen óp een platform tellen niet mee
     const g = 1 / (s.genSnap.nr - n);   // het eerstvolgende telt het zwaarst
     x += s.mesh.position.x * g; y += s.box.maxY * g; z += s.mesh.position.z * g; w += g;
   }
