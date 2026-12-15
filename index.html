@@ -3154,7 +3154,7 @@ function achtergrondDingen(dt) {
 }
 // Elk gebied (van piek tot piek, PIEK_AFSTAND meter) een eigen kleurthema: lucht, zeelijnen, zon en een tint over alles.
 const THEMAS = [   // huisstijl: elk gebied één volle merkkleur als lucht (zoals de secties op studiowotto.com), zee in ink
-  { lucht: K.BLAUW,     zee: K.INK, lijnen: [K.MINT, K.ZON, K.CREAM, K.BUBBLEGUM, K.KORAAL], zon: [K.ZON, K.KORAAL], tint: 0xffffff },
+  { lucht: K.BLAUW,     zee: K.BLAUW, lijnen: [K.MINT, K.ZON, K.CREAM, K.BUBBLEGUM, K.INK], zon: [K.ZON, K.KORAAL], tint: 0xffffff },   // begin: blauwe zee net als de lucht, golven die blauw zouden zijn worden zwart
   { lucht: K.KORAAL,    zee: K.INK, lijnen: [K.ZON, K.CREAM, K.MINT, K.BUBBLEGUM, K.BLAUW], zon: [K.ZON, K.CREAM], tint: 0xffffff },
   { lucht: K.BUBBLEGUM, zee: K.INK, lijnen: [K.CREAM, K.ZON, K.MINT, K.KORAAL, K.BLAUW], zon: [K.ZON, K.KORAAL], tint: 0xffffff },
   { lucht: K.INK,       zee: K.INK, lijnen: [K.MINT, K.BUBBLEGUM, K.ZON, K.KORAAL, K.BLAUW], zon: [K.BUBBLEGUM, K.KORAAL], tint: 0xffffff },
