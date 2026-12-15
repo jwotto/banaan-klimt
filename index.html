@@ -23,9 +23,6 @@
   .hart.leeg path { fill:var(--ink); opacity:.45; }
   .hudknop { pointer-events:auto; background:none; border:0; padding:4px; margin-right:2px; width:2.6rem; height:2.6rem; cursor:pointer; }
   .hudknop svg { width:100%; height:100%; filter:drop-shadow(2px 2px 0 #1a1a2e); }
-  .testkop { margin:4px 0 6px; font-weight:700; font-size:0.938rem; }
-  .themarij { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:14px; }
-  .themarij .knop.twee { margin-top:0; font-size:0.875rem; padding:6px 10px; border-radius:12px; box-shadow:3px 3px 0 var(--ink); }
   .knop.twee { background:var(--cream); font-size:1.06rem; padding:8px 18px; margin-top:10px; }
   .schakels { text-align:left; margin:8px 0 16px; }
   .schakel { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:2px dashed rgba(26,26,46,.2); font-weight:700; font-size:1.12rem; cursor:pointer; }
@@ -113,10 +110,6 @@
       <label class="schakel"><span>Muziek</span><input type="checkbox" id="setMuziek"><i></i></label>
       <label class="schakel"><span>Geluidjes</span><input type="checkbox" id="setGeluid"><i></i></label>
       <label class="schakel"><span>God mode <small>onkwetsbaar, vallen kost geen leven</small></span><input type="checkbox" id="setGod"><i></i></label>
-    </div>
-    <p class="testkop">Testen: start in een thema</p>
-    <div class="themarij">
-      <button class="knop twee" data-thema="0">Muziekeiland</button><button class="knop twee" data-thema="45">Disco</button><button class="knop twee" data-thema="90">Arcade</button><button class="knop twee" data-thema="135">Wolkenrijk</button><button class="knop twee" data-thema="180">Ruimte</button>
     </div>
     <button class="knop" id="instelKlaar">Verder spelen</button>
   </div>
@@ -3149,7 +3142,6 @@ function toonInstel(aan) {
 }
 document.getElementById('instelKnop').addEventListener('click', e => { e.stopPropagation(); maakAudio(); toonInstel(true); e.currentTarget.blur(); });
 document.getElementById('instelKlaar').addEventListener('click', () => { toonInstel(false); klank('klik'); });
-for (const k of document.querySelectorAll('[data-thema]')) k.addEventListener('click', () => { toonInstel(false); begin(+k.dataset.thema + 0.001); });
 document.getElementById('setMuziek').addEventListener('change', e => zetMuziek(e.target.checked));
 document.getElementById('setGeluid').addEventListener('change', e => { inst.geluid = e.target.checked; try { localStorage.setItem('banaan-klimt-geluidjes', inst.geluid ? 'aan' : 'uit'); } catch {} piep(587, 880, 0.12); });
 document.getElementById('setGod').addEventListener('change', e => { inst.god = e.target.checked; document.getElementById('godLabel').classList.toggle('verborgen', !inst.god); if (inst.god && S.levens < 3) { S.levens = 3; harten(); } });

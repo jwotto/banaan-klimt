@@ -11,8 +11,7 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 - **Toetsen:** pijltjes of WASD, spatie springen, shift of C bukken, Q/E camera draaien, slepen met de muis is
   rondkijken (de muis blijft dan vast staan), scrollen is zoomen, M muziek, Esc instellingen. Op een scherm: links
   slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Elke toets of klik start een spel.
-- **Instellingen (tandwiel):** muziek, geluidjes, god mode (onkwetsbaar, vallen kost geen leven) en knoppen om op een
-  bepaalde hoogte te beginnen.
+- **Instellingen (tandwiel):** muziek, geluidjes en god mode (onkwetsbaar, vallen kost geen leven).
 - **Pieken:** elke 35 m een groot eiland met Jantje Willie en Jaimy; je voortgang wordt bewaard en je gaat daar verder.
 
 ## Bewegingen
