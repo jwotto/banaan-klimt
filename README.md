@@ -16,7 +16,7 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 - **Volledig scherm:** bij Start gaat de game meteen schermvullend; Esc of de schakelaar in de instellingen maakt hem weer klein.
 - **Instellingen (tandwiel, altijd rechtsboven in beeld):** muziek, geluidjes, volledig scherm, het verhaal, de uitleg en Stoppen (terug naar het startscherm).
 - **Pieken = promoties:** elke 35 m een groot eiland met Jantje Willie en Jaimy. Ze feliciteren Botto met zijn nieuwe functie
-  (altijd iets met stagiair: junior stagiair, hoofdstagiair, CEO-stagiair, keizer der stagiairs …), juichen en klappen. Je voortgang wordt bewaard en je gaat daar verder.
+  (altijd iets met stagiair: junior stagiair, hoofdstagiair, CEO-stagiair, keizer der stagiairs …), juichen en klappen. Je voortgang wordt bewaard en je gaat daar verder; "Vanaf het begin" wist alle voortgang.
 
 ## Bewegingen
 

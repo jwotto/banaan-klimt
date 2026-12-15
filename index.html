@@ -3341,7 +3341,9 @@ function magStarten() {
   return !s.classList.contains('verborgen') || !d.classList.contains('verborgen');
 }
 for (const id of ['start', 'einde']) document.getElementById(id).addEventListener('click', e => {
-  if (e.target.closest('.vanafBegin')) { if (!speelt) zuigIn(() => begin(0)); return; }
+  if (e.target.closest('.vanafBegin')) {   // helemaal opnieuw: alle voortgang (piek en record) gaat weg
+    if (!speelt) { try { localStorage.removeItem('banaan-klimt-piek'); localStorage.removeItem('banaan-klimt-record'); } catch {} toonStartKnoppen(); zuigIn(() => begin(0)); }
+    return; }
   if (!speelt && magStarten()) verder();
 });
 toonStartKnoppen();
