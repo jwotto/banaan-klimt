@@ -13,7 +13,8 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 - **Toetsen:** pijltjes of WASD, spatie springen, shift of C bukken, Q/E camera draaien, slepen met de muis is
   rondkijken (de muis blijft dan vast staan), scrollen is zoomen, M muziek, Esc instellingen. Op een scherm: links
   slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Op het startscherm (geel met roze spikkels) dansen Botto, Jantje Willie en Jaimy op een kale beat; elke toets of klik start het spel en zuigt je de wereld in.
-- **Instellingen (tandwiel):** muziek, geluidjes, god mode (onkwetsbaar, vallen kost geen leven) en de uitleg.
+- **Volledig scherm:** bij Start gaat de game meteen schermvullend; Esc of de schakelaar in de instellingen maakt hem weer klein.
+- **Instellingen (tandwiel, altijd rechtsboven in beeld):** muziek, geluidjes, volledig scherm, het verhaal, de uitleg en Stoppen (terug naar het startscherm).
 - **Pieken = promoties:** elke 35 m een groot eiland met Jantje Willie en Jaimy. Ze feliciteren Botto met zijn nieuwe functie
   (altijd iets met stagiair: junior stagiair, hoofdstagiair, CEO-stagiair, keizer der stagiairs …), juichen en klappen. Je voortgang wordt bewaard en je gaat daar verder.
 
@@ -30,6 +31,9 @@ randjes pakken en omhoog klimmen.
 | `index.html` | de hele game in één bestand (three.js 0.170 van jsdelivr) |
 | `snd/applaus.mp3` | applaus bij een promotie, van muziekfles.nl ("crowdyayapplause25pplshort", jessepash, freesound.org) |
 
+- **Soepel op elk apparaat:** de scherpte regelt zichzelf (`stuurKwaliteit`): haalt een apparaat geen 45 beelden per
+  seconde, dan tekenen we met minder pixels (lijnen blijven even dik), gaat het weer soepel dan langzaam terug.
+  Achter het dichte startscherm wordt de wereld niet getekend.
 - **Licht houden:** geen lampen of schaduwberekening; vlakschaduw per vlak (PS1-stijl) zit in de vertexkleuren.
   Eén materiaal voor alles. Inktranden zijn een binnenstebuiten-kopie die in de shader een vast aantal pixels naar
   buiten gaat, en randlijnen zijn `LineSegments2`: alle zwarte lijnen zijn overal even dik. Verre platforms worden

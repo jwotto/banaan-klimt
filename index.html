@@ -18,12 +18,16 @@
     padding:calc(env(safe-area-inset-top) + 12px) 16px 0; pointer-events:none; color:var(--cream); font-weight:700; z-index:2; }
   .hud > div { display:flex; align-items:center; gap:0.4rem; min-width:7rem; }
   .hud .mid { justify-content:center; font-size:1.62rem; min-width:0; }
+  .instelVast { position:fixed; top:calc(env(safe-area-inset-top) + 12px); right:16px; z-index:7; pointer-events:auto; }
+  .tandwielplek { display:inline-block; width:2.6rem; }
   .hud .rechts { justify-content:flex-end; font-size:1.5rem; color:var(--zon); }
   .txt { text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
   .hart { width:1.7rem; height:1.55rem; }
   .hart.leeg path { fill:var(--ink); opacity:.45; }
   .hudknop { pointer-events:auto; background:none; border:0; padding:4px; margin-right:2px; width:2.6rem; height:2.6rem; cursor:pointer; }
   .hudknop svg { width:100%; height:100%; filter:drop-shadow(2px 2px 0 #1a1a2e); }
+  .instelknoppen { display:flex; justify-content:center; align-items:center; gap:0.8rem; flex-wrap:wrap; margin-top:0.6rem; }
+  .instelknoppen .knop { margin:0; font-size:1.25rem; padding:0.4em 1.1em; min-width:9.5rem; }
   .knop.twee { background:var(--cream); font-size:1.06rem; padding:8px 18px; margin-top:10px; }
   .schakels { text-align:left; margin:8px 0 16px; }
   .schakel { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:2px dashed rgba(26,26,46,.2); font-weight:700; font-size:1.12rem; cursor:pointer; }
@@ -33,7 +37,6 @@
   .schakel i::after { content:''; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:var(--cream); border:3px solid var(--ink); transition:left .15s; }
   .schakel input:checked + i { background:var(--mint); }
   .schakel input:checked + i::after { left:27px; }
-  #godLabel { color:var(--zon); font-size:0.875rem; }
   .scherm { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:16px;
     background:rgba(26,26,46,.35); z-index:5; overflow:auto; }
   .kaart { background:var(--cream); color:var(--ink); border:4px solid var(--ink); border-radius:22px; box-shadow:6px 6px 0 var(--ink);
@@ -111,9 +114,10 @@
 <body class="opstart">
 <div class="hud">
   <div id="harten"></div>
-  <div class="mid txt"><span id="hoogte">0 m</span>&nbsp;<span id="godLabel" class="verborgen">GOD</span></div>
-  <div class="rechts txt"><button id="instelKnop" class="hudknop" aria-label="Instellingen"><svg viewBox="0 0 24 24"><path d="M12 1.8 L14 4.3 L17.1 3.6 L17.8 6.7 L20.7 8 L19.6 11 L21.4 13.6 L18.8 15.4 L18.9 18.6 L15.7 18.9 L14 21.6 L12 19.4 L10 21.6 L8.3 18.9 L5.1 18.6 L5.2 15.4 L2.6 13.6 L4.4 11 L3.3 8 L6.2 6.7 L6.9 3.6 L10 4.3 Z" fill="#fffefb" stroke="#1a1a2e" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.8" r="3.4" fill="#0061e0" stroke="#1a1a2e" stroke-width="1.8"/></svg></button><svg style="width:1.4rem;height:1.8rem" viewBox="0 0 22 28"><path d="M11 1 L21 14 L11 27 L1 14 Z" fill="#fff069" stroke="#1a1a2e" stroke-width="2.5" stroke-linejoin="round"/></svg><span id="stenen">x0</span></div>
+  <div class="mid txt"><span id="hoogte">0 m</span></div>
+  <div class="rechts txt"><svg style="width:1.4rem;height:1.8rem" viewBox="0 0 22 28"><path d="M11 1 L21 14 L11 27 L1 14 Z" fill="#fff069" stroke="#1a1a2e" stroke-width="2.5" stroke-linejoin="round"/></svg><span id="stenen">x0</span><span class="tandwielplek"></span></div>
 </div>
+<button id="instelKnop" class="hudknop instelVast" aria-label="Instellingen"><svg viewBox="0 0 24 24"><path d="M12 1.8 L14 4.3 L17.1 3.6 L17.8 6.7 L20.7 8 L19.6 11 L21.4 13.6 L18.8 15.4 L18.9 18.6 L15.7 18.9 L14 21.6 L12 19.4 L10 21.6 L8.3 18.9 L5.1 18.6 L5.2 15.4 L2.6 13.6 L4.4 11 L3.3 8 L6.2 6.7 L6.9 3.6 L10 4.3 Z" fill="#fffefb" stroke="#1a1a2e" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.8" r="3.4" fill="#0061e0" stroke="#1a1a2e" stroke-width="1.8"/></svg></button>
 <div id="melding" class="txt"></div>
 <div id="ballon"><b>Jantje en Jaimy</b><span id="ballonTekst"></span></div>
 <div id="stick" class="verborgen"><div id="stickKnop"></div></div>
@@ -140,7 +144,7 @@
     <div class="schakels">
       <label class="schakel"><span>Muziek</span><input type="checkbox" id="setMuziek"><i></i></label>
       <label class="schakel"><span>Geluidjes</span><input type="checkbox" id="setGeluid"><i></i></label>
-      <label class="schakel"><span>God mode <small>onkwetsbaar, vallen kost geen leven</small></span><input type="checkbox" id="setGod"><i></i></label>
+      <label class="schakel" id="volRij"><span>Volledig scherm <small>Esc maakt hem weer klein</small></span><input type="checkbox" id="setVol"><i></i></label>
     </div>
     <h2 class="uitlegkop">Het verhaal</h2>
     <p class="klein verhaalUitleg">Botto is stagiair bij Studio Wotto en wil carrière maken. Elke piek is een promotie. Hij klimt en klimt, op zoek naar de top. Die is er vast wel. Toch?</p>
@@ -155,7 +159,7 @@
       <li><b>Hangen</b><span>randjes pak je vanzelf, springen is klimmen, wegsturen is loslaten</span></li>
     </ul>
     <p class="toetsen">Toetsen pijltjes of WASD, spatie springen, shift of C bukken, M muziek.<br>Camera draaien met de muis slepen of Q en E, scrollen is zoomen.<br>Op een scherm links sturen, rechts slepen is rondkijken.</p>
-    <button class="knop" id="instelKlaar">Verder spelen</button>
+    <div class="instelknoppen"><button class="knop twee" id="instelStop">Stoppen</button><button class="knop" id="instelKlaar">Verder spelen</button></div>
   </div>
 </div>
 
@@ -189,7 +193,22 @@ const DIK = 1.6;   // halve lijndikte in css-pixels: alle zwarte lijnen zijn 2*D
 // ------------------------------------------------------------------ renderer (licht: geen lampen, geen schaduwberekening)
 const grof = matchMedia('(pointer:coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, grof ? 1.75 : 2));
+const PR_MAX = Math.min(devicePixelRatio, grof ? 1.75 : 2), PR_MIN = Math.min(1, PR_MAX) * 0.65;
+renderer.setPixelRatio(PR_MAX);
+// Zelfregelende scherpte: haalt een apparaat de 60 beelden per seconde niet, dan tekenen we met minder pixels
+// (de lijnen blijven even dik), en gaat het weer soepel, dan langzaam terug naar scherp.
+let prNu = PR_MAX, fEma = 1 / 60, fT = 0, goedT = 0, beeldNr = 0;
+function stuurKwaliteit(ruw) {
+  if (ruw > 0.5) return;   // tab was weg of hing even: niet meetellen
+  fEma += (ruw - fEma) * 0.05; fT += ruw;
+  if (fT < 1.5) return; fT = 0;
+  let nieuw = prNu;
+  if (fEma > 1 / 45) { nieuw = Math.max(PR_MIN, prNu * 0.85); goedT = 0; }
+  else if (fEma < 1 / 56) { goedT += 1.5; if (goedT >= 9) { nieuw = Math.min(PR_MAX, prNu + 0.15); goedT = 0; } }
+  else goedT = 0;
+  if (Math.abs(nieuw - prNu) > 0.01) { prNu = nieuw; renderer.setPixelRatio(prNu); maat(); }
+}
+window.__kwaliteit = () => ({ prNu: +prNu.toFixed(2), PR_MAX, fps: Math.round(1 / fEma) });
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const lucht = new THREE.Color(K.BLAUW), luchtHoog = new THREE.Color(K.INK), flits = new THREE.Color(K.BUBBLEGUM), discoPaars = new THREE.Color(HEX.BLAUW), arcadeNacht = new THREE.Color(HEX.INK);
@@ -745,7 +764,7 @@ const feest = p => stoot(p, 26, [K.KORAAL, K.ZON, K.MINT, K.BUBBLEGUM, K.CREAM],
 // De lus wordt één keer offline uitgerekend en daarna alleen nog afgespeeld (licht voor de processor).
 const MUZIEK_VOL = 0.8;
 let ac = null, muziekAan = true, muziekGain = null, muziekStart = false;
-const inst = { geluid: true, god: false };
+const inst = { geluid: true };
 try { muziekAan = localStorage.getItem('banaan-klimt-muziek') !== 'uit'; inst.geluid = localStorage.getItem('banaan-klimt-geluidjes') !== 'uit'; } catch {}
 const DB_G7SUS = { bas: 49, tonen: [196, 261.63, 293.66, 349.23] };
 const DB_C = { bas: 65.41, tonen: [261.63, 329.63, 392] };
@@ -2518,7 +2537,7 @@ function breekKist(s) {
   melding('Kist open!');
 }
 function raak(richting) {
-  if (S.onkw > 0 || S.dood || inst.god) return;
+  if (S.onkw > 0 || S.dood) return;
   S.levens--; S.onkw = 1.4; S.hang = S.klim = null; S.grond = null; S.stamp = null; S.lang = false; S.au = 0.6;
   S.vel.set(richting.x * 7, 9, richting.z * 7); S.slot = 0.25; S.combo = 0;
   schud = 0.6; stoot(S.pos.clone().setY(S.pos.y + 1.2), 18, [K.KORAAL, K.INK, K.CREAM], 5, 5, 1.2);
@@ -2855,7 +2874,7 @@ function update(dt) {
   // vallen
   if (!S.dood && (S.pos.y < S.veiligY - 11 || S.pos.y < ZEE - 0.6)) {
     if (S.pos.y < ZEE + 2) { stoot(new THREE.Vector3(S.pos.x, ZEE + 0.3, S.pos.z), 26, [K.MINT, K.CREAM, K.MINT], 4, 8, 1.1); schud = 0.3; }
-    if (!inst.god) S.levens--; harten(); klank('zee');
+    S.levens--; harten(); klank('zee');
     if (S.levens <= 0) einde();
     else {
       const v = S.veilig.aan ? S.veilig : solids.find(s => s.aan && s.box.maxY <= S.veiligY + 0.1 && s.soort !== 'brokkel');
@@ -3269,7 +3288,7 @@ let zuigt = false;
 function zuigIn(dan) {
   const st = document.getElementById('start');
   if (st.classList.contains('verborgen') || zuigt) { dan(); return; }
-  zuigt = true; maakAudio(); st.classList.add('zuigen'); klank('lift');
+  zuigt = true; maakAudio(); volScherm(true); st.classList.add('zuigen'); klank('lift');
   setTimeout(() => { dan(); st.classList.remove('zuigen'); zuigt = false; document.body.classList.remove('opstart'); }, 900);
 }
 function leesRecord() { try { return +localStorage.getItem('banaan-klimt-record') || 0; } catch { return 0; } }
@@ -3330,19 +3349,36 @@ toonStartKnoppen();
 let pauze = false;
 const instEl = document.getElementById('instel');
 function toonInstel(aan) {
-  instEl.classList.toggle('verborgen', !aan); pauze = aan;
+  instEl.classList.toggle('verborgen', !aan); pauze = aan && speelt;
+  document.getElementById('instelKlaar').textContent = speelt ? 'Verder spelen' : 'Start';
+  document.getElementById('instelStop').textContent = speelt ? 'Stoppen' : 'Sluiten';
+  document.getElementById('setVol').checked = !!document.fullscreenElement;
   document.getElementById('setMuziek').checked = muziekAan;
   document.getElementById('setGeluid').checked = inst.geluid;
-  document.getElementById('setGod').checked = inst.god;
 }
-document.getElementById('instelKnop').addEventListener('click', e => { e.stopPropagation(); maakAudio(); toonInstel(true); e.currentTarget.blur(); });
-document.getElementById('instelKlaar').addEventListener('click', () => { toonInstel(false); klank('klik'); });
+document.getElementById('instelKnop').addEventListener('click', e => { e.stopPropagation(); maakAudio(); toonInstel(instEl.classList.contains('verborgen')); e.currentTarget.blur(); });
+document.getElementById('instelKlaar').addEventListener('click', () => { const start = !speelt; toonInstel(false); klank('klik'); if (start && magStarten()) verder(); });
+// stoppen: terug naar het startscherm (je voortgang per piek blijft bewaard), en uit volledig scherm
+document.getElementById('instelStop').addEventListener('click', () => {
+  if (!speelt) { toonInstel(false); return; }
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  location.reload();
+});
+// volledig scherm: gaat vanzelf aan bij Start, Esc (de browser) of de schakelaar zet hem uit
+const kanVol = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
+if (!kanVol) document.getElementById('volRij').classList.add('verborgen');   // iPhone kan het niet
+function volScherm(aan) {
+  if (!kanVol) return;
+  if (aan && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  if (!aan && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.getElementById('setVol').addEventListener('change', e => volScherm(e.target.checked));
+document.addEventListener('fullscreenchange', () => { document.getElementById('setVol').checked = !!document.fullscreenElement; });
 document.getElementById('setMuziek').addEventListener('change', e => zetMuziek(e.target.checked));
 document.getElementById('setGeluid').addEventListener('change', e => { inst.geluid = e.target.checked; try { localStorage.setItem('banaan-klimt-geluidjes', inst.geluid ? 'aan' : 'uit'); } catch {} piep(587, 880, 0.12); });
-document.getElementById('setGod').addEventListener('change', e => { inst.god = e.target.checked; document.getElementById('godLabel').classList.toggle('verborgen', !inst.god); if (inst.god && S.levens < 3) { S.levens = 3; harten(); } });
 
 addEventListener('keydown', e => {
-  if (!speelt && magStarten() && !['Escape', 'Tab', 'KeyM', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight'].includes(e.code)) { e.preventDefault(); verder(); }
+  if (!speelt && magStarten() && instEl.classList.contains('verborgen') && !['Escape', 'Tab', 'KeyM', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight'].includes(e.code)) { e.preventDefault(); verder(); }
 });
 
 // achter het startscherm staat Botto al te zwaaien
@@ -3358,7 +3394,7 @@ document.addEventListener('visibilitychange', () => { weg = document.hidden; klo
 function lus() {
   requestAnimationFrame(lus);
   if (weg || testPauze) return;
-  const dt = Math.min(klok.getDelta(), 1 / 30);
+  const ruw = klok.getDelta(), dt = Math.min(ruw, 1 / 30); stuurKwaliteit(ruw); beeldNr++;
   if (speelt && !pauze) {
     update(dt);
     if (volgendeMijl < mijlpalen.length && S.maxY >= mijlpalen[volgendeMijl]) {
@@ -3379,7 +3415,7 @@ function lus() {
   { const h = huidigeSectie(); kickPuls = Math.exp(-(beat - Math.floor(beat)) * 13) * (h && !h.kick ? 0.35 : 1); eenPuls = ((Math.floor(beat) % 4) + 4) % 4 === 0 ? kickPuls : 0; }
   deeltjes(dt);
   animeer(dt);
-  tekenDansers();
+  if (prNu > PR_MAX * 0.8 || beeldNr % 2) tekenDansers();   // op een traag apparaat de dansers om het beeld bijtekenen
   if (!speelt && !document.getElementById('start').classList.contains('verborgen')) {   // de grote dansende Botto op het startscherm
     const sc = startBotto.getContext('2d'); sc.clearRect(0, 0, 384, 384); sc.drawImage(bcv, 0, 0);
     for (const d of startDansers) { d.g.clearRect(0, 0, 256, 320); tekenDanser(d); }
@@ -3387,7 +3423,8 @@ function lus() {
     titelEl.style.transform = `scale(${1 + 0.05 * kickPuls}) rotate(${(Math.floor(beat) % 2 ? 1 : -1) * 1.5}deg)`;
   }
   volgCamera(dt);
-  renderer.render(scene, camera);
+  // achter het dichte gele startscherm hoeft de wereld niet getekend te worden (pas weer bij het erin zuigen)
+  if (speelt || startEl.classList.contains('zuigen') || startEl.classList.contains('verborgen')) renderer.render(scene, camera);
 }
 lus();
 window.__spel = { S, get solids() { return solids; }, renderer, test: { maakDingVoorTest: naam => { const s = maakDing(naam, 300 + Math.random() * 50, 50, Math.random() * 50, 1, true); return s; }, galerij: (deel = 0) => { const namen = DING_NAMEN.slice(deel * 26, deel * 26 + 26); namen.forEach((n, i) => { const s = maakDing(n, 500 + (i % 7) * 9, 300, (Math.floor(i / 7)) * 9, 1, true); }); S.pos.set(500 + 27, 300, 14); S.grond = null; cam.yaw = 0; cam.pitch = 0.75; cam.dist = 34; cam.x = 527; cam.z = 14; focus.y = 300; renderer.render(scene, camera); camera.position.set(527, 330, 48); camera.lookAt(527, 300, 12); renderer.render(scene, camera); return namen.length; }, dingTest: () => { const fout = []; let x = 0; for (const n of DING_NAMEN) { try { const s = maakDing(n, 200 + (x++) * 9, 300, 0, 1, true); if (!s) fout.push(n + ': null'); } catch (e) { fout.push(n + ': ' + e.message); } } return { aantal: DING_NAMEN.length, fout }; }, gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
