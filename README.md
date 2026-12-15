@@ -10,17 +10,12 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 
 **▶ https://jwotto.github.io/banaan-klimt/** (direct in de browser, op laptop, telefoon en tablet)
 
-- **Besturing met één joystick of 4 pijltjes** (plus springen en bukken; rennen gaat vanzelf), in twee standen:
-  - *Automatisch* (alleen linkerstick of pijltjes): stilstaand draaien links en rechts Botto op zijn plek (tank), omhoog is
-    lopen, en tijdens lopen en rennen stuur je bij met links en rechts (analoog met een joystick). Omlaag is rustig
-    achteruit, uit rennen eerst een skid (springen dan = zijwaartse salto). Een richthulp trekt je koers zacht naar het
-    volgende platform of een edelsteen als je er ongeveer op afloopt. De camera hangt achter Botto, kijkt naar een punt
-    tussen Botto en het volgende platform, zoomt uit als dat ver of hoog is, en kijkt omhoog of omlaag naar het doel
-    (`tankInvoer`, `routeDoel`).
-  - *Zelf sturen* (muis of rechterstick gebruikt): links en rechts is zijwaarts lopen, vooruit en achteruit gaan ten
-    opzichte van de camera, en de camera draait niet vanzelf (`vrijeInvoer`). 3 seconden na de muis of rechterstick, of
-    met R of LB, ga je terug naar automatisch.
-  - Extra: stampen + springen = duik, springen meteen na een stamp = stampsprong.
+- **Tankbesturing:** je hebt alleen een joystick of 4 pijltjes nodig, plus springen en bukken (rennen gaat vanzelf).
+  Links en rechts draaien Botto (ook stilstaand), omhoog is vooruit, omlaag is rustig achteruit lopen (Botto blijft vooruit kijken; uit rennen eerst een
+  skid, springen dan = zijwaartse salto). De camera hangt achter Botto en draait mee: strak bij stilstaand draaien, vlot
+  bij lopen en rennen, rustiger in de lucht (`tankInvoer`). Sta je even stil zonder te sturen, dan kijkt de camera naar de
+  volgende platforms van de route en draait Botto daar rustig naartoe (`routeDoel`). Muis of rechterstick nemen het over: dan is links en rechts
+  zijwaarts lopen (zoals in een shooter) en draait de camera niet vanzelf, tot 3 seconden erna of tot R/LB (`vrijeInvoer`). Extra: stampen + springen = duik, springen meteen na een stamp = stampsprong.
 - **Echte 3D-botsing:** Botto heeft een onzichtbaar lichaam (capsule) dat botst met de echte vorm van objecten, donuts,
   hellingen en keien (de driehoeken van het plaatje zelf, zonder inktrand, met three-mesh-bvh: `botsVormen`). Je staat op
   schuine randen tot ~57 graden, steiler glij je af, en trapjes stap je vanzelf op.
