@@ -12,7 +12,8 @@
   html { font-size:clamp(15px, calc(0.6rem + 1.15vmin), 34px); }
   html, body { margin:0; height:100%; overflow:hidden; background:var(--blauw); touch-action:none;
     -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; font-family:'Fredoka', system-ui, sans-serif; }
-  canvas { display:block; position:fixed; inset:0; width:100%; height:100%; }
+  body > canvas { display:block; position:fixed; inset:0; width:100%; height:100%; }
+  body.opstart .hud, body.opstart .tikknop { visibility:hidden; }
   .hud { position:fixed; left:0; right:0; top:0; display:flex; align-items:center; justify-content:space-between;
     padding:calc(env(safe-area-inset-top) + 12px) 16px 0; pointer-events:none; color:var(--cream); font-weight:700; z-index:2; }
   .hud > div { display:flex; align-items:center; gap:0.4rem; min-width:7rem; }
@@ -49,6 +50,24 @@
   .score { font-size:2.75rem; font-weight:700; margin:6px 0 2px; }
   .klein { font-size:0.938rem; font-weight:500; margin:0 0 16px; }
   .verborgen { display:none !important; }
+  .startscherm { background: radial-gradient(circle at 50% 55%, rgba(26,26,46,0) 0%, rgba(26,26,46,.25) 55%, rgba(26,26,46,.7) 100%); overflow:hidden; }
+  .startinhoud { position:relative; display:flex; flex-direction:column; align-items:center; gap:0.6rem; text-align:center; }
+  .titel { margin:0; font-size:clamp(3rem, 13vmin, 9rem); line-height:0.9; color:var(--zon); letter-spacing:0.04em;
+    text-shadow: 0.06em 0.06em 0 var(--koraal), 0.12em 0.12em 0 var(--ink); -webkit-text-stroke:0.035em var(--ink); }
+  #startBotto { width:min(46vmin, 22rem); height:min(46vmin, 22rem); margin:-0.5rem 0 -1rem; filter:drop-shadow(0.4rem 0.5rem 0 rgba(26,26,46,.35)); }
+  .startknoppen { display:flex; flex-direction:column; align-items:center; gap:0.6rem; }
+  .knop.groot { font-size:2rem; padding:0.45em 1.6em; border-radius:1rem; }
+  .hint { color:var(--cream); font-weight:500; font-size:0.95rem; margin:0.4rem 0 0; opacity:0.9; }
+  .uitlegkop { margin:1.1rem 0 0.4rem; font-size:1.3rem; text-align:left; }
+  /* erin gezogen: Botto draait in een spiraal weg, een draaikolk zuigt alles mee */
+  .draaikolk { position:absolute; left:50%; top:55%; width:220vmax; height:220vmax; margin:-110vmax 0 0 -110vmax; border-radius:50%; opacity:0; pointer-events:none;
+    background: repeating-conic-gradient(from 0deg, var(--zon) 0deg 10deg, var(--koraal) 10deg 20deg, var(--bubblegum) 20deg 30deg, var(--mint) 30deg 40deg); }
+  .zuigen .draaikolk { animation: kolk 0.95s ease-in forwards; }
+  .zuigen #startBotto { animation: zuig 0.95s cubic-bezier(.55,0,.85,.3) forwards; }
+  .zuigen .titel, .zuigen .startknoppen, .zuigen .hint { animation: weg 0.35s ease-in forwards; }
+  @keyframes kolk { 0% { opacity:0; transform:scale(1.2) rotate(0deg); } 30% { opacity:.85; } 100% { opacity:0; transform:scale(0.02) rotate(720deg); } }
+  @keyframes zuig { 0% { transform:scale(1) rotate(0deg); } 25% { transform:scale(1.15) rotate(-30deg); } 100% { transform:scale(0.02) rotate(1080deg); opacity:0.2; } }
+  @keyframes weg { to { opacity:0; transform:scale(0.7); } }
   .tikknop { position:fixed; border-radius:50%; border:4px solid var(--ink); box-shadow:4px 4px 0 var(--ink);
     display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:3; touch-action:none;
     font-weight:700; font-size:0.812rem; color:var(--ink); gap:1px; }
@@ -73,7 +92,7 @@
 } }
 </script>
 </head>
-<body>
+<body class="opstart">
 <div class="hud">
   <div id="harten"></div>
   <div class="mid txt"><span id="hoogte">0 m</span>&nbsp;<span id="godLabel" class="verborgen">GOD</span></div>
@@ -84,22 +103,16 @@
 <div id="springKnop" class="tikknop"><svg viewBox="0 0 46 46"><path d="M23 6 L40 26 H30 V40 H16 V26 H6 Z" fill="#1a1a2e"/></svg>SPRING</div>
 <div id="bukKnop" class="tikknop"><svg viewBox="0 0 46 46"><path d="M23 40 L40 20 H30 V6 H16 V20 H6 Z" fill="#1a1a2e"/></svg>BUK</div>
 
-<div class="scherm" id="start">
-  <div class="kaart">
-    <h1>BANAAN KLIMT</h1>
-    <p class="sub">Klim zo hoog als je kunt! Elke piek wordt onthouden.</p>
-    <ul class="uitleg">
-      <li><b>Driesprong</b><span>spring meteen na het landen opnieuw, drie keer, steeds hoger</span></li>
-      <li><b>Dubbele sprong</b><span>in de lucht nog één keer springen</span></li>
-      <li><b>Verre sprong</b><span>rennen, bukken en meteen springen</span></li>
-      <li><b>Achterwaarts</b><span>stilstaan, bukken en springen, gaat extra hoog</span></li>
-      <li><b>Stamp</b><span>bukken in de lucht, breekt kisten en geeft mega-stuiters op veren</span></li>
-      <li><b>Muursprong</b><span>tegen een muur aan en nog eens springen</span></li>
-      <li><b>Hangen</b><span>randjes pak je vanzelf, springen is klimmen, wegsturen is loslaten</span></li>
-    </ul>
-    <p class="toetsen">Toetsen pijltjes of WASD, spatie springen, shift of C bukken, M muziek.<br>Camera draaien met de muis slepen of Q en E, scrollen is zoomen.<br>Op een scherm links sturen, rechts slepen is rondkijken.</p>
-    <button class="knop" id="startKnop">Spelen</button><br>
-    <button class="knop twee vanafBegin verborgen">Vanaf het begin</button>
+<div class="scherm startscherm" id="start">
+  <div class="draaikolk"></div>
+  <div class="startinhoud">
+    <h1 class="titel" id="titel">BANAAN<br>KLIMT</h1>
+    <canvas id="startBotto" width="384" height="384"></canvas>
+    <div class="startknoppen">
+      <button class="knop groot" id="startKnop">Start</button>
+      <button class="knop twee vanafBegin verborgen">Vanaf het begin</button>
+    </div>
+    <p class="hint txt">Druk op een toets of tik om te beginnen · uitleg staat bij instellingen</p>
   </div>
 </div>
 
@@ -111,6 +124,17 @@
       <label class="schakel"><span>Geluidjes</span><input type="checkbox" id="setGeluid"><i></i></label>
       <label class="schakel"><span>God mode <small>onkwetsbaar, vallen kost geen leven</small></span><input type="checkbox" id="setGod"><i></i></label>
     </div>
+    <h2 class="uitlegkop">Hoe speel je?</h2>
+    <ul class="uitleg">
+      <li><b>Driesprong</b><span>spring meteen na het landen opnieuw, drie keer, steeds hoger</span></li>
+      <li><b>Dubbele sprong</b><span>in de lucht nog één keer springen</span></li>
+      <li><b>Verre sprong</b><span>rennen, bukken en meteen springen</span></li>
+      <li><b>Achterwaarts</b><span>stilstaan, bukken en springen, gaat extra hoog</span></li>
+      <li><b>Stamp</b><span>bukken in de lucht, breekt kisten en geeft mega-stuiters op veren</span></li>
+      <li><b>Muursprong</b><span>tegen een muur aan en nog eens springen</span></li>
+      <li><b>Hangen</b><span>randjes pak je vanzelf, springen is klimmen, wegsturen is loslaten</span></li>
+    </ul>
+    <p class="toetsen">Toetsen pijltjes of WASD, spatie springen, shift of C bukken, M muziek.<br>Camera draaien met de muis slepen of Q en E, scrollen is zoomen.<br>Op een scherm links sturen, rechts slepen is rondkijken.</p>
     <button class="knop" id="instelKlaar">Verder spelen</button>
   </div>
 </div>
@@ -3164,11 +3188,19 @@ function leesPiek() { try { return JSON.parse(localStorage.getItem('banaan-klimt
 function bewaarPiek(nr, y) { try { localStorage.setItem('banaan-klimt-piek', JSON.stringify({ nr, y })); } catch {} toonStartKnoppen(); }
 function toonStartKnoppen() {
   const p = leesPiek(), knop = document.getElementById('startKnop'), opnieuw = document.getElementById('opnieuwKnop'), begin_ = document.getElementById('vanafBegin');
-  knop.textContent = p ? `Verder vanaf piek ${p.nr} (${Math.floor(p.y)} m)` : 'Spelen';
+  knop.textContent = p ? `Verder vanaf piek ${p.nr} (${Math.floor(p.y)} m)` : 'Start';
   opnieuw.textContent = p ? `Verder vanaf piek ${p.nr}` : 'Nog een keer';
   for (const el of document.querySelectorAll('.vanafBegin')) el.classList.toggle('verborgen', !p);
 }
-function verder() { const p = leesPiek(); p ? begin(p.y, p.nr) : begin(0); }
+function verder() { const p = leesPiek(); zuigIn(() => p ? begin(p.y, p.nr) : begin(0)); }
+// erin gezogen worden: Botto draait in een spiraal weg en dan begint het spel
+let zuigt = false;
+function zuigIn(dan) {
+  const st = document.getElementById('start');
+  if (st.classList.contains('verborgen') || zuigt) { dan(); return; }
+  zuigt = true; maakAudio(); st.classList.add('zuigen'); klank('lift');
+  setTimeout(() => { dan(); st.classList.remove('zuigen'); zuigt = false; document.body.classList.remove('opstart'); }, 900);
+}
 function leesRecord() { try { return +localStorage.getItem('banaan-klimt-record') || 0; } catch { return 0; } }
 function schrijfRecord(v) { try { localStorage.setItem('banaan-klimt-record', v); } catch {} }
 function einde() {
@@ -3207,7 +3239,7 @@ function magStarten() {
   return !s.classList.contains('verborgen') || !d.classList.contains('verborgen');
 }
 for (const id of ['start', 'einde']) document.getElementById(id).addEventListener('click', e => {
-  if (e.target.closest('.vanafBegin')) { if (!speelt) begin(0); return; }
+  if (e.target.closest('.vanafBegin')) { if (!speelt) zuigIn(() => begin(0)); return; }
   if (!speelt && magStarten()) verder();
 });
 toonStartKnoppen();
@@ -3233,6 +3265,7 @@ addEventListener('keydown', e => {
 // achter het startscherm staat Botto al te zwaaien
 nieuweSpeler(nieuwWereld()); S.stil = 3; harten();
 
+const startBotto = document.getElementById('startBotto'), titelEl = document.getElementById('titel');
 const klok = new THREE.Clock();
 let weg = false, testPauze = false;
 document.addEventListener('visibilitychange', () => { weg = document.hidden; klok.getDelta(); if (ac) weg ? ac.suspend() : ac.resume(); });
@@ -3261,6 +3294,10 @@ function lus() {
   deeltjes(dt);
   animeer(dt);
   tekenDansers();
+  if (!speelt && !document.getElementById('start').classList.contains('verborgen')) {   // de grote dansende Botto op het startscherm
+    const sc = startBotto.getContext('2d'); sc.clearRect(0, 0, 384, 384); sc.drawImage(bcv, 0, 0);
+    titelEl.style.transform = `scale(${1 + 0.05 * kickPuls}) rotate(${(Math.floor(beat) % 2 ? 1 : -1) * 1.5}deg)`;
+  }
   volgCamera(dt);
   renderer.render(scene, camera);
 }
