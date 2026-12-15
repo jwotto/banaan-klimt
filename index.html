@@ -698,12 +698,11 @@ const zee = new THREE.Mesh(zeeGeo, new THREE.ShaderMaterial({
     void main() {
       float z = vUV.y / ${LIJNAFSTAND.toFixed(1)}, d = abs(fract(z - 0.5) - 0.5), w = fwidth(z);
       float dik = uDik * (1.0 + 0.6 * uPuls + 0.8 * vAmp);
-      float lijn = (1.0 - smoothstep(dik - 0.6, dik + 0.6, d / max(w, 1e-5))) * (1.0 - smoothstep(0.25, 0.45, w));
+      float lijn = 1.0 - smoothstep(dik - 0.6, dik + 0.6, d / max(w, 1e-5));
       vec2 r = abs(vUV - uMidden) / vec2(${(ZEEBREED / 2).toFixed(1)}, ${(LIJNEN * LIJNAFSTAND / 2).toFixed(1)});
-      float rand = 1.0 - smoothstep(0.55, 0.95, max(r.x, r.y));          // aan de randen weg in de donkere zee
-      float a = lijn * rand;
-      if (a < 0.02) discard;                                             // tussen de lijnen: niets, zo blijft elke lijn heel
-      gl_FragColor = vec4(vKl * (0.55 + 0.45 * min(1.0, vAmp * 1.6 + 0.25)), a);
+      // geen half doorzichtige lijnen: ver weg (te dicht op elkaar) of aan de rand houdt een lijn gewoon op, de rest is vol
+      if (w > 0.35 || max(r.x, r.y) > 0.8 || lijn < 0.02) discard;
+      gl_FragColor = vec4(vKl, lijn);
       #include <colorspace_fragment>
     }`,
 }));
