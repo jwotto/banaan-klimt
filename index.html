@@ -570,8 +570,8 @@ function tekenDanser(d) {
   if (jan) vul(() => { g.moveTo(kx, ky + 12); g.quadraticCurveTo(kx - 18, ky + 4, kx - 28, ky + 20); g.quadraticCurveTo(kx - 14, ky + 16, kx, ky + 18); g.quadraticCurveTo(kx + 14, ky + 16, kx + 28, ky + 20); g.quadraticCurveTo(kx + 18, ky + 4, kx, ky + 12); }, SNOR_JAN);
   else {
     g.save(); g.beginPath(); g.ellipse(kx, ky, 44 - lw / 2, 50 - lw / 2, 0, 0, TAU); g.clip();   // binnen het hoofd
-    g.beginPath(); g.ellipse(kx, ky + 28 + klap, 24, 14, 0, 0, TAU);   // een dun lijntje haar om de mond, zonder inktrand
-    g.lineWidth = 3; g.strokeStyle = HAAR_JAIMY; g.stroke(); g.restore();
+    const by = ky + klap; g.beginPath(); g.moveTo(kx - 24, by + 26); g.quadraticCurveTo(kx, by + 16, kx + 24, by + 26); g.bezierCurveTo(kx + 26, by + 47, kx - 26, by + 47, kx - 24, by + 26); g.closePath();   // een dun lijntje haar om de mond, zonder inktrand
+    g.lineWidth = 5; g.strokeStyle = HAAR_JAIMY; g.stroke(); g.restore();
   }
   if (d.tex) d.tex.needsUpdate = true;
 }
@@ -2237,29 +2237,25 @@ function dingBotsers(naam) {
       const ondersteboven = rot && Math.abs(Math.abs(rot[0]) - Math.PI) < 0.01 && Math.abs(rot[2]) < 0.01;
       const recht = !rot || (Math.abs(rot[0]) < 0.01 && Math.abs(rot[2]) < 0.01) || ondersteboven;
       const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, R = Math.max(sx, sz) / 2;
-      // ronde vormen als een trapje van lage schijven (elk hooguit ~0,3 m), zo volgt de botsing de echte vorm:
-      // je loopt vanzelf een kegel, koepel of bol op en af (opstapje) en staat nooit in of boven het plaatje
-      const trap = (n, straal) => { for (let j = 0; j < n; j++) { const y0 = b.min.y + sy * j / n, y1 = b.min.y + sy * (j + 1) / n, r = straal((j + 0.5) / n);
-        if (r > 0.12) uit.push({ x: cx, z: cz, top: y1, h: y1 - y0, w: 2 * r, d: 2 * r, rond: r }); } };
-      const lagen = Math.max(1, Math.ceil(sy / 0.3));
-      if (recht && vorm === 'kegel') trap(lagen, u => R * (ondersteboven ? u : 1 - u) * 0.95);
-      else if (recht && vorm === 'cil' && Math.abs(m[0] - (m[2] || m[0])) > 0.15) { const [rb, ro] = ondersteboven ? [m[0], m[2]] : [m[2], m[0]]; trap(lagen, u => lerp(rb, ro, u)); }
+      // ronde vormen botsen als hun echte, gladde vorm (een draaiprofiel): je loopt een koepel of kegel schuin op en af
+      if (recht && vorm === 'kegel') uit.push({ x: cx, z: cz, top: b.max.y, h: sy, w: sx, d: sz, rond: R, profiel: { t: 'kegel', r0: ondersteboven ? 0.02 : R, r1: ondersteboven ? R : 0.02, h: sy } });
+      else if (recht && vorm === 'cil' && Math.abs(m[0] - (m[2] || m[0])) > 0.15) {
+        const [r0, r1] = ondersteboven ? [m[0], m[2]] : [m[2], m[0]];
+        uit.push({ x: cx, z: cz, top: b.max.y, h: sy, w: sx, d: sz, rond: Math.max(r0, r1), profiel: { t: 'kegel', r0, r1, h: sy } });
+      }
       else if (recht && vorm === 'bol') {
-        const ry = m[1], c = b.max.y - ry, half = extra === 'boven';
-        if (!half && c - b.min.y > 0.05) uit.push({ x: cx, z: cz, top: c, h: c - b.min.y, w: 2 * R * 0.85, d: 2 * R * 0.85, rond: R * 0.85 });
-        const n = Math.max(1, Math.ceil(ry / 0.3));
-        for (let j = 0; j < n; j++) { const y0 = c + ry * j / n, y1 = c + ry * (j + 1) / n, u = (j + 0.5) / n, r = R * Math.sqrt(Math.max(0, 1 - u * u));
-          if (r > 0.12) uit.push({ x: cx, z: cz, top: y1, h: y1 - y0 + (j === 0 && half ? 0 : 0), w: 2 * r, d: 2 * r, rond: r }); }
+        const ry = m[1], half = extra === 'boven', h = half ? ry : 2 * ry;
+        uit.push({ x: cx, z: cz, top: b.max.y, h, w: sx, d: sz, rond: R, profiel: { t: 'bol', R, ry, c: half ? 0 : ry, h } });
       }
       else uit.push({ x: cx, z: cz, top: b.max.y, h: sy, w: sx, d: sz, rond: recht && vorm === 'cil' ? R : 0 });
     }
     return uit.length ? uit : [{ x: 0, z: 0, top: 0, h: H, w: D.maat[0], d: D.maat[2], rond: D.rond || 0 }];
   });
 }
-function maakBotser(x, top, z, w, h, d, rond) {   // onzichtbare botsing (volgt zijn ding)
+function maakBotser(x, top, z, w, h, d, rond, profiel = null) {   // onzichtbare botsing (volgt zijn ding)
   const mesh = new THREE.Object3D(); mesh.position.set(x, top, z); scene.add(mesh);
   const s = { mesh, rond, w: rond ? 2 * rond : w, h, d: rond ? 2 * rond : d, soort: 'ding', aan: true, box: {}, dv: new THREE.Vector3(),
-    basis: new THREE.Vector3(x, top, z), t: 0, ph: 0, amp: 0, snel: 0, brok: -1, vy: 0, veer: 0, balk: null, op: null };
+    basis: new THREE.Vector3(x, top, z), t: 0, ph: 0, amp: 0, snel: 0, brok: -1, vy: 0, veer: 0, balk: null, op: null, profiel };
   zetBox(s); solids.push(s);
   return s;
 }
@@ -2293,7 +2289,8 @@ function maakDing(naam, x, grond, z, schaal = 1, opGrond = false) {
   const c = Math.cos(hoek), sn = Math.sin(hoek);
   for (const b of dingBotsers(naam)) {
     const ox = (b.x * c + b.z * sn) * schaal, oz = (-b.x * sn + b.z * c) * schaal, dw = kwart % 2 ? b.d : b.w, dd = kwart % 2 ? b.w : b.d;
-    const k = maakBotser(x + ox, top + b.top * schaal, z + oz, dw * schaal, b.h * schaal, dd * schaal, b.rond * schaal);
+    const k = maakBotser(x + ox, top + b.top * schaal, z + oz, dw * schaal, b.h * schaal, dd * schaal, b.rond * schaal,
+      b.profiel && Object.fromEntries(Object.entries(b.profiel).map(([n, v]) => [n, typeof v === 'number' ? v * schaal : v])));
     k.ouder = s; k.offset = new THREE.Vector3(ox, b.top * schaal, oz); if (D.veer) k.soort = 'veer';
     s.botsers.push(k);
   }
@@ -2457,9 +2454,56 @@ function invoer() {
 // ------------------------------------------------------------------ botsen (speler als doos tegen alle blokken)
 const E = 1e-4;
 function spelerBox(p = S.pos) { return { minX: p.x - R, maxX: p.x + R, minY: p.y, maxY: p.y + H, minZ: p.z - R, maxZ: p.z + R }; }
+// ---- draaiprofielen (kegels, bollen, taps): de straal hangt af van de hoogte. De speler is daartegen een smalle zuil (VR).
+const VR = R * 0.6;
+const afstAs = (s, x, z) => Math.hypot(x - s.mesh.position.x, z - s.mesh.position.z);
+function profR(s, y) {
+  const P = s.profiel, u = y - s.box.minY;
+  if (P.t === 'bol') { const v = (u - P.c) / P.ry; return P.R * Math.sqrt(Math.max(0, 1 - v * v)); }
+  return lerp(P.r0, P.r1, klem(u / P.h, 0, 1));
+}
+function profRmax(s, a, b) {
+  const P = s.profiel;
+  if (P.t === 'bol') { const c = s.box.minY + P.c; if (c >= a && c <= b) return P.R; }
+  return Math.max(profR(s, a), profR(s, b));
+}
+function profTop(s, d) {   // hoogte van het bovenvlak op afstand d van de as (null: er niet boven)
+  const P = s.profiel, y0 = s.box.minY;
+  if (d < 0) d = 0;
+  if (P.t === 'bol') return d <= P.R ? y0 + Math.min(P.h, P.c + P.ry * Math.sqrt(1 - (d / P.R) ** 2)) : null;
+  if (d <= P.r1) return y0 + P.h;
+  if (P.r0 > P.r1 && d <= P.r0) return y0 + (P.r0 - d) / (P.r0 - P.r1) * P.h;
+  return null;
+}
+function profBodem(s, d) {   // laagste punt van de onderkant op afstand d (voor je hoofd)
+  const P = s.profiel, y0 = s.box.minY;
+  if (d < 0) d = 0;
+  if (P.t === 'bol') return d <= P.R ? y0 + Math.max(0, P.c - P.ry * Math.sqrt(1 - (d / P.R) ** 2)) : null;
+  if (d <= P.r0) return y0;
+  if (P.r1 > P.r0 && d <= P.r1) return y0 + (d - P.r0) / (P.r1 - P.r0) * P.h;
+  return null;
+}
+function profRaakt(s, px, py, pz) {
+  const a = Math.max(py + 0.01, s.box.minY), b = Math.min(py + H, s.box.maxY);
+  if (a >= b) return false;
+  return profRmax(s, a, b) > afstAs(s, px, pz) - VR + 1e-4;
+}
+function profDuw(s) {   // opzij duwen, weg van de as
+  const p = s.mesh.position; let vx = S.pos.x - p.x, vz = S.pos.z - p.z, l = Math.hypot(vx, vz);
+  if (l < 1e-4) { vx = 1; vz = 0; l = 1; }
+  vx /= l; vz /= l;
+  const a = Math.max(S.pos.y + 0.01, s.box.minY), b = Math.min(S.pos.y + H, s.box.maxY), r = profRmax(s, a, b) + VR + 0.002;
+  S.pos.x = p.x + vx * r; S.pos.z = p.z + vz * r;
+  const vn = S.vel.x * vx + S.vel.z * vz;
+  if (vn < 0) { S.vel.x -= vx * vn; S.vel.z -= vz * vn; }
+  // alleen een rechte zijkant telt als muur (glijden, muursprong, randje pakken); een schuine kant niet
+  const P = s.profiel;
+  if (P.t !== 'bol' && Math.abs(P.r0 - P.r1) < 0.05 * P.h) muurRaak = { s, n: new THREE.Vector3(vx, 0, vz) };
+}
 function raaktS(b, s) {
   if (s.eenrichting || s.geenBotsing) return false;   // hellingen en donuts: alleen erop landen (zie beweeg); dingen: via hun onderdelen
   if (!raakt(b, s.box)) return false;
+  if (s.profiel) return profRaakt(s, (b.minX + b.maxX) / 2, b.minY, (b.minZ + b.maxZ) / 2);
   if (!s.rond) return true;
   const px = (b.minX + b.maxX) / 2, pz = (b.minZ + b.maxZ) / 2, p = s.mesh.position, rr = s.rond + (b.maxX - b.minX) / 2;
   return (px - p.x) ** 2 + (pz - p.z) ** 2 < rr * rr - 1e-4;
@@ -2479,6 +2523,10 @@ function oppervlak(s, x, z) {
 function beweeg(as, d) {
   if (!d) return;
   S.pos[as] += d;
+  if (as !== 'y' && S.grond && S.grond.profiel && S.grond.aan && S.vel.y <= 0.01) {   // schuin omlaag: blijf op het oppervlak
+    const t = profTop(S.grond, afstAs(S.grond, S.pos.x, S.pos.z) - VR);
+    if (t !== null && S.pos.y - t > 0 && S.pos.y - t < 0.6) { S.pos.y = t; geland = S.grond; }
+  }
   if (as === 'y' && d < 0) for (const s of solids) {   // landen op hellingen en donuts
     if (!s.aan || !s.eenrichting) continue;
     const y = oppervlak(s, S.pos.x, S.pos.z);
@@ -2488,6 +2536,26 @@ function beweeg(as, d) {
     if (!s.aan) continue;
     const o = s.box;
     if (!raaktS(spelerBox(), s)) continue;
+    if (s.profiel) {
+      const dA = afstAs(s, S.pos.x, S.pos.z) - VR;
+      if (as === 'y' && d < 0) {
+        const t = profTop(s, dA);
+        if (t !== null && S.pos.y - d >= t - 0.3) { S.pos.y = t; S.vel.y = 0; geland = s; } else profDuw(s);
+      } else if (as === 'y') {
+        const bo = profBodem(s, dA);
+        if (bo !== null && S.pos.y - d + H <= bo + 0.05) { S.pos.y = bo - H; S.vel.y = 0; } else profDuw(s);
+      } else {
+        // schuin omhoog lopen: zolang het stukje niet te hoog is, ga je gewoon mee met het oppervlak
+        const t = profTop(s, dA), oudY = S.pos.y;
+        if (t !== null && (S.grond || S.coyote > 0) && t - oudY <= 0.62 && S.vel.y <= 0.5) {
+          S.pos.y = t + 0.001;
+          if (!solids.some(q => q.aan && q !== s && raaktS(spelerBox(), q))) continue;
+          S.pos.y = oudY;
+        }
+        profDuw(s);
+      }
+      continue;
+    }
     // opstapje: lopend tegen iets tot 0,6 m hoog? Dan stap je er vanzelf op (pianotrap, randjes)
     if (as !== 'y' && (S.grond || S.coyote > 0) && o.maxY - S.pos.y > 0.001 && o.maxY - S.pos.y <= 0.62 && S.vel.y <= 0.5) {
       // ook een trapje van meer treetjes tegelijk (de rand van een koepel of kegel), zolang het samen niet hoger is
@@ -2903,6 +2971,7 @@ function grondOnder(p, r) {
     if (!s.aan) continue; const o = s.box;
     if (s.geenBotsing) continue;
     if (s.eenrichting) { const y = oppervlak(s, p.x, p.z); if (y !== null && y <= p.y + 0.05 && (best === null || y > best)) best = y; continue; }
+    if (s.profiel) { const y = profTop(s, afstAs(s, p.x, p.z) - VR); if (y !== null && y <= p.y + 0.05 && (best === null || y > best)) best = y; continue; }
     const boven = s.rond ? Math.hypot(p.x - s.mesh.position.x, p.z - s.mesh.position.z) < s.rond + r : (p.x + r > o.minX && p.x - r < o.maxX && p.z + r > o.minZ && p.z - r < o.maxZ);
     if (boven && o.maxY <= p.y + 0.05 && (best === null || o.maxY > best)) best = o.maxY;
   }
