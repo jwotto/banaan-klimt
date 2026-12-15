@@ -2632,12 +2632,14 @@ function dood(x, y) {   // dode zone, rond, en daarna weer van 0 tot 1
 }
 function leesPad(dt) {
   const gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(g => g && g.connected);
-  if (!gp) { if (pad.naam) { pad.naam = ''; padStatus(); } pad.x = pad.y = pad.rx = pad.ry = 0; return; }
+  if (!gp) { if (pad.naam) { pad.naam = ''; padStatus(); } pad.x = pad.y = pad.rx = pad.ry = 0; pad.analoog = false; return; }
   if (pad.naam !== gp.id) { pad.naam = gp.id; padStatus(); }
   const as = i => gp.axes[i] || 0, k = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
   [pad.x, pad.y] = dood(as(0), as(1));
   [pad.rx, pad.ry] = dood(as(2), as(3));
+  pad.analoog = Math.hypot(pad.x, pad.y) > 0;   // de linkerstick (niet de kruistoets)
   if (k(14)) pad.x = -1; if (k(15)) pad.x = 1; if (k(12)) pad.y = -1; if (k(13)) pad.y = 1;
+  if (k(12) || k(13) || k(14) || k(15)) pad.analoog = false;
   const nu = gp.buttons.map((_, i) => k(i)), was = pad.knop, gedrukt = i => nu[i] && !was[i], los = i => !nu[i] && was[i];
   pad.knop = nu;
   const instOpen = !instEl.classList.contains('verborgen');
@@ -2662,6 +2664,7 @@ function padStatus() {
 }
 addEventListener('gamepadconnected', () => { leesPad(0); melding('Controller gevonden!'); });
 addEventListener('gamepaddisconnected', () => leesPad(0));
+const analoog = () => (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.05) || pad.analoog;
 function invoerRuw() {
   let x = pad.x, z = pad.y;
   if (toets.has('ArrowLeft') || toets.has('KeyA')) x -= 1;
@@ -2696,7 +2699,8 @@ function tankInvoer(dt) {
   }
   // draaisnelheid: stilstaand vlot, lopend iets rustiger, rennend nog iets rustiger, in de lucht beperkt
   const snel = S.grond ? (hor < 0.6 ? 3.1 : 2.7 - 0.6 * klem(hor / REN, 0, 1)) : 2.0;
-  S.koers -= tx * snel * dt;
+  const txC = analoog() ? Math.sign(tx) * Math.pow(Math.abs(tx), 1.8) : tx;   // joystick: precies richten bij een kleine uitslag
+  S.koers -= txC * snel * dt;
   // omlaag = rustig achteruit lopen (moonwalk): Botto blijft vooruit kijken, de camera blijft staan
   const vooruit = fwd >= 0 ? fwd : fwd * 0.6;
   S.achteruit = fwd < -0.15;
@@ -3133,7 +3137,7 @@ function update(dt) {
         }
         if (richting && kracht > 0.85 && (!S.renRichting || richting.dot(S.renRichting) > 0.7)) S.renT += dt; else S.renT = 0;
         if (richting) S.renRichting = richting;
-        S.rent = S.grond ? S.renT > 0.45 : S.rent;                                     // in de lucht houd je je vaart
+        S.rent = S.grond ? (analoog() ? kracht > 0.9 : S.renT > 0.45) : S.rent;          // joystick: helemaal duwen is meteen rennen; pijltjes: na een halve seconde
         const max = S.buk ? 2.2 : S.rent ? REN : SNEL;
         // strak: snel op snelheid, meteen stoppen als je loslaat, en goed sturen in de lucht
         const acc = (S.grond ? (S.buk ? 12 : kracht < 0.1 ? 95 : 80) : 34) * dt;
@@ -4012,7 +4016,7 @@ function lus() {
   if (speelt || startEl.classList.contains('omhoog') || startEl.classList.contains('verborgen')) renderer.render(scene, camera);
 }
 lus();
-window.__spel = { S, cam, get solids() { return solids; }, renderer, test: { vormDuw: (s, p) => { const d = vormDuw(s, p); return d && { x: d.x, y: d.y, z: d.z, ny: vormDuw.ny }; }, trapOp, dingNamen: () => DING_NAMEN, paraplu: (x, y, z) => maakParaplu(x, y, z), maakDingVoorTest: naam => { const s = maakDing(naam, 300 + Math.random() * 50, 50, Math.random() * 50, 1, true); return s; }, galerij: (deel = 0) => { const namen = DING_NAMEN.slice(deel * 26, deel * 26 + 26); namen.forEach((n, i) => { const s = maakDing(n, 500 + (i % 7) * 9, 300, (Math.floor(i / 7)) * 9, 1, true); }); S.pos.set(500 + 27, 300, 14); S.grond = null; cam.yaw = 0; cam.pitch = 0.75; cam.dist = 34; cam.x = 527; cam.z = 14; focus.y = 300; renderer.render(scene, camera); camera.position.set(527, 330, 48); camera.lookAt(527, 300, 12); renderer.render(scene, camera); return namen.length; }, dingTest: () => { const fout = []; let x = 0; for (const n of DING_NAMEN) { try { const s = maakDing(n, 200 + (x++) * 9, 300, 0, 1, true); if (!s) fout.push(n + ': null'); } catch (e) { fout.push(n + ': ' + e.message); } } return { aantal: DING_NAMEN.length, fout }; }, gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
+window.__spel = { S, cam, get solids() { return solids; }, renderer, test: { stick, vormDuw: (s, p) => { const d = vormDuw(s, p); return d && { x: d.x, y: d.y, z: d.z, ny: vormDuw.ny }; }, trapOp, dingNamen: () => DING_NAMEN, paraplu: (x, y, z) => maakParaplu(x, y, z), maakDingVoorTest: naam => { const s = maakDing(naam, 300 + Math.random() * 50, 50, Math.random() * 50, 1, true); return s; }, galerij: (deel = 0) => { const namen = DING_NAMEN.slice(deel * 26, deel * 26 + 26); namen.forEach((n, i) => { const s = maakDing(n, 500 + (i % 7) * 9, 300, (Math.floor(i / 7)) * 9, 1, true); }); S.pos.set(500 + 27, 300, 14); S.grond = null; cam.yaw = 0; cam.pitch = 0.75; cam.dist = 34; cam.x = 527; cam.z = 14; focus.y = 300; renderer.render(scene, camera); camera.position.set(527, 330, 48); camera.lookAt(527, 300, 12); renderer.render(scene, camera); return namen.length; }, dingTest: () => { const fout = []; let x = 0; for (const n of DING_NAMEN) { try { const s = maakDing(n, 200 + (x++) * 9, 300, 0, 1, true); if (!s) fout.push(n + ': null'); } catch (e) { fout.push(n + ': ' + e.message); } } return { aantal: DING_NAMEN.length, fout }; }, gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
 </script>
 </body>
 </html>
