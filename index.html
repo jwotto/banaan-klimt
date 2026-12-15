@@ -66,6 +66,7 @@
   #startBotto { width:min(40vmin, 19rem); height:min(40vmin, 19rem); margin:0 -1.5rem; filter:drop-shadow(0.4rem 0.5rem 0 rgba(26,26,46,.35)); }
   .startknoppen { display:flex; flex-direction:column; align-items:center; gap:0.6rem; }
   #startKnop { background:var(--blauw); color:var(--cream); }
+  #startKnop:disabled { opacity:0.65; cursor:wait; transform:none; }
   .knop.groot { font-size:2rem; padding:0.45em 1.6em; border-radius:1rem; }
   .verhaal { color:var(--ink); font-weight:700; font-size:clamp(1rem, 2.6vmin, 1.35rem); max-width:34rem; margin:0.6rem auto 0; line-height:1.3; }
   .hint { color:var(--ink); font-weight:600; font-size:0.95rem; margin:0.4rem 0 0; opacity:0.9; }
@@ -3370,13 +3371,15 @@ function leesPiek() { try { return JSON.parse(localStorage.getItem('banaan-klimt
 function bewaarPiek(nr, y) { try { localStorage.setItem('banaan-klimt-piek', JSON.stringify({ nr, y })); } catch {} toonStartKnoppen(); }
 function toonStartKnoppen() {
   const p = leesPiek(), knop = document.getElementById('startKnop'), opnieuw = document.getElementById('opnieuwKnop'), begin_ = document.getElementById('vanafBegin');
+  knop.disabled = !alleGeladen;
+  if (!alleGeladen) { knop.textContent = 'Laden…'; return; }
   knop.textContent = p ? `Verder als ${rang(p.nr).toLowerCase()} (${Math.floor(p.y)} m)` : 'Start';
   opnieuw.textContent = p ? `Verder als ${rang(p.nr).toLowerCase()}` : 'Nog een keer';
   for (const el of document.querySelectorAll('.vanafBegin')) el.classList.toggle('verborgen', !p);
 }
-function verder() { const p = leesPiek(); zuigIn(() => p ? begin(p.y, p.nr) : begin(0)); }
+function verder() { if (!alleGeladen) return; const p = leesPiek(); zuigIn(() => p ? begin(p.y, p.nr) : begin(0)); }
 // erin gezogen worden: Botto draait in een spiraal weg en dan begint het spel
-let zuigt = false;
+let zuigt = false, alleGeladen = false;
 function zuigIn(dan) {
   const st = document.getElementById('start');
   if (st.classList.contains('verborgen') || zuigt) { dan(); return; }
@@ -3398,8 +3401,9 @@ let applausBuf = null;
 function laadApplaus() {
   if (!ac || applausBuf) return;
   applausBuf = 'laden';
-  fetch('snd/applaus.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { applausBuf = b; }).catch(() => { applausBuf = null; });
+  applausLaden = fetch('snd/applaus.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { applausBuf = b; }).catch(() => { applausBuf = null; });
 }
+let applausLaden = Promise.resolve();
 function applaus() {
   if (!ac || !inst.geluid || !(applausBuf instanceof AudioBuffer)) return;
   const bron = ac.createBufferSource(), v = ac.createGain(); v.gain.value = 0.55;
@@ -3444,7 +3448,7 @@ function wekBeat() {   // true als deze tik alleen de beat aanzette
 for (const id of ['start', 'einde']) document.getElementById(id).addEventListener('click', e => {
   if (id === 'start' && !e.target.closest('#startKnop, .vanafBegin') && wekBeat()) return;
   if (e.target.closest('.vanafBegin')) {   // helemaal opnieuw: alle voortgang (piek en record) gaat weg
-    if (!speelt) { try { localStorage.removeItem('banaan-klimt-piek'); localStorage.removeItem('banaan-klimt-record'); } catch {} toonStartKnoppen(); zuigIn(() => begin(0)); }
+    if (!speelt && alleGeladen) { try { localStorage.removeItem('banaan-klimt-piek'); localStorage.removeItem('banaan-klimt-record'); } catch {} toonStartKnoppen(); zuigIn(() => begin(0)); }
     return; }
   if (!speelt && magStarten()) verder();
 });
@@ -3493,6 +3497,19 @@ const startBotto = document.getElementById('startBotto'), titelEl = document.get
 const startDansers = ['jan', 'jaimy'].map(wie => { const cv = document.getElementById(wie === 'jan' ? 'startJan' : 'startJaimy'); return { wie, cv, g: cv.getContext('2d'), vast: true }; });
 // geluid op het startscherm: lukt alleen als de browser het al toestaat (anders begint het bij de eerste klik)
 try { maakAudio(); if (ac) ac.onstatechange = startHint; } catch {}
+// eerst alles inladen (beat, eerste muziekstuk, applaus, lettertypes), pas dan kun je starten: zo begint het geluid meteen
+(async () => {
+  const wacht = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(r, ms))]);   // nooit eeuwig blijven hangen
+  try {
+    await wacht(Promise.all([
+      document.fonts?.ready,
+      ac ? (sectie(104, 'S', 0), sectieBezig.get('104S|0')) : null,
+      ac ? (sectie(104, 'A', 0), sectieBezig.get('104A|0')) : null,
+      applausLaden,
+    ]), 12000);
+  } catch {}
+  alleGeladen = true; toonStartKnoppen(); startHint();
+})();
 startHint();
 const klok = new THREE.Clock();
 let weg = false, testPauze = false;
