@@ -2721,7 +2721,11 @@ function animeer(dt) {
   p.lw = klem(2 * DIK * 320 / schermPx, 2, 9);
   tekenBotto(p); bTex.needsUpdate = true;
 
-  botto.position.copy(S.pos); bottoX.position.copy(S.pos);
+  // Het platte plaatje een stukje naar de camera toe (en precies zoveel kleiner): dan steekt het niet in een muur
+  // waar Botto vlak voor staat of aan hangt. Staat er echt iets tussen hem en de camera, dan zie je hem er nog achter.
+  { const naar = camera.position.clone().sub(S.pos), afst = naar.length(), stap = Math.min(0.9, afst * 0.3), f = (afst - stap) / afst;
+    botto.position.copy(S.pos).addScaledVector(naar.normalize(), stap); bottoX.position.copy(botto.position);
+    botto.scale.set(SPRW * f, SPRW * f, 1); bottoX.scale.copy(botto.scale); }
   botto.visible = !(S.onkw > 0 && Math.floor(S.onkw * 12) % 2 === 0) || S.dood;
   const ond = grondOnder(S.pos, 0.15);
   schaduw.visible = ond !== null && !S.dood;
