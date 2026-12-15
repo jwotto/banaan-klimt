@@ -1478,7 +1478,7 @@ function volgende() {
   if (gen.nr % 18 === 0 && Math.random() < 0.4) gen.draai *= -1;
   if (gen.y >= gen.volgendePiek) return piekEiland();
   const vorige = gen.laatste; gen.laatste = 'stap';
-  if (gen.nr > 2 && vorige !== 'piek' && Math.random() < 0.42 + 0.3 * absurd(h)) {
+  if (gen.nr > 2 && vorige !== 'piek' && Math.random() < 0.28 + 0.22 * absurd(h)) {   // vooral gewone platforms, af en toe een speciaal stuk
     const mag = STUKKEN.filter(x => h >= x[1] && x[0] !== gen.vorigStuk), totaal = mag.reduce((a, x) => a + x[2], 0);
     let r = Math.random() * totaal;
     for (const [naam, , g] of mag) if ((r -= g) <= 0) { gen.vorigStuk = naam; if (STUK[naam](moeilijk)) return; break; }
@@ -1510,9 +1510,9 @@ function volgendeOud() {
 function stap(moeilijk) {
   const h = gen.y, q = Math.random();
   gen.laatste = 'stap';
-  if (h > 40 && q < 0.12) return wolkRij(moeilijk, 1) || stapGewoon(moeilijk);
-  if (q < 0.26) return pixelStap(moeilijk);
-  if (q < 0.56) return dingStap(moeilijk) || stapGewoon(moeilijk);
+  if (h > 40 && q > 0.93) return wolkRij(moeilijk, 1) || stapGewoon(moeilijk);
+  if (q < 0.15) return pixelStap(moeilijk);
+  if (q < 0.25) return dingStap(moeilijk) || stapGewoon(moeilijk);   // af en toe een random ding
   return stapGewoon(moeilijk);
 }
 function stapGewoon(moeilijk) {
