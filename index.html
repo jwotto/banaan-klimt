@@ -266,7 +266,7 @@ function ditherMat(m, a) {
   return u;
 }
 // de lucht: een koepel om de camera die tussen twee merkkleuren dithert (gebied-overgang) en 's nachts naar ink
-const luchtU = { uA: { value: new THREE.Color(K.BLAUW) }, uB: { value: new THREE.Color(K.BLAUW) }, uMix: { value: 0 }, uNacht: { value: 0 }, uInk: { value: new THREE.Color(K.INK) }, uCel: { value: 30 } };
+const luchtU = { uA: { value: new THREE.Color(K.BLAUW) }, uB: { value: new THREE.Color(K.BLAUW) }, uMix: { value: 0 }, uNacht: { value: 0 }, uInk: { value: new THREE.Color(K.INK) }, uCel: { value: 18 } };
 // lucht en zeebodem: grote ronde stippen (halftoon, zoals het startscherm): hoe verder de overgang, hoe groter de stippen
 const DITHER_KLEUR = `uniform vec3 uA; uniform vec3 uB; uniform float uMix; uniform float uNacht; uniform vec3 uInk; uniform float uCel;
   bool stip(float m, vec2 off) { vec2 c = fract(gl_FragCoord.xy / uCel + off) - 0.5; return length(c) < 0.75 * sqrt(clamp(m, 0.0, 1.0)); }
@@ -277,6 +277,7 @@ const luchtKoepel = new THREE.Mesh(new THREE.SphereGeometry(100, 16, 8), new THR
   fragmentShader: DITHER_GLSL + DITHER_KLEUR + 'void main() { gl_FragColor = vec4(ditherKleur(), 1.0);\n#include <colorspace_fragment>\n}',
 }));
 luchtKoepel.renderOrder = -1000; luchtKoepel.frustumCulled = false; scene.add(luchtKoepel);
+luchtU.uCel.value = 18 * renderer.getPixelRatio();
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 140);
 
 // Eén materiaal voor alles. Inktranden = binnenstebuiten-kopie (inverted hull) die in de vertex-shader
@@ -329,7 +330,7 @@ function maat() {
   camera.fov = camera.aspect < 1 ? 62 : 55;
   camera.updateProjectionMatrix();
   const pr = renderer.getPixelRatio();
-  PR = pr; uRand.uRes.value.set(innerWidth * pr, innerHeight * pr); uRand.uDik.value = DIK * pr; if (typeof luchtU !== 'undefined') luchtU.uCel.value = 30 * pr;
+  PR = pr; uRand.uRes.value.set(innerWidth * pr, innerHeight * pr); uRand.uDik.value = DIK * pr; if (typeof luchtU !== 'undefined') luchtU.uCel.value = 18 * pr;
   for (const l of [LIJN, LIJN_C, LIJN_STIL]) { l.resolution.set(innerWidth * pr, innerHeight * pr); l.linewidth = 2 * DIK * pr; }
   try { for (const l of LASER_MAT) l.resolution.set(innerWidth * pr, innerHeight * pr); } catch {}   // (bestaat pas na het laden)
 }
@@ -2787,8 +2788,11 @@ function botsVormen() {
       if (S.vel.y < 0) S.vel.y = 0; geland = s;
     } else if (grondRaak && n.y > -0.2) {   // een rand of hoek (bijv. de rand van een plat ding): eerst proberen erop te stappen
       const nh = new THREE.Vector3(n.x, 0, n.z); if (nh.lengthSq() > 1e-6) nh.normalize();
+      if (!S.grond && S.vel.y < 4 && erOp(s, nh)) continue;
       if ((S.grond || S.coyote > 0) && S.vel.y <= 0.5 && S.vel.x * nh.x + S.vel.z * nh.z < -0.3 && trapOp(s)) continue;
       S.pos.add(d); if (S.vel.y < 0) S.vel.y = 0; geland = s;
+    } else if (n.y < -0.5 && !S.grond && S.vel.y < 6 && erOp(s, new THREE.Vector3(n.x, 0, n.z).normalize())) {   // tegen een overhang aan gesprongen: als de bovenkant vlakbij is, sta je erop
+      continue;
     } else if (n.y < -0.5) {   // plafond (of een overhang): nooit door de grond heen duwen, dan opzij
       if (S.grond || S.coyote > 0) { const h = Math.hypot(d.x, d.z); if (h > 1e-5) { S.pos.x += d.x / h * l; S.pos.z += d.z / h * l; } }
       else S.pos.add(d);
@@ -2797,9 +2801,26 @@ function botsVormen() {
       const nh = new THREE.Vector3(n.x, 0, n.z); if (nh.lengthSq() > 1e-6) nh.normalize();
       // trapje op: alleen als je er echt tegenaan loopt
       if ((S.grond || S.coyote > 0) && S.vel.y <= 0.5 && S.vel.x * nh.x + S.vel.z * nh.z < -0.8 && trapOp(s)) continue;
+      // in de lucht tegen een schuine kant of rand aan: ligt de bovenkant vlak boven je voeten, dan word je er netjes op gezet
+      if (!S.grond && S.vel.y < 4 && erOp(s, nh)) continue;
       S.pos.add(d); if (nh.lengthSq() > 1e-6) { nh.normalize(); const vn = S.vel.x * nh.x + S.vel.z * nh.z; if (vn < 0) { S.vel.x -= nh.x * vn; S.vel.z -= nh.z * vn; } if (Math.abs(n.y) < 0.35) muurRaak = { s, n: nh }; }
     }
   }
+}
+// erop zetten: kijk een stukje de vorm in; zit daar een bovenkant hooguit ~1 m boven je voeten (en is het daar vrij),
+// dan sta je daar meteen op. Zo blijf je nooit half in een schuin ding hangen na een sprong.
+function erOp(s, nh) {
+  if (nh.lengthSq() < 1e-6) return false;
+  let p = null, h = null;
+  for (const diep of [0.4, 0.7, 1.0]) {   // steeds iets dieper de vorm in kijken (bij een overhang zit de bovenkant verder weg)
+    const q = S.pos.clone(); q.x -= nh.x * diep; q.z -= nh.z * diep;
+    const hq = vormGrond(s, q, 1.4); if (hq !== null) { p = q; h = hq; break; }
+  }
+  if (h === null) return false;
+  const stijg = h - S.pos.y; if (stijg < -0.05 || stijg > 1.05) return false;
+  const oud = S.pos.clone(); S.pos.set(p.x, h + 0.01, p.z);
+  if (vormRaakt(s, S.pos) || solids.some(q => q.aan && q !== s && raaktS(spelerBox(), q))) { S.pos.copy(oud); return false; }
+  S.vel.y = 0; geland = s; return true;
 }
 // trapje: kan Botto 0,6 m hoger vrij staan? Dan stapt hij erop (en zakt hij tot op de trede)
 function trapOp(s) {
@@ -2818,10 +2839,10 @@ function trapOp(s) {
 }
 // grond onder een punt op een echte vorm (voor de schaduw en het vastplakken bij schuin omlaag lopen)
 const _ray = new THREE.Ray();
-function vormGrond(s, p) {
+function vormGrond(s, p, boven = 0.6) {
   const bvh = botsVorm(s); if (!bvh) return null;
   const obj = s.bvhObj; obj.updateWorldMatrix(true, false); _m4.copy(obj.matrixWorld).invert();
-  _ray.origin.set(p.x, p.y + 0.6, p.z).applyMatrix4(_m4); _ray.direction.set(0, -1, 0).transformDirection(_m4);
+  _ray.origin.set(p.x, p.y + boven, p.z).applyMatrix4(_m4); _ray.direction.set(0, -1, 0).transformDirection(_m4);
   const hit = bvh.raycastFirst(_ray, THREE.DoubleSide); if (!hit) return null;
   return hit.point.applyMatrix4(obj.matrixWorld).y;
 }
@@ -3786,7 +3807,7 @@ function volgCamera(dt) {
   const nacht = klem((focus.y - 165) / 60, 0, 1);
   kleurThema(dt);
   for (const b of discoballen) { b.rotation.y += dt * 0.6; b.scale.setScalar(1 + 0.05 * kickPuls); }
-  luchtKoepel.position.copy(camera.position); luchtU.uNacht.value = zeeBodemU.uNacht.value = nacht * 0.6; sterDither.value = nacht * (0.7 + 0.3 * kickPuls);
+  luchtKoepel.position.copy(camera.position); luchtU.uNacht.value = zeeBodemU.uNacht.value = 0;   // geen gestippelde nacht: hogerop gewoon effen kleuren sterDither.value = nacht * (0.7 + 0.3 * kickPuls);
   for (const w of wolken) {
     const ver_ = Math.hypot(w.position.x - tx, w.position.z - tz);
     if (w.position.y < focus.y - 20 || ver_ > 70) {
