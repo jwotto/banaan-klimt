@@ -57,7 +57,7 @@ randjes pakken en omhoog klimmen.
   laserharp, robotstofzuiger, petrischaal, pianotrap, draaitafel, maatplatforms, tetris-blokken, flipperkast, arcadekast,
   kanon, reuzenrad, wolken, luchtballon en ufo-lift, plus ruim 50 losse objecten (`DINGEN`, botsing per onderdeel; kegels, bollen, taps toelopende vormen en keien botsen als hun echte gladde vorm (`profiel`: `profTop`, `profBodem`, `profRmax`), dus je loopt er schuin op en af: cassettebandje, boombox,
   tamagotchi, gelukskat, kopje koffie, sokken, badeend, pizza, lavalamp, vuurtoren …) in willekeurige kleuren en standen.
-  Elk gebied tussen twee pieken heeft een eigen volle merkkleur als lucht (`THEMAS`, huisstijl: koraal, blauw, bubblegum, zon, ink). Wat tussen de camera en Botto hangt, wordt
+  Elk gebied tussen twee pieken heeft een eigen volle merkkleur als lucht (`THEMAS`, huisstijl: koraal, blauw, bubblegum, zon, ink). Er zijn nooit tussenkleuren of halfdoorzichtige dingen: overgangen (lucht, zeebodem, nacht) worden in een pixelpatroon geditherd (`DITHER_GLSL`, `ditherMat`), golflijnen en zonstrepen slaan één voor één om. Wat tussen de camera en Botto hangt, wordt
   gestippeld getekend; zit de camera ergens in, dan verdwijnt het.
   Elke 35 m een piek-eiland (`piekEiland`) met Jantje Willie en Jaimy; de voortgang staat in `localStorage`.
 - **Zee:** één vlak met 40 lijnen rond de speler, dat als een plat plaatje met de camera meedraait; elke lijn is een
