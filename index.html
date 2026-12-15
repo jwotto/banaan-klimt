@@ -171,7 +171,7 @@
       <li><b>Muursprong</b><span>tegen een muur aan en nog eens springen</span></li>
       <li><b>Hangen</b><span>randjes pak je vanzelf, springen is klimmen, wegsturen is loslaten</span></li>
     </ul>
-    <p class="toetsen">Pijltjes of WASD, links en rechts draaien, omhoog lopen (rennen gaat vanzelf), omlaag achteruit. Spatie springen, shift of C bukken, M muziek.<br>Zelf rondkijken met de muis slepen of Q en E, R zet de camera achter Botto, scrollen is zoomen.<br>Op een scherm stuur je met links, rechts slepen is rondkijken.</p>
+    <p class="toetsen">Pijltjes of WASD, links en rechts draaien, omhoog lopen (rennen gaat vanzelf), omlaag achteruit. Spatie springen, shift of C bukken, M muziek.<br>Met de muis (slepen) of Q en E kijk je zelf rond; dan loop je met de pijltjes zijwaarts en vooruit zoals in een shooter. R zet de camera weer automatisch achter Botto, scrollen is zoomen.<br>Op een scherm stuur je met links, rechts slepen is rondkijken.</p>
     <div class="instelknoppen"><button class="knop twee" id="instelStop">Stoppen</button><button class="knop" id="instelKlaar">Verder spelen</button></div>
   </div>
 </div>
@@ -2508,7 +2508,7 @@ function routeDoel() {
   }
   return w ? { x: x / w, y: y / w, z: z / w } : null;
 }
-function camAchter() { cam.terug = S.koers ?? Math.atan2(-S.kijk.x, -S.kijk.z); cam.hand = 9; }
+function camAchter() { cam.terug = S.koers ?? Math.atan2(-S.kijk.x, -S.kijk.z); cam.hand = 99; }
 const sleep = { id: null, x: 0, y: 0 };
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 renderer.domElement.addEventListener('pointerdown', e => {
@@ -2597,6 +2597,18 @@ function invoerRuw() {
   if (toets.has('ArrowDown') || toets.has('KeyS')) z += 1;
   return { x: x + stick.x, z: z + stick.y };
 }
+// Twee standen. Automatisch (alleen linkerstick of pijltjes): tankbesturing en een camera die meedenkt. Zelf sturen
+// (muis of rechterstick gebruikt, tot 3 s erna of tot R/LB): links/rechts is zijwaarts lopen, de camera draait niet vanzelf.
+const HANDMATIG_S = 3;
+const handmatig = () => cam.hand < HANDMATIG_S && cam.terug === null;
+function vrijeInvoer() {
+  const ruw = invoerRuw(); let x = klem(ruw.x, -1, 1), z = klem(ruw.z, -1, 1);
+  const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
+  const c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), v = new THREE.Vector3(x * c + z * sn, 0, -x * sn + z * c);
+  S.draaitStil = false; S.achteruit = false; S.tankIn = l > 0.15;
+  if (l > 0.15) S.koers = Math.atan2(-v.x, -v.z);   // zo gaat de tankbesturing straks verder in dezelfde richting
+  return v;
+}
 // Tankbesturing: links en rechts draaien Botto, omhoog is vooruit lopen (rennen gaat vanzelf), omlaag is omdraaien.
 // Werkt met 4 pijltjes of één joystick. De camera hangt achter Botto en draait mee (zie volgCamera).
 const hoekVerschil = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -2615,6 +2627,15 @@ function tankInvoer(dt) {
   // omlaag = rustig achteruit lopen (moonwalk): Botto blijft vooruit kijken, de camera blijft staan
   const vooruit = fwd >= 0 ? fwd : fwd * 0.6;
   S.achteruit = fwd < -0.15;
+  // richthulp: loop je ongeveer op het volgende platform of een edelsteen af (en stuur je niet), dan trekt de koers je er zacht op
+  if (vooruit > 0.5 && Math.abs(tx) < 0.2 && S.grond) {
+    let best = null, bestA = 0.35;
+    const kijkNaar = (x, z, maxAf) => { const dx = x - S.pos.x, dz = z - S.pos.z, af = Math.hypot(dx, dz); if (af < 1.5 || af > maxAf) return;
+      const a = hoekVerschil(Math.atan2(-dx, -dz), S.koers); if (Math.abs(a) < Math.abs(bestA)) { bestA = a; best = a; } };
+    const doel = routeDoel(); if (doel) kijkNaar(doel.x, doel.z, 16);
+    for (const st of stenen) if (st.weg < 0 && Math.abs(st.y - S.pos.y) < 3) kijkNaar(st.m.position.x, st.m.position.z, 9);
+    if (best !== null) S.koers += best * Math.min(1, dt * 2.2);
+  }
   const hv = uit.set(-Math.sin(S.koers), 0, -Math.cos(S.koers));
   if (S.achteruit && !S.hang && !S.achter) S.kijk.copy(hv);
   if (S.grond && Math.abs(vooruit) < 0.1 && hor < 0.8 && !S.achter) S.kijk.copy(hv);   // stilstaand draait hij zichtbaar mee
@@ -2980,7 +3001,7 @@ function update(dt) {
     zetBox(s);
   }
 
-  const inp = tankInvoer(dt);
+  const inp = handmatig() ? vrijeInvoer() : tankInvoer(dt);
   S.buffer -= dt; bukDruk -= dt; S.muurT -= dt; S.slot -= dt; S.onkw -= dt; S.landT += dt; S.au -= dt; S.stampSprong -= dt; S.skid -= dt;
   const hor = Math.hypot(S.vel.x, S.vel.z);
 
@@ -3605,7 +3626,11 @@ function volgCamera(dt) {
   focus.y += (doelY - focus.y) * (1 - Math.exp(-dt * (S.pos.y < ly - 2 ? 9 : 5)));
   // een stukje vooruitkijken in de looprichting
   const hor = Math.hypot(S.vel.x, S.vel.z), kv = 1 - Math.exp(-dt * 3);
-  cam.vx = (cam.vx || 0) + (S.vel.x * 0.28 - (cam.vx || 0)) * kv; cam.vz = (cam.vz || 0) + (S.vel.z * 0.28 - (cam.vz || 0)) * kv;
+  // kadreren: in de automatische stand kijkt de camera naar een punt tussen Botto en waar hij heen gaat (het volgende platform)
+  const doelNu = speelt && !handmatig() ? routeDoel() : null;
+  let lx = S.vel.x * 0.28, lz = S.vel.z * 0.28;
+  if (doelNu) { let dx = doelNu.x - S.pos.x, dz = doelNu.z - S.pos.z; const l = Math.hypot(dx, dz), m = Math.min(l * 0.35, 4.5) / Math.max(l, 1e-3); lx = lx * 0.5 + dx * m; lz = lz * 0.5 + dz * m; }
+  cam.vx = (cam.vx || 0) + (lx - (cam.vx || 0)) * kv; cam.vz = (cam.vz || 0) + (lz - (cam.vz || 0)) * kv;
   const k = 1 - Math.exp(-dt * 7);
   cam.x += (S.pos.x + cam.vx - cam.x) * k; cam.z += (S.pos.z + cam.vz - cam.z) * k;
   // zelf draaien (muis, rechterstick, Q/E) gaat altijd voor; de automaat komt pas zacht terug als je loslaat
@@ -3613,8 +3638,8 @@ function volgCamera(dt) {
   if (toets.has('KeyE')) { cam.yaw -= dt * 2.4; cam.hand = 0; cam.terug = null; }
   cam.hand += dt;
   cam.pijl = (cam.pijl ?? 9) + dt;
-  // de automaat wacht na zelf draaien (muis, rechterstick, Q/E: 2 s; pijltjes: 1,5 s) en komt dan zacht terug
-  const auto = speelt ? Math.min(klem((cam.hand - 2) / 1.5, 0, 1), klem((cam.pijl - 1.5) / 1.5, 0, 1)) : 0;
+  // zelf sturen (muis, rechterstick, Q/E): geen automaat; 3 s na loslaten komt hij zacht terug
+  const auto = speelt ? klem((cam.hand - HANDMATIG_S) / 1.2, 0, 1) : 0;
   // terugzetten achter Botto (R, of LB op de controller): snel en vloeiend
   if (cam.terug !== null && cam.terug !== undefined) {
     const d = Math.atan2(Math.sin(cam.terug - cam.yaw), Math.cos(cam.terug - cam.yaw));
@@ -3622,19 +3647,20 @@ function volgCamera(dt) {
   } else if (auto > 0 && !S.klim && S.koers !== undefined && (S.tankIn || !S.grond || hor > 0.6)) {
     // achter Botto aan: stilstaand draaien = strak mee, lopen en rennen = vlot (hoe harder, hoe sneller), in de lucht rustiger
     const d = hoekVerschil(S.koers, cam.yaw);
-    const snel = !S.grond ? 1.6 : S.draaitStil ? 9 : 3.2 + 2.6 * klem(hor / REN, 0, 1);
+    const snel = !S.grond ? 0.9 : S.draaitStil ? 9 : 3.2 + 2.6 * klem(hor / REN, 0, 1);
     cam.yaw += d * Math.min(1, dt * snel * auto);
     cam.rust = 0;
-    if (cam.hand > 2.5) cam.pitch += (0.42 - cam.pitch) * Math.min(1, dt * 0.8);
+    // hoogte: ligt het doel hoger, dan meer omhoog kijken; lager, dan meer van boven
+    const wilP = doelNu ? klem(0.45 - (doelNu.y - S.pos.y) * 0.035, 0.2, 0.75) : 0.42;
+    cam.pitch += (wilP - cam.pitch) * Math.min(1, dt * 0.9 * auto);
   } else if (auto > 0 && !S.klim && (cam.rust = (cam.rust || 0) + dt) > 1.2) {
-    // stil zonder te sturen: kijk naar het speelveld (de volgende platforms), en Botto draait er rustig naartoe
+    // stil zonder te sturen: kijk naar het speelveld (de volgende platforms)
     const doel = routeDoel();
     if (doel && S.grond) {
       const dx = doel.x - S.pos.x, dz = doel.z - S.pos.z, l = Math.hypot(dx, dz);
       if (l > 1.5) {
         const wil = Math.atan2(-dx, -dz), d = Math.atan2(Math.sin(wil - cam.yaw), Math.cos(wil - cam.yaw));
-        cam.yaw += d * Math.min(1, dt * 1.6 * auto);
-        S.koers += hoekVerschil(wil, S.koers) * Math.min(1, dt * 1.6 * auto); S.kijk.set(-Math.sin(S.koers), 0, -Math.cos(S.koers));
+        cam.yaw += d * Math.min(1, dt * 1.2 * auto);   // Botto zelf draait niet mee: je richting blijft van jou
       }
       // ligt het volgende stuk hoger, dan iets lager kijken (meer omhoog), lager dan juist van boven
       const wilP = klem(0.45 - (doel.y - S.pos.y) * 0.035, 0.2, 0.75);
@@ -3642,7 +3668,8 @@ function volgCamera(dt) {
     }
   }
   // iets uitzoomen bij rennen en hoge sprongen
-  cam.zoom = (cam.zoom || 1) + ((1 + 0.14 * klem(hor / REN, 0, 1) + (S.grond ? 0 : 0.06)) - (cam.zoom || 1)) * Math.min(1, dt * 2);
+  const doelVer = doelNu ? klem((Math.hypot(doelNu.x - S.pos.x, doelNu.z - S.pos.z) + Math.abs(doelNu.y - S.pos.y) - 7) / 22, 0, 0.3) : 0;
+  cam.zoom = (cam.zoom || 1) + ((1 + 0.12 * klem(hor / REN, 0, 1) + (S.grond ? 0 : 0.05) + doelVer) - (cam.zoom || 1)) * Math.min(1, dt * 1.5);
   const ver = camera.aspect < 1 ? 1.3 : 1, gewenst = cam.dist * ver * cam.zoom;
   const tx = cam.x, ty = focus.y + 1.6, tz = cam.z;
   const ux = Math.sin(cam.yaw) * Math.cos(cam.pitch), uy = Math.sin(cam.pitch), uz = Math.cos(cam.yaw) * Math.cos(cam.pitch);
