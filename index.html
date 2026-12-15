@@ -2494,6 +2494,18 @@ for (const [id, f] of [['springKnop', spring], ['bukKnop', buk]]) {
 }
 // camera: met de muis slepen (overal) of op een scherm rechts slepen; scrollen = in- en uitzoomen
 const cam = { yaw: 0, pitch: 0.5, dist: 11.5, hand: 9, x: 0, z: 0, terug: null };
+// waar gaat de route heen? Het gemiddelde van de volgende twee à drie platforms na het platform waar je nu bent
+function routeDoel() {
+  const hier = S.grond && S.grond.genSnap ? S.grond : S.veilig && S.veilig.genSnap ? S.veilig : null;
+  if (!hier) return null;
+  const n = hier.genSnap.nr; let x = 0, y = 0, z = 0, w = 0;
+  for (const s of solids) {
+    if (!s.aan || !s.genSnap || s.genSnap.nr <= n || s.genSnap.nr > n + 3) continue;
+    const g = 1 / (s.genSnap.nr - n);   // het eerstvolgende telt het zwaarst
+    x += s.mesh.position.x * g; y += s.box.maxY * g; z += s.mesh.position.z * g; w += g;
+  }
+  return w ? { x: x / w, y: y / w, z: z / w } : null;
+}
 function camAchter() { cam.terug = Math.atan2(-S.kijk.x, -S.kijk.z); cam.hand = 9; }
 const sleep = { id: null, x: 0, y: 0 };
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
@@ -2591,10 +2603,16 @@ function invoer() {
   if (toets.has('ArrowDown') || toets.has('KeyS')) z += 1;
   x += stick.x; z += stick.y;
   const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
-  // lopen gaat altijd ten opzichte van de camera
-  const c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw);
+  // lopen gaat ten opzichte van de camera, maar de camerahoek van het moment dat je begon te duwen blijft gelden zolang
+  // je dezelfde kant op blijft duwen: draait de camera vanzelf mee, dan blijft Botto gewoon rechtdoor lopen
+  const hoekNu = l > 0.1 ? Math.atan2(x, z) : null;
+  if (hoekNu === null || invoerVast.hoek === null || Math.abs(Math.atan2(Math.sin(hoekNu - invoerVast.hoek), Math.cos(hoekNu - invoerVast.hoek))) > 0.5 || cam.hand < 0.1)
+    invoerVast.yaw = cam.yaw;
+  invoerVast.hoek = hoekNu;
+  const c = Math.cos(invoerVast.yaw), sn = Math.sin(invoerVast.yaw);
   return new THREE.Vector3(x * c + z * sn, 0, -x * sn + z * c);
 }
+const invoerVast = { yaw: 0, hoek: null };
 
 // ------------------------------------------------------------------ botsen (speler als doos tegen alle blokken)
 const E = 1e-4;
@@ -2855,7 +2873,7 @@ function update(dt) {
   // Met omhoog erbij loop je. Stuur je de camera zelf (muis, rechterstick, Q/E), dan is opzij gewoon opzij lopen.
   const ruw = invoerRuw(); S.draaitStil = false;
   if (S.grond && !S.hang && !S.klim && hor < 1.2 && Math.abs(ruw.z) < 0.35 && Math.abs(ruw.x) > 0.45 && cam.hand > 1.5 && !S.buk) {
-    cam.yaw -= Math.sign(ruw.x) * Math.min(1, Math.abs(ruw.x)) * 2.6 * dt; cam.terug = null;
+    cam.yaw -= Math.sign(ruw.x) * Math.min(1, Math.abs(ruw.x)) * 2.6 * dt; cam.terug = null; cam.pijl = 0; invoerVast.yaw = cam.yaw;
     S.kijk.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)); inp.set(0, 0, 0); S.draaitStil = true;
   }
 
@@ -3474,17 +3492,28 @@ function volgCamera(dt) {
   if (toets.has('KeyQ')) { cam.yaw += dt * 2.4; cam.hand = 0; cam.terug = null; }
   if (toets.has('KeyE')) { cam.yaw -= dt * 2.4; cam.hand = 0; cam.terug = null; }
   cam.hand += dt;
-  const auto = speelt ? klem((cam.hand - 0.35) / 1.2, 0, 1) : 0;
+  cam.pijl = (cam.pijl ?? 9) + dt;
+  // de automaat wacht na zelf draaien (muis, rechterstick, Q/E: 2 s; pijltjes: 1,5 s) en komt dan zacht terug
+  const auto = speelt ? Math.min(klem((cam.hand - 2) / 1.5, 0, 1), klem((cam.pijl - 1.5) / 1.5, 0, 1)) : 0;
   // terugzetten achter Botto (R, of LB op de controller): snel en vloeiend
   if (cam.terug !== null && cam.terug !== undefined) {
     const d = Math.atan2(Math.sin(cam.terug - cam.yaw), Math.cos(cam.terug - cam.yaw));
     cam.yaw += d * Math.min(1, dt * 10); if (Math.abs(d) < 0.01) cam.terug = null;
-  } else if (auto > 0 && !S.hang && !S.klim) {
-    // lui meedraaien: alleen door zijwaarts te lopen (zoals Odyssey). Naar de camera toe lopen draait hem niet om.
-    const zij = S.vel.x * Math.cos(cam.yaw) - S.vel.z * Math.sin(cam.yaw);
-    cam.yaw -= zij / Math.max(6, cam.dist) * 0.75 * auto * (S.grond ? 1 : 0.5) * dt;
-    // de hoek omhoog/omlaag zakt rustig terug naar de standaard
-    if (cam.hand > 2.5) cam.pitch += (0.45 - cam.pitch) * Math.min(1, dt * 0.6);
+  } else if (auto > 0 && !S.klim) {
+    // Kijken naar het speelveld: de camera draait zo dat je vanachter Botto de volgende platforms van de route ziet.
+    // In de lucht draait hij niet (dan klopt je sprong), lopend langzaam, stilstaand vlot.
+    const doel = routeDoel();
+    if (doel && S.grond) {
+      const dx = doel.x - S.pos.x, dz = doel.z - S.pos.z, l = Math.hypot(dx, dz);
+      if (l > 1.5) {
+        const wil = Math.atan2(-dx, -dz), d = Math.atan2(Math.sin(wil - cam.yaw), Math.cos(wil - cam.yaw));
+        const snel = (hor < 0.5 ? 2.2 : 0.7) * auto;
+        cam.yaw += d * Math.min(1, dt * snel);
+      }
+      // ligt het volgende stuk hoger, dan iets lager kijken (meer omhoog), lager dan juist van boven
+      const wilP = klem(0.45 - (doel.y - S.pos.y) * 0.035, 0.2, 0.75);
+      cam.pitch += (wilP - cam.pitch) * Math.min(1, dt * 0.8 * auto);
+    }
   }
   // iets uitzoomen bij rennen en hoge sprongen
   cam.zoom = (cam.zoom || 1) + ((1 + 0.14 * klem(hor / REN, 0, 1) + (S.grond ? 0 : 0.06)) - (cam.zoom || 1)) * Math.min(1, dt * 2);
