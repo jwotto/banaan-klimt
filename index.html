@@ -2573,7 +2573,9 @@ function update(dt) {
     if (S.levens <= 0) einde();
     else {
       const v = S.veilig.aan ? S.veilig : solids.find(s => s.aan && s.box.maxY <= S.veiligY + 0.1 && s.soort !== 'brokkel');
-      S.pos.set(v.mesh.position.x, v.box.maxY + 0.5, v.mesh.position.z); S.vel.set(0, 0, 0); S.onkw = 1.4; setTimeout(() => klank('terug'), 400);
+      S.pos.set(v.mesh.position.x, v.box.maxY + 0.5, v.mesh.position.z);
+      if (v.donut) { S.pos.x += (v.donut.rin + v.donut.rout) / 2; S.pos.y = v.mesh.position.y + v.donut.top + 0.5; }   // op de ring, niet in het gat
+      else if (v.helling) S.pos.y = oppervlak(v, S.pos.x, S.pos.z) + 0.5; S.vel.set(0, 0, 0); S.onkw = 1.4; setTimeout(() => klank('terug'), 400);
       S.hang = S.klim = S.stamp = null; S.lang = false;
       melding('Nog ' + S.levens + (S.levens === 1 ? ' leven' : ' levens'));
     }
