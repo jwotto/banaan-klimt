@@ -111,6 +111,7 @@
     background:rgba(26,26,46,.25); pointer-events:none; z-index:3; }
   #stickKnop { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%;
     background:var(--cream); border:4px solid var(--ink); box-sizing:border-box; }
+  #fps { position:fixed; left:50%; transform:translateX(-50%); top:calc(env(safe-area-inset-top) + 3.1rem); color:var(--cream); font-size:0.85rem; font-weight:700; pointer-events:none; z-index:2; }
   #melding { position:fixed; left:0; right:0; top:24%; text-align:center; color:var(--zon); font-size:1.88rem; font-weight:700;
     pointer-events:none; opacity:0; transition:opacity .25s, transform .25s; transform:scale(.8); z-index:2; }
   #ballon { position:fixed; left:50%; top:4.6rem; transform:translateX(-50%) scale(.6); opacity:0; pointer-events:none; z-index:3; width:max-content; max-width:min(92vw, 44rem);
@@ -139,6 +140,7 @@
   <div class="rechts txt"><svg style="width:1.4rem;height:1.8rem" viewBox="0 0 22 28"><path d="M11 1 L21 14 L11 27 L1 14 Z" fill="#fff069" stroke="#1a1a2e" stroke-width="2.5" stroke-linejoin="round"/></svg><span id="stenen">x0</span><span class="tandwielplek"></span></div>
 </div>
 <button id="instelKnop" class="hudknop instelVast" aria-label="Instellingen"><svg viewBox="0 0 24 24"><path d="M12 1.8 L14 4.3 L17.1 3.6 L17.8 6.7 L20.7 8 L19.6 11 L21.4 13.6 L18.8 15.4 L18.9 18.6 L15.7 18.9 L14 21.6 L12 19.4 L10 21.6 L8.3 18.9 L5.1 18.6 L5.2 15.4 L2.6 13.6 L4.4 11 L3.3 8 L6.2 6.7 L6.9 3.6 L10 4.3 Z" fill="#fffefb" stroke="#1a1a2e" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.8" r="3.4" fill="#0061e0" stroke="#1a1a2e" stroke-width="1.8"/></svg></button>
+<div id="fps" class="txt"></div>
 <div id="melding" class="txt"></div>
 <div id="ballon"><b>Jantje en Jaimy</b><span id="ballonTekst"></span></div>
 <div id="stick" class="verborgen"><div id="stickKnop"></div></div>
@@ -172,6 +174,7 @@
     <div class="schakels">
       <label class="schakel"><span>Muziek</span><input type="checkbox" id="setMuziek"><i></i></label>
       <label class="schakel"><span>Geluidjes</span><input type="checkbox" id="setGeluid"><i></i></label>
+      <label class="schakel"><span>FPS-teller <small>beelden per seconde, en hoe scherp er getekend wordt</small></span><input type="checkbox" id="setFps"><i></i></label>
       <label class="schakel" id="volRij"><span>Volledig scherm <small>Esc maakt hem weer klein</small></span><input type="checkbox" id="setVol"><i></i></label>
     </div>
     <h2 class="uitlegkop">Controller</h2>
@@ -230,8 +233,8 @@ const DIK = 1.6;   // halve lijndikte in css-pixels: alle zwarte lijnen zijn 2*D
 
 // ------------------------------------------------------------------ renderer (licht: geen lampen, geen schaduwberekening)
 const grof = matchMedia('(pointer:coarse)').matches;
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-const PR_MAX = Math.min(devicePixelRatio, grof ? 1.75 : 2), PR_MIN = Math.min(1, PR_MAX) * 0.65;
+const renderer = new THREE.WebGLRenderer({ antialias: !grof, powerPreference: 'high-performance' });   // telefoon: geen MSAA, scheelt veel
+const PR_MAX = Math.min(devicePixelRatio, grof ? 1.5 : 2), PR_MIN = Math.min(1, PR_MAX) * 0.65;
 renderer.setPixelRatio(PR_MAX);
 // Zelfregelende scherpte: haalt een apparaat de 60 beelden per seconde niet, dan tekenen we met minder pixels
 // (de lijnen blijven even dik), en gaat het weer soepel, dan langzaam terug naar scherp.
@@ -239,7 +242,7 @@ let prNu = PR_MAX, fEma = 1 / 60, fT = 0, goedT = 0, beeldNr = 0;
 function stuurKwaliteit(ruw) {
   if (ruw > 0.5) return;   // tab was weg of hing even: niet meetellen
   fEma += (ruw - fEma) * 0.05; fT += ruw;
-  if (fT < 1.5) return; fT = 0;
+  if (fT < 1) return; fT = 0;
   let nieuw = prNu;
   if (fEma > 1 / 45) { nieuw = Math.max(PR_MIN, prNu * 0.85); goedT = 0; }
   else if (fEma < 1 / 56) { goedT += 1.5; if (goedT >= 9) { nieuw = Math.min(PR_MAX, prNu + 0.15); goedT = 0; } }
@@ -247,6 +250,16 @@ function stuurKwaliteit(ruw) {
   if (Math.abs(nieuw - prNu) > 0.01) { prNu = nieuw; renderer.setPixelRatio(prNu); maat(); }
 }
 window.__kwaliteit = () => ({ prNu: +prNu.toFixed(2), PR_MAX, fps: Math.round(1 / fEma) });
+// fps-teller (aan/uit in de instellingen)
+let fpsAan = true; try { fpsAan = localStorage.getItem('banaan-klimt-fps') !== 'uit'; } catch {}
+let fpsN = 0, fpsT = 0;
+function telFps(ruw) {
+  fpsN++; fpsT += ruw;
+  if (fpsT < 0.5) return;
+  const el = document.getElementById('fps');
+  if (el) { el.style.display = fpsAan && speelt ? '' : 'none'; el.textContent = Math.round(fpsN / fpsT) + ' fps · ' + Math.round(prNu / PR_MAX * 100) + '%'; }
+  fpsN = 0; fpsT = 0;
+}
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const lucht = new THREE.Color(K.BLAUW), luchtHoog = new THREE.Color(K.INK), flits = new THREE.Color(K.BUBBLEGUM), discoPaars = new THREE.Color(HEX.BLAUW), arcadeNacht = new THREE.Color(HEX.INK);
@@ -2510,7 +2523,7 @@ function schacht() {
 // ------------------------------------------------------------------ speler
 // Botto's schaduw: een rondje van ringen en spaken waarvan elk puntje op de grond eronder ligt, dus hij buigt over randen,
 // koepels en hellingen heen
-const schaduwBuig = new THREE.RingGeometry(0.001, 0.6, 18, 5).rotateX(-Math.PI / 2);
+const schaduwBuig = new THREE.RingGeometry(0.001, 0.6, grof ? 12 : 18, grof ? 3 : 5).rotateX(-Math.PI / 2);
 const schaduwBasis = schaduwBuig.attributes.position.array.slice();
 schaduwMat.polygonOffset = true; schaduwMat.polygonOffsetFactor = -2; schaduwMat.polygonOffsetUnits = -2;
 const schaduw = new THREE.Mesh(schaduwBuig, schaduwMat); schaduw.renderOrder = 1; schaduw.frustumCulled = false; scene.add(schaduw);
@@ -3370,7 +3383,6 @@ function update(dt) {
     if (S.levens <= 0) einde();
     else {
       const v = S.veilig.aan ? S.veilig : solids.find(s => s.aan && s.box.maxY <= S.veiligY + 0.1 && s.soort !== 'brokkel');
-      herbouwBoven(v);   // het stuk erboven is nu anders: elke poging een nieuwe route
       S.pos.set(v.mesh.position.x, v.box.maxY + 0.5, v.mesh.position.z);
       if (v.donut) { S.pos.x += (v.donut.rin + v.donut.rout) / 2; S.pos.y = v.mesh.position.y + v.donut.top + 0.5; }   // op de ring, niet in het gat
       else if (v.helling) S.pos.y = oppervlak(v, S.pos.x, S.pos.z) + 0.5; S.vel.set(0, 0, 0); S.onkw = 1.4; setTimeout(() => klank('terug'), 400);
@@ -3522,7 +3534,7 @@ function animeer(dt) {
   const afst = camera.position.distanceTo(S.pos);
   const schermPx = SPRW / (2 * afst * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * innerHeight;
   p.lw = klem(2 * DIK * 320 / schermPx, 2, 9);
-  tekenBotto(p); bTex.needsUpdate = true;
+  if (!grof || beeldNr % 2 === 0 || !speelt) { tekenBotto(p); bTex.needsUpdate = true; }   // telefoon: plaatje op halve snelheid bijwerken
 
   // Het platte plaatje een stukje naar de camera toe (en precies zoveel kleiner): dan steekt het niet in een muur
   // waar Botto vlak voor staat of aan hangt. Staat er echt iets tussen hem en de camera, dan zie je hem er nog achter.
@@ -3934,6 +3946,8 @@ function volScherm(aan) {
   if (!aan && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 document.getElementById('setVol').addEventListener('change', e => volScherm(e.target.checked));
+document.getElementById('setFps').checked = fpsAan;
+document.getElementById('setFps').addEventListener('change', e => { fpsAan = e.target.checked; try { localStorage.setItem('banaan-klimt-fps', fpsAan ? 'aan' : 'uit'); } catch {} });
 for (const [id, sleutel] of [['padGevoel', 'gevoel'], ['padDood', 'dood']]) {
   const el = document.getElementById(id); el.value = padInst[sleutel];
   el.addEventListener('input', () => { padInst[sleutel] = +el.value; bewaarPad(); });
@@ -3987,7 +4001,7 @@ document.addEventListener('visibilitychange', () => { weg = document.hidden; klo
 function lus() {
   requestAnimationFrame(lus);
   if (weg || testPauze) return;
-  const ruw = klok.getDelta(), dt = Math.min(ruw, 1 / 30); stuurKwaliteit(ruw); beeldNr++;
+  const ruw = klok.getDelta(), dt = Math.min(ruw, 1 / 30); stuurKwaliteit(ruw); telFps(ruw); beeldNr++;
   try { leesPad(dt); } catch {}
   if (speelt && !pauze) {
     update(dt);
@@ -4009,7 +4023,7 @@ function lus() {
   { const h = huidigeSectie(); kickPuls = Math.exp(-(beat - Math.floor(beat)) * 13) * (h && !h.kick ? 0.35 : 1); eenPuls = ((Math.floor(beat) % 4) + 4) % 4 === 0 ? kickPuls : 0; }
   deeltjes(dt);
   animeer(dt);
-  if (prNu > PR_MAX * 0.8 || beeldNr % 2) tekenDansers();   // op een traag apparaat de dansers om het beeld bijtekenen
+  if ((!grof && prNu > PR_MAX * 0.8) || beeldNr % 2) tekenDansers();   // op een traag apparaat de dansers om het beeld bijtekenen
   if (!speelt && alleGeladen && !document.getElementById('start').classList.contains('verborgen')) {   // de grote dansende Botto op het startscherm
     const sc = startBotto.getContext('2d'); sc.clearRect(0, 0, 384, 384); sc.drawImage(bcv, 0, 0);
     for (const d of startDansers) { d.g.clearRect(0, 0, 256, 320); tekenDanser(d); }
