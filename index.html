@@ -59,7 +59,7 @@
     background-image: radial-gradient(circle, var(--bubblegum) 0 22%, transparent 23%); background-size:3.4rem 3.4rem; background-position:var(--spikkel, 0 0); }
   .zuigen.startscherm::before { animation: weg 0.9s ease-in forwards; }
   .startdans { display:flex; align-items:flex-end; justify-content:center; gap:0; margin:-0.4rem 0 -1rem; }
-  .startdanser { width:min(26vmin, 12.5rem); height:min(32.5vmin, 15.6rem); }
+  .startdanser { width:min(26vmin, 12.5rem); height:min(32.5vmin, 15.6rem); filter:drop-shadow(0.4rem 0.5rem 0 rgba(26,26,46,.35)); }
   .startinhoud { position:relative; display:flex; flex-direction:column; align-items:center; gap:0.6rem; text-align:center; }
   .titel { margin:0; font-size:clamp(2.2rem, 9vmin, 6.5rem); line-height:0.9; color:var(--koraal); letter-spacing:0.04em;
     text-shadow: 0.06em 0.06em 0 var(--cream), 0.12em 0.12em 0 var(--ink); -webkit-text-stroke:0.035em var(--ink); }
@@ -134,7 +134,7 @@
       <button class="knop groot" id="startKnop">Start</button>
       <button class="knop twee vanafBegin verborgen">Vanaf het begin</button>
     </div>
-    <p class="hint">Druk op een toets of tik om te beginnen · uitleg staat bij instellingen</p>
+    <p class="hint" id="startHint">Druk op een toets of tik om te beginnen · uitleg staat bij instellingen</p>
   </div>
 </div>
 
@@ -3340,7 +3340,17 @@ function magStarten() {
   const s = document.getElementById('start'), d = document.getElementById('einde');
   return !s.classList.contains('verborgen') || !d.classList.contains('verborgen');
 }
+const geluidSlaapt = () => muziekAan && (!ac || ac.state !== 'running');
+function startHint() {
+  const h = document.getElementById('startHint'); if (!h) return;
+  h.textContent = geluidSlaapt() ? 'Tik of druk op een toets voor de beat · nog een keer om te beginnen' : 'Druk op een toets of tik om te beginnen · uitleg staat bij instellingen';
+}
+function wekBeat() {   // true als deze tik alleen de beat aanzette
+  if (document.getElementById('start').classList.contains('verborgen') || !geluidSlaapt()) return false;
+  maakAudio(); if (ac) ac.onstatechange = startHint; setTimeout(startHint, 300); return true;
+}
 for (const id of ['start', 'einde']) document.getElementById(id).addEventListener('click', e => {
+  if (id === 'start' && !e.target.closest('#startKnop, .vanafBegin') && wekBeat()) return;
   if (e.target.closest('.vanafBegin')) {   // helemaal opnieuw: alle voortgang (piek en record) gaat weg
     if (!speelt) { try { localStorage.removeItem('banaan-klimt-piek'); localStorage.removeItem('banaan-klimt-record'); } catch {} toonStartKnoppen(); zuigIn(() => begin(0)); }
     return; }
@@ -3380,6 +3390,7 @@ document.getElementById('setMuziek').addEventListener('change', e => zetMuziek(e
 document.getElementById('setGeluid').addEventListener('change', e => { inst.geluid = e.target.checked; try { localStorage.setItem('banaan-klimt-geluidjes', inst.geluid ? 'aan' : 'uit'); } catch {} piep(587, 880, 0.12); });
 
 addEventListener('keydown', e => {
+  if (!speelt && magStarten() && instEl.classList.contains('verborgen') && !['Escape', 'Tab', 'KeyM', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight'].includes(e.code) && wekBeat()) { e.preventDefault(); return; }
   if (!speelt && magStarten() && instEl.classList.contains('verborgen') && !['Escape', 'Tab', 'KeyM', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight'].includes(e.code)) { e.preventDefault(); verder(); }
 });
 
@@ -3389,7 +3400,8 @@ nieuweSpeler(nieuwWereld()); S.stil = 3; harten();
 const startBotto = document.getElementById('startBotto'), titelEl = document.getElementById('titel'), startEl = document.getElementById('start');
 const startDansers = ['jan', 'jaimy'].map(wie => { const cv = document.getElementById(wie === 'jan' ? 'startJan' : 'startJaimy'); return { wie, cv, g: cv.getContext('2d'), vast: true }; });
 // geluid op het startscherm: lukt alleen als de browser het al toestaat (anders begint het bij de eerste klik)
-try { maakAudio(); } catch {}
+try { maakAudio(); if (ac) ac.onstatechange = startHint; } catch {}
+startHint();
 const klok = new THREE.Clock();
 let weg = false, testPauze = false;
 document.addEventListener('visibilitychange', () => { weg = document.hidden; klok.getDelta(); if (ac) weg ? ac.suspend() : ac.resume(); });
