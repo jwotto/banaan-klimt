@@ -42,8 +42,10 @@ randjes pakken en omhoog klimmen.
 - **Geluidjes:** synthklanken (`STEM`) die het akkoord volgen dat op dat moment klinkt (`AKK`) en op de zestiende
   vallen (`opDeMaat`). Sprongen lopen de blues-toonladder op en neer; een blue note gaat razendsnel door naar de 4 of 5.
   Stampen speelt een (bijna-)Hendrix-akkoord. Alleen edelstenen en kisten hebben echo.
-- **Wereld:** een route die in een spiraal omhoog slingert (`volgende`, `STUKKEN`), met stukken als een pianotrap,
-  draaitafel, maatplatforms, tetris-blokken, flipperkast, arcadekast, kanon, reuzenrad, wolken, luchtballon en ufo-lift.
+- **Wereld:** een route die in een spiraal omhoog slingert (`volgende`, `STUKKEN`), makkelijk in het begin en steeds
+  moeilijker en absurder, met stukken als hobbelige mega-eilanden, hellingen, donuts, tunnels, een knoppenveld (synth),
+  laserharp, robotstofzuiger, petrischaal, pianotrap, draaitafel, maatplatforms, tetris-blokken, flipperkast, arcadekast,
+  kanon, reuzenrad, wolken, luchtballon en ufo-lift.
   Elke 35 m een piek-eiland (`piekEiland`) met Jantje Willie en Jaimy; de voortgang staat in `localStorage`.
 - **Zee:** één vlak met 40 lijnen rond de speler, dat als een plat plaatje met de camera meedraait; elke lijn is een
   frequentieband uit de muziek (10 banden van bas tot hihat, dan opnieuw). Hoog boven de zee verdwijnt hij.
