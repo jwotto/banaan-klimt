@@ -1,0 +1,54 @@
+# Banaan Klimt
+
+3D-klimgame met Botto in zijn bananenpak, van Studio Wotto, gemaakt met three.js. Je klimt een
+route omhoog vol muziek- en game-dingen die steeds absurder worden, boven een oscilloscoopzee, op de discomuziek van
+de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
+
+## Spelen
+
+**▶ https://jwotto.github.io/banaan-klimt/** (direct in de browser, op laptop, telefoon en tablet)
+
+- **Toetsen:** pijltjes of WASD, spatie springen, shift of C bukken, Q/E camera draaien, slepen met de muis is
+  rondkijken (de muis blijft dan vast staan), scrollen is zoomen, M muziek, Esc instellingen. Op een scherm: links
+  slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Elke toets of klik start een spel.
+- **Instellingen (tandwiel):** muziek, geluidjes, god mode (onkwetsbaar, vallen kost geen leven) en knoppen om op een
+  bepaalde hoogte te beginnen.
+- **Pieken:** elke 35 m een groot eiland met Jantje Willie en Jaimy; je voortgang wordt bewaard en je gaat daar verder.
+
+## Bewegingen
+
+Driesprong, dubbele sprong (salto), verre sprong (rennen + bukken + springen), achterwaartse salto (stil + bukken +
+springen), stamp (bukken in de lucht: breekt kisten, mega-stuiter op een trommel), muursprong, langs muren glijden,
+randjes pakken en omhoog klimmen.
+
+## Hoe het in elkaar zit
+
+| Bestand | Wat |
+|---|---|
+| `index.html` | de hele game in één bestand (three.js 0.170 van jsdelivr) |
+
+- **Licht houden:** geen lampen of schaduwberekening; vlakschaduw per vlak (PS1-stijl) zit in de vertexkleuren.
+  Eén materiaal voor alles. Inktranden zijn een binnenstebuiten-kopie die in de shader een vast aantal pixels naar
+  buiten gaat, en randlijnen zijn `LineSegments2`: alle zwarte lijnen zijn overal even dik. Verre platforms worden
+  grover en zonder lijnen (`THREE.LOD`, `LOD_AFSTAND`), zoals bij Spyro. Deeltjes zijn één `InstancedMesh`.
+- **Botto** is een plat plaatje dat elk frame op een canvas wordt getekend (`tekenBotto`) en als sprite naar de camera
+  kijkt. Hij danst altijd op de tel: de danslaag komt uit de Dansende banaan van
+  muziekfles.nl.
+- **Muziek:** `maakDiscoLus` is de funk-lus van de Dansende banaan (muziekfles.nl), offline uitgerekend per sectie van
+  vier maten (`SECTIES`: funk, zonder kick, breakbeat, zonder akkoorden, acid, breakdown, glijbas, arpeggio-bas,
+  chiptune, house, halftime, drum 'n bass). Hoe hoger je komt, hoe meer soorten er langskomen, hoe hoger het tempo
+  (`TEMPI`) en elke piek een andere toonsoort (`TRANS`). Elke sectie wordt apart uitgerekend, dus de toonhoogte klopt
+  altijd. De tel komt van de audioklok (`muziekBeat`).
+- **Geluidjes:** synthklanken (`STEM`) die het akkoord volgen dat op dat moment klinkt (`AKK`) en op de zestiende
+  vallen (`opDeMaat`). Sprongen lopen de blues-toonladder op en neer; een blue note gaat razendsnel door naar de 4 of 5.
+  Stampen speelt een (bijna-)Hendrix-akkoord. Alleen edelstenen en kisten hebben echo.
+- **Wereld:** een route die in een spiraal omhoog slingert (`volgende`, `STUKKEN`), met stukken als een pianotrap,
+  draaitafel, maatplatforms, tetris-blokken, flipperkast, arcadekast, kanon, reuzenrad, wolken, luchtballon en ufo-lift.
+  Elke 35 m een piek-eiland (`piekEiland`) met Jantje Willie en Jaimy; de voortgang staat in `localStorage`.
+- **Zee:** één vlak met 40 lijnen rond de speler, dat als een plat plaatje met de camera meedraait; elke lijn is een
+  frequentieband uit de muziek (10 banden van bas tot hihat, dan opnieuw). Hoog boven de zee verdwijnt hij.
+
+## Testen
+
+`window.__spel.test` heeft haakjes om de simulatie stap voor stap te draaien (`pauze`, `update`, `spring`, `buk`,
+`toets`), een pose te tekenen (`teken`), de maat te zetten (`zetBeat`) en de muziekrij te bekijken (`muziek`).

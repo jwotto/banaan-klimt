@@ -1,0 +1,4 @@
+# alleen lokaal: de eigen server op het Tailscale-netwerk (bevat interne adressen)
+serve.py
+setup/
+LOKAAL.md

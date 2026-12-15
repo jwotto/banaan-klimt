@@ -1,0 +1,2820 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Banaan Klimt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --koraal:#ff5757; --blauw:#0061e0; --mint:#38c789; --zon:#fff069; --bubblegum:#f9b3d5; --ink:#1a1a2e; --cream:#fffefb; }
+  html { font-size:clamp(15px, calc(0.6rem + 1.15vmin), 34px); }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--blauw); touch-action:none;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; font-family:'Fredoka', system-ui, sans-serif; }
+  canvas { display:block; position:fixed; inset:0; width:100%; height:100%; }
+  .hud { position:fixed; left:0; right:0; top:0; display:flex; align-items:center; justify-content:space-between;
+    padding:calc(env(safe-area-inset-top) + 12px) 16px 0; pointer-events:none; color:var(--cream); font-weight:700; z-index:2; }
+  .hud > div { display:flex; align-items:center; gap:0.4rem; min-width:7rem; }
+  .hud .mid { justify-content:center; font-size:1.62rem; min-width:0; }
+  .hud .rechts { justify-content:flex-end; font-size:1.5rem; color:var(--zon); }
+  .txt { text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
+  .hart { width:1.7rem; height:1.55rem; }
+  .hart.leeg path { fill:var(--ink); opacity:.45; }
+  .hudknop { pointer-events:auto; background:none; border:0; padding:4px; margin-right:2px; width:2.6rem; height:2.6rem; cursor:pointer; }
+  .hudknop svg { width:100%; height:100%; filter:drop-shadow(2px 2px 0 #1a1a2e); }
+  .testkop { margin:4px 0 6px; font-weight:700; font-size:0.938rem; }
+  .themarij { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:14px; }
+  .themarij .knop.twee { margin-top:0; font-size:0.875rem; padding:6px 10px; border-radius:12px; box-shadow:3px 3px 0 var(--ink); }
+  .knop.twee { background:var(--cream); font-size:1.06rem; padding:8px 18px; margin-top:10px; }
+  .schakels { text-align:left; margin:8px 0 16px; }
+  .schakel { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:2px dashed rgba(26,26,46,.2); font-weight:700; font-size:1.12rem; cursor:pointer; }
+  .schakel small { display:block; font-weight:500; font-size:0.812rem; opacity:.75; }
+  .schakel input { position:absolute; opacity:0; pointer-events:none; }
+  .schakel i { flex:none; width:58px; height:32px; border-radius:20px; background:var(--bubblegum); border:3px solid var(--ink); position:relative; transition:background .15s; }
+  .schakel i::after { content:''; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:var(--cream); border:3px solid var(--ink); transition:left .15s; }
+  .schakel input:checked + i { background:var(--mint); }
+  .schakel input:checked + i::after { left:27px; }
+  #godLabel { color:var(--zon); font-size:0.875rem; }
+  .scherm { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:16px;
+    background:rgba(26,26,46,.35); z-index:5; overflow:auto; }
+  .kaart { background:var(--cream); color:var(--ink); border:4px solid var(--ink); border-radius:22px; box-shadow:6px 6px 0 var(--ink);
+    padding:20px 20px 18px; max-width:min(92vw, 32rem); width:100%; text-align:center; box-sizing:border-box; margin:auto; }
+  .kaart h1 { margin:0 0 4px; font-size:2.38rem; line-height:1.05; color:var(--koraal); text-shadow:3px 3px 0 var(--ink); letter-spacing:.5px; }
+  .kaart .sub { margin:0 0 12px; font-weight:500; font-size:1.06rem; }
+  .uitleg { text-align:left; font-size:0.906rem; font-weight:500; line-height:1.3; margin:0 0 14px; padding:0; list-style:none; }
+  .uitleg li { display:flex; gap:10px; align-items:flex-start; margin:6px 0; }
+  .uitleg b { display:inline-block; width:8.5rem; flex:none; }
+  .toetsen { font-size:0.844rem; font-weight:500; margin:0 0 14px; opacity:.85; }
+  .knop { font:inherit; font-weight:700; font-size:1.38rem; background:var(--zon); color:var(--ink); border:4px solid var(--ink);
+    border-radius:16px; box-shadow:4px 4px 0 var(--ink); padding:10px 28px; cursor:pointer; }
+  .knop:active { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink); }
+  .score { font-size:2.75rem; font-weight:700; margin:6px 0 2px; }
+  .klein { font-size:0.938rem; font-weight:500; margin:0 0 16px; }
+  .verborgen { display:none !important; }
+  .tikknop { position:fixed; border-radius:50%; border:4px solid var(--ink); box-shadow:4px 4px 0 var(--ink);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:3; touch-action:none;
+    font-weight:700; font-size:0.812rem; color:var(--ink); gap:1px; }
+  .tikknop.in { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink); }
+  #springKnop { right:calc(env(safe-area-inset-right) + 20px); bottom:calc(env(safe-area-inset-bottom) + 26px); width:6rem; height:6rem; background:var(--zon); }
+  #bukKnop { right:calc(env(safe-area-inset-right) + 7.8rem); bottom:calc(env(safe-area-inset-bottom) + 18px); width:4.5rem; height:4.5rem; background:var(--bubblegum); }
+  .tikknop svg { width:34px; height:34px; }
+  #stick { position:fixed; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; border:4px solid rgba(255,254,251,.7);
+    background:rgba(26,26,46,.25); pointer-events:none; z-index:3; }
+  #stickKnop { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%;
+    background:var(--cream); border:4px solid var(--ink); box-sizing:border-box; }
+  #melding { position:fixed; left:0; right:0; top:24%; text-align:center; color:var(--zon); font-size:1.88rem; font-weight:700;
+    pointer-events:none; opacity:0; transition:opacity .25s, transform .25s; transform:scale(.8); z-index:2; }
+  #melding.aan { opacity:1; transform:scale(1); }
+  @media (pointer:fine) { .tikknop { display:none; } }
+  @media (max-height:520px) { .kaart h1 { font-size:1.88rem; } .uitleg { font-size:0.812rem; } .uitleg li { margin:3px 0; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="hud">
+  <div id="harten"></div>
+  <div class="mid txt"><span id="hoogte">0 m</span>&nbsp;<span id="godLabel" class="verborgen">GOD</span></div>
+  <div class="rechts txt"><button id="instelKnop" class="hudknop" aria-label="Instellingen"><svg viewBox="0 0 24 24"><path d="M12 1.8 L14 4.3 L17.1 3.6 L17.8 6.7 L20.7 8 L19.6 11 L21.4 13.6 L18.8 15.4 L18.9 18.6 L15.7 18.9 L14 21.6 L12 19.4 L10 21.6 L8.3 18.9 L5.1 18.6 L5.2 15.4 L2.6 13.6 L4.4 11 L3.3 8 L6.2 6.7 L6.9 3.6 L10 4.3 Z" fill="#fffefb" stroke="#1a1a2e" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.8" r="3.4" fill="#0061e0" stroke="#1a1a2e" stroke-width="1.8"/></svg></button><svg style="width:1.4rem;height:1.8rem" viewBox="0 0 22 28"><path d="M11 1 L21 14 L11 27 L1 14 Z" fill="#fff069" stroke="#1a1a2e" stroke-width="2.5" stroke-linejoin="round"/></svg><span id="stenen">x0</span></div>
+</div>
+<div id="melding" class="txt"></div>
+<div id="stick" class="verborgen"><div id="stickKnop"></div></div>
+<div id="springKnop" class="tikknop"><svg viewBox="0 0 46 46"><path d="M23 6 L40 26 H30 V40 H16 V26 H6 Z" fill="#1a1a2e"/></svg>SPRING</div>
+<div id="bukKnop" class="tikknop"><svg viewBox="0 0 46 46"><path d="M23 40 L40 20 H30 V6 H16 V20 H6 Z" fill="#1a1a2e"/></svg>BUK</div>
+
+<div class="scherm" id="start">
+  <div class="kaart">
+    <h1>BANAAN KLIMT</h1>
+    <p class="sub">Klim zo hoog als je kunt! Elke piek wordt onthouden.</p>
+    <ul class="uitleg">
+      <li><b>Driesprong</b><span>spring meteen na het landen opnieuw, drie keer, steeds hoger</span></li>
+      <li><b>Dubbele sprong</b><span>in de lucht nog één keer springen</span></li>
+      <li><b>Verre sprong</b><span>rennen, bukken en meteen springen</span></li>
+      <li><b>Achterwaarts</b><span>stilstaan, bukken en springen, gaat extra hoog</span></li>
+      <li><b>Stamp</b><span>bukken in de lucht, breekt kisten en geeft mega-stuiters op veren</span></li>
+      <li><b>Muursprong</b><span>tegen een muur aan en nog eens springen</span></li>
+      <li><b>Hangen</b><span>randjes pak je vanzelf, springen is klimmen, wegsturen is loslaten</span></li>
+    </ul>
+    <p class="toetsen">Toetsen pijltjes of WASD, spatie springen, shift of C bukken, M muziek.<br>Camera draaien met de muis slepen of Q en E, scrollen is zoomen.<br>Op een scherm links sturen, rechts slepen is rondkijken.</p>
+    <button class="knop" id="startKnop">Spelen</button><br>
+    <button class="knop twee vanafBegin verborgen">Vanaf het begin</button>
+  </div>
+</div>
+
+<div class="scherm verborgen" id="instel">
+  <div class="kaart">
+    <h1>INSTELLINGEN</h1>
+    <div class="schakels">
+      <label class="schakel"><span>Muziek</span><input type="checkbox" id="setMuziek"><i></i></label>
+      <label class="schakel"><span>Geluidjes</span><input type="checkbox" id="setGeluid"><i></i></label>
+      <label class="schakel"><span>God mode <small>onkwetsbaar, vallen kost geen leven</small></span><input type="checkbox" id="setGod"><i></i></label>
+    </div>
+    <p class="testkop">Testen: start in een thema</p>
+    <div class="themarij">
+      <button class="knop twee" data-thema="0">Muziekeiland</button><button class="knop twee" data-thema="45">Disco</button><button class="knop twee" data-thema="90">Arcade</button><button class="knop twee" data-thema="135">Wolkenrijk</button><button class="knop twee" data-thema="180">Ruimte</button>
+    </div>
+    <button class="knop" id="instelKlaar">Verder spelen</button>
+  </div>
+</div>
+
+
+<div class="scherm verborgen" id="einde">
+  <div class="kaart">
+    <h1>OEPS!</h1>
+    <div class="score" id="eindScore">0 m</div>
+    <p class="klein" id="eindTekst"></p>
+    <button class="knop" id="opnieuwKnop">Nog een keer</button><br>
+    <button class="knop twee vanafBegin verborgen">Vanaf het begin</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+// ------------------------------------------------------------------ kleuren (Studio Wotto huisstijl)
+const K = { KORAAL:0xff5757, BLAUW:0x0061e0, MINT:0x38c789, ZON:0xfff069, BUBBLEGUM:0xf9b3d5, INK:0x1a1a2e, CREAM:0xfffefb };
+const HEX = Object.fromEntries(Object.entries(K).map(([k, v]) => [k, '#' + v.toString(16).padStart(6, '0')]));
+const TAU = Math.PI * 2;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const klem = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const DIK = 1.6;   // halve lijndikte in css-pixels: alle zwarte lijnen zijn 2*DIK px, dichtbij én ver weg
+
+// ------------------------------------------------------------------ renderer (licht: geen lampen, geen schaduwberekening)
+const grof = matchMedia('(pointer:coarse)').matches;
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, grof ? 1.75 : 2));
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const lucht = new THREE.Color(K.BLAUW), luchtHoog = new THREE.Color(K.INK), flits = new THREE.Color(K.BUBBLEGUM), discoPaars = new THREE.Color('#5a2ea6'), arcadeNacht = new THREE.Color('#141238');
+scene.background = lucht.clone();
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 140);
+
+// Eén materiaal voor alles. Inktranden = binnenstebuiten-kopie (inverted hull) die in de vertex-shader
+// een vast aantal schermpixels naar buiten wordt geduwd, dus overal even dik.
+const uRand = { uDik: { value: DIK }, uRes: { value: new THREE.Vector2(1, 1) }, uWiebel: { value: 0 }, uKlok: { value: 0 } };
+let PR = 1;   // pixelratio, voor de lijndiktes die op de muziek meekloppen
+const MAT = new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+MAT.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, uRand);
+  sh.vertexShader = 'attribute vec3 rn;\nuniform float uDik;\nuniform vec2 uRes;\nuniform float uWiebel;\nuniform float uKlok;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  { vec4 wp = modelMatrix * vec4(transformed, 1.0);            // de punten bewegen mee op de muziek;
+    float diep = clamp((-transformed.y - 0.25) / 1.4, 0.0, 1.0);  // de bovenkant (waar je staat) blijft stil, de onderkant gaat het meest
+    float w = uWiebel * diep;
+    transformed.x += sin(wp.y * 1.7 + wp.z * 0.8 + uKlok * 5.0) * w;
+    transformed.z += sin(wp.y * 1.3 + wp.x * 0.9 + uKlok * 4.3 + 1.7) * w;
+    transformed.y += sin(wp.x * 1.1 + wp.z * 1.2 + uKlok * 6.0) * w * 0.6; }`).replace('#include <project_vertex>', `#include <project_vertex>
+  float rl = length(rn);
+  if (rl > 0.0) {
+    vec4 c2 = projectionMatrix * modelViewMatrix * vec4(transformed + rn / rl * 0.05, 1.0);
+    vec2 d = (c2.xy / c2.w - gl_Position.xy / gl_Position.w) * uRes;
+    if (dot(d, d) > 1e-12) gl_Position.xy += normalize(d) / uRes * 2.0 * uDik * rl * gl_Position.w;
+  }`);
+};
+// zelfde materiaal zonder wiebelen: voor dingen met plakplaatjes (de luidsprekers op de speakerkast)
+const MAT_STIL = MAT.clone();
+MAT_STIL.onBeforeCompile = sh => { MAT.onBeforeCompile(sh); sh.vertexShader = sh.vertexShader.replace('float w = uWiebel * diep;', 'float w = 0.0;'); };
+MAT_STIL.customProgramCacheKey = () => 'stil';
+const LIJN = new LineMaterial({ color: K.INK, linewidth: 2 * DIK }), LIJN_C = new LineMaterial({ color: K.CREAM, linewidth: 2 * DIK }),
+  LIJN_STIL = new LineMaterial({ color: K.INK, linewidth: 2 * DIK });
+// de lijnen wiebelen precies zoals de 3D-vormen (zelfde formule als in MAT), zodat ze er altijd op blijven zitten
+for (const l of [LIJN, LIJN_C]) l.onBeforeCompile = sh => {
+  sh.uniforms.uWiebel = uRand.uWiebel; sh.uniforms.uKlok = uRand.uKlok;
+  sh.vertexShader = sh.vertexShader.replace('void main() {', `uniform float uWiebel; uniform float uKlok;
+vec3 wiebel(vec3 p) {
+  vec4 wp = modelMatrix * vec4(p, 1.0);
+  float w = uWiebel * clamp((-p.y - 0.25) / 1.4, 0.0, 1.0);
+  p.x += sin(wp.y * 1.7 + wp.z * 0.8 + uKlok * 5.0) * w;
+  p.z += sin(wp.y * 1.3 + wp.x * 0.9 + uKlok * 4.3 + 1.7) * w;
+  p.y += sin(wp.x * 1.1 + wp.z * 1.2 + uKlok * 6.0) * w * 0.6;
+  return p;
+}
+void main() {`).replaceAll('vec4( instanceStart, 1.0 )', 'vec4( wiebel( instanceStart ), 1.0 )').replaceAll('vec4( instanceEnd, 1.0 )', 'vec4( wiebel( instanceEnd ), 1.0 )');
+};
+function maat() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 1 ? 62 : 55;
+  camera.updateProjectionMatrix();
+  const pr = renderer.getPixelRatio();
+  PR = pr; uRand.uRes.value.set(innerWidth * pr, innerHeight * pr); uRand.uDik.value = DIK * pr;
+  for (const l of [LIJN, LIJN_C, LIJN_STIL]) { l.resolution.set(innerWidth * pr, innerHeight * pr); l.linewidth = 2 * DIK * pr; }
+}
+addEventListener('resize', maat); maat();
+
+// ------------------------------------------------------------------ geometrie-hulpjes
+const tc = new THREE.Color();
+function schoon(g) {
+  g = g.index ? g.toNonIndexed() : g;
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'color' && k !== 'rn') g.deleteAttribute(k);
+  return g;
+}
+function verf(g, f) {
+  g = schoon(g);
+  const p = g.attributes.position.array, n = p.length / 3, c = new Float32Array(n * 3), m = new THREE.Vector3();
+  for (let t = 0; t < n / 3; t++) {
+    const i = t * 9;
+    m.set((p[i] + p[i + 3] + p[i + 6]) / 3, (p[i + 1] + p[i + 4] + p[i + 7]) / 3, (p[i + 2] + p[i + 5] + p[i + 8]) / 3);
+    tc.setHex(typeof f === 'function' ? f(t, m) : f);
+    for (let k = 0; k < 3; k++) c.set([tc.r, tc.g, tc.b], (t * 3 + k) * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  if (!g.attributes.rn) g.setAttribute('rn', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  return g;
+}
+function keer(g) { // draairichting omkeren
+  for (const a of Object.values(g.attributes)) {
+    const s = a.itemSize, arr = a.array;
+    for (let t = 0; t < a.count; t += 3) for (let k = 0; k < s; k++) {
+      const x = arr[(t + 1) * s + k]; arr[(t + 1) * s + k] = arr[(t + 2) * s + k]; arr[(t + 2) * s + k] = x;
+    }
+  }
+  return g;
+}
+// inktrand: zelfde vorm, gladde normalen (per hoekpunt gemiddeld) als duwrichting; f = dikte (1 bij blokken met binnenlijnen)
+function rand_(g, f = 2) {
+  g = verf(g, K.INK);
+  const p = g.attributes.position.array, n = p.length / 3, som = new Map();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nr = new THREE.Vector3();
+  const sleutel = i => `${Math.round(p[i * 3] * 500)},${Math.round(p[i * 3 + 1] * 500)},${Math.round(p[i * 3 + 2] * 500)}`;
+  for (let t = 0; t < n; t += 3) {
+    a.fromArray(p, t * 3); b.fromArray(p, t * 3 + 3); c.fromArray(p, t * 3 + 6);
+    nr.subVectors(b, a).cross(c.clone().sub(a)).normalize();
+    for (let k = 0; k < 3; k++) { const s = sleutel(t + k); const v = som.get(s) || new THREE.Vector3(); v.add(nr); som.set(s, v); }
+  }
+  const rn = g.attributes.rn.array;
+  for (let i = 0; i < n; i++) { const v = som.get(sleutel(i)).clone().normalize().multiplyScalar(f); rn.set([v.x, v.y, v.z], i * 3); }
+  return keer(g);
+}
+const samen = l => mergeGeometries(l);
+const lijnGeo = pos => { const g = new LineSegmentsGeometry(); g.setPositions(pos); return g; };
+
+// ------------------------------------------------------------------ blokken (platforms, muren, kisten) met cache per maat
+const blokCache = new Map();
+function blokGeo(w, h, d, kl, kegel) {
+  const key = [w, h, d, kl.join(','), kegel].map(v => typeof v === 'number' ? v.toFixed(2) : v).join('|');
+  if (blokCache.has(key)) return blokCache.get(key);
+  const doos = new THREE.BoxGeometry(w, h, d).translate(0, -h / 2, 0);
+  const delen = [verf(doos.clone(), t => [kl[1], kl[1], kl[0], K.INK, kl[2], kl[2]][t >> 1]), rand_(doos.clone(), 1)];
+  if (kegel) {
+    const r = Math.min(w, d) * 0.45, ch = Math.min(w, d) * 0.55;
+    const k = new THREE.ConeGeometry(r, ch, 4).rotateX(Math.PI).rotateY(Math.PI / 4).translate(0, -h - ch / 2 + 0.02, 0);
+    delen.push(verf(k.clone(), (t, m) => (Math.floor((Math.atan2(m.z, m.x) + TAU) / (TAU / 4)) % 2) ? K.KORAAL : K.INK));
+    delen.push(rand_(k.clone(), 2));
+  }
+  const res = { geo: samen(delen), rand: new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(doos)) };
+  blokCache.set(key, res);
+  return res;
+}
+const okta = () => new THREE.OctahedronGeometry(0.32).scale(1, 1.4, 1);
+// pixelmuntje: een platte vierkante munt met een inktrandje en een pixelrandje
+const muntVorm = () => new THREE.BoxGeometry(0.62, 0.62, 0.14);
+const muntGeo = samen([verf(muntVorm(), t => (t >> 1) === 4 || (t >> 1) === 5 ? K.ZON : 0xe0b84a), rand_(muntVorm()),
+  verf(new THREE.BoxGeometry(0.2, 0.34, 0.16), K.CREAM)]);
+const steenGeo = samen([verf(okta(), t => t % 2 ? K.ZON : K.CREAM), rand_(okta())]);
+// alles waar je niet aan mag komen heeft stekels (crème punten met een inktrand)
+const stekel = (r = 0.1, h = 0.34) => new THREE.ConeGeometry(r, h, 5);
+const stekelDelen = g => [verf(g.clone(), K.CREAM), rand_(g.clone())];
+const balkVorm = l => new THREE.BoxGeometry(l, 0.26, 0.26);
+const balkGeo = l => {
+  const delen = [verf(balkVorm(l), t => [K.KORAAL, K.KORAAL, K.KORAAL, K.INK, K.BUBBLEGUM, K.BUBBLEGUM][t >> 1]), rand_(balkVorm(l)),
+    verf(new THREE.CylinderGeometry(0.16, 0.2, 0.5, 6).translate(0, -0.2, 0), K.INK)];
+  const n = Math.max(2, Math.floor(l / 0.42));
+  for (let i = 0; i < n; i++) {
+    const x = -l / 2 + (i + 0.5) * l / n;
+    delen.push(...stekelDelen(stekel().translate(x, 0.3, 0)), ...stekelDelen(stekel().rotateX(Math.PI / 2).translate(x, 0, 0.3)),
+      ...stekelDelen(stekel().rotateX(-Math.PI / 2).translate(x, 0, -0.3)));
+  }
+  return samen(delen);
+};
+const kegelGeo = (() => {   // stekelbal
+  const bol = new THREE.IcosahedronGeometry(0.5, 0), delen = [verf(bol.clone(), t => t % 2 ? K.KORAAL : K.BUBBLEGUM), rand_(bol.clone())];
+  const gezien = new Set(), p = bol.attributes.position, v = new THREE.Vector3(), q = new THREE.Quaternion(), op = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); const k = v.toArray().map(x => x.toFixed(2)).join();
+    if (gezien.has(k)) continue; gezien.add(k);
+    const dir = v.clone().normalize(); q.setFromUnitVectors(op, dir);
+    delen.push(...stekelDelen(stekel(0.14, 0.5).translate(0, 0.25, 0).applyQuaternion(q).translate(dir.x * 0.42, dir.y * 0.42, dir.z * 0.42)));
+  }
+  return samen(delen);
+})();
+const schaduwGeo = new THREE.CircleGeometry(0.55, 14).rotateX(-Math.PI / 2);
+const schaduwMat = new THREE.MeshBasicMaterial({ color: K.INK, transparent: true, opacity: 0.5, depthWrite: false });
+const waarschuwMat = new THREE.MeshBasicMaterial({ color: K.KORAAL, transparent: true, opacity: 0.8, depthWrite: false });
+
+// ------------------------------------------------------------------ Botto als plat plaatje (zoals de bananen-gifs), elk frame getekend
+const SPR = 384, SC = SPR / 320, SPRW = 3.9, VOET = 287;
+const bcv = document.createElement('canvas'); bcv.width = bcv.height = SPR;
+const b2 = bcv.getContext('2d');
+const bTex = new THREE.CanvasTexture(bcv); bTex.colorSpace = THREE.SRGBColorSpace; bTex.anisotropy = 4;
+const botto = new THREE.Sprite(new THREE.SpriteMaterial({ map: bTex, alphaTest: 0.35 }));
+botto.center.set(0.5, 1 - VOET / 320); botto.scale.set(SPRW, SPRW, 1); scene.add(botto);
+const bottoX = new THREE.Sprite(new THREE.SpriteMaterial({ map: bTex, color: 0x3a3a5e, transparent: true, opacity: 0.55, depthFunc: THREE.GreaterDepth, depthWrite: false }));
+bottoX.center.copy(botto.center); bottoX.scale.copy(botto.scale); bottoX.renderOrder = 10; scene.add(bottoX);
+const SCHADUW_ZON = '#ffc85e';   // zon met een vleugje koraal: de schaduwkant van de banaan
+
+function blok(x, y, b, h, lw, kl = HEX.CREAM) {
+  b2.fillStyle = HEX.INK; b2.beginPath(); b2.roundRect(x - b - lw, y - h - lw, 2 * (b + lw), 2 * (h + lw), 3 + lw); b2.fill();
+  b2.fillStyle = kl; b2.beginPath(); b2.roundRect(x - b, y - h, 2 * b, 2 * h, 3); b2.fill();
+}
+function lid(pts, lw) {
+  b2.lineCap = b2.lineJoin = 'round';
+  for (const [kl, w] of [[HEX.INK, 11 + 2 * lw], [HEX.KORAAL, 11]]) {
+    b2.strokeStyle = kl; b2.lineWidth = w; b2.beginPath();
+    pts.forEach(([x, y], i) => i ? b2.lineTo(x, y) : b2.moveTo(x, y)); b2.stroke();
+  }
+}
+// p: buig, armen [hoek links, hoek rechts] in graden (0 = vooruit, -90 = omhoog), benen [[vooruit, op], ...], hoek (rad),
+//    sx, sy, dx, dy, kijk {x,y}, knipper, mond ('zig' | 'o' | 'blij'), voor (0 zijkant .. 1 recht van voren), rug, lw
+function tekenBotto(p) {
+  const lw = p.lw;
+  b2.setTransform(1, 0, 0, 1, 0, 0); b2.clearRect(0, 0, SPR, SPR);
+  b2.setTransform(SC, 0, 0, SC, 0, 0);
+  b2.translate(160 + p.dx, 165 + p.dy); b2.rotate(p.hoek); b2.translate(-160, -165);
+  b2.translate(160, VOET); b2.scale(p.sx, p.sy); b2.transform(1, 0, -Math.tan((p.scheef || 0) * Math.PI / 180), 1, 0, 0); b2.translate(-160, -VOET);
+  const buig = p.buig, midden = u => 160 - buig * 44 * (Math.sin(Math.PI * u) - 0.5) + buig * 10 * u;   // buik naar links, punt naar rechts
+  const dikte = u => 9 + 31 * Math.pow(Math.sin(Math.PI * (0.04 + 0.92 * u)), 0.9);
+  const bovenY = 58, onderY = 246, yU = u => bovenY + (onderY - bovenY) * u;
+  // benen
+  const hx = midden(0.93);
+  p.benen.forEach(([v, op], i) => {
+    const kant = i ? 1 : -1, z = kant * (1 - p.voor * 0.15);
+    const voet = [hx + kant * 22 * (0.35 + p.voor * 0.65) + v, 276 - op];
+    const knie = [hx + kant * 20 * (0.35 + p.voor * 0.65) + v * 0.55 + 10 * (1 - p.voor), 254 - op * 0.55];
+    lid([[hx + kant * 8 * z, 234], knie, voet], lw);
+    blok(voet[0] + 6, voet[1], 14, 10, lw);
+  });
+  // armen (in zijaanzicht staat de voorste arm vóór het lijf)
+  const arm = i => {
+    const h = p.armen[i], kant = i ? 1 : -1, sx = midden(0.53) + kant * (12 + 20 * p.voor) + (1 - p.voor) * 4, sy = yU(0.53);
+    const r = h * Math.PI / 180, hand = [sx + 58 * Math.cos(r), sy + 58 * Math.sin(r)];
+    const elle = [sx + 30 * Math.cos(r) + 5 * kant, sy + 30 * Math.sin(r) + 6];
+    lid([[sx, sy], elle, hand], lw);
+    blok(hand[0], hand[1], 13, 13, lw);
+  };
+  arm(0); if (p.voor >= 0.5) arm(1);
+  // lijf: inktrand, schaduwkant, lichte kant, glimlijn
+  const N = 46, rond = (u, x, r, kl) => { b2.fillStyle = kl; b2.beginPath(); b2.arc(x, yU(u), Math.max(r, 0.5), 0, TAU); b2.fill(); };
+  for (let i = 0; i <= N; i++) { const u = i / N; rond(u, midden(u), dikte(u) + lw, HEX.INK); }
+  for (let i = 0; i <= N; i++) { const u = i / N; rond(u, midden(u), dikte(u), SCHADUW_ZON); }
+  for (let i = 0; i <= N; i++) { const u = i / N, r = dikte(u); rond(u, midden(u) - r * 0.2, r * 0.76, HEX.ZON); }
+  b2.strokeStyle = HEX.CREAM; b2.lineWidth = 5; b2.lineCap = 'round'; b2.beginPath();
+  for (let i = 0; i <= 20; i++) { const u = 0.16 + 0.42 * i / 20, x = midden(u) - dikte(u) * 0.58; i ? b2.lineTo(x, yU(u)) : b2.moveTo(x, yU(u)); }
+  b2.stroke();
+  // steel en puntje
+  const tx = midden(0);
+  b2.strokeStyle = HEX.INK; b2.lineWidth = 12; b2.beginPath(); b2.moveTo(tx, bovenY + 2); b2.quadraticCurveTo(tx + 2, bovenY - 14, tx + 9 + p.steel, bovenY - 22); b2.stroke();
+  b2.fillStyle = HEX.INK; b2.beginPath(); b2.arc(midden(1), onderY + 2, 8, 0, TAU); b2.fill();
+  if (p.voor < 0.5) arm(1);
+  if (p.paraplu) {   // paraplu boven het hoofd, stok naar de hand
+    const hx = midden(0.2) + 40, hy = 6;
+    b2.strokeStyle = HEX.INK; b2.lineWidth = 6; b2.beginPath(); b2.moveTo(hx, hy + 6); b2.lineTo(hx, yU(0.45)); b2.stroke();
+    for (const [kl, r] of [[HEX.INK, 64 + lw], [HEX.KORAAL, 64]]) { b2.fillStyle = kl; b2.beginPath(); b2.arc(hx, hy + 22, r, Math.PI, 0); b2.closePath(); b2.fill(); }
+    b2.fillStyle = HEX.CREAM; for (let i = 0; i < 4; i++) { b2.beginPath(); b2.moveTo(hx, hy + 22); b2.arc(hx, hy + 22, 64, Math.PI + i * Math.PI / 4, Math.PI + (i + 0.5) * Math.PI / 4); b2.closePath(); b2.fill(); }
+  }
+  if (p.rug) return;
+  // gezicht (Botto), draait mee met de kijkrichting
+  const fx = 0.62 + 0.38 * p.voor, gx = midden(0.4) + (1 - p.voor) * 13, gy = yU(0.42);
+  const knik = p.knik || 0;
+  b2.save(); b2.translate(gx, gy + 6 * knik); b2.scale(fx * (1 + 0.04 * knik), 1 - 0.14 * knik);
+  const Rg = 35;
+  for (const [r, kl] of [[Rg + 4 + lw, HEX.INK], [Rg + 4, HEX.CREAM], [Rg, HEX.KORAAL]]) { b2.fillStyle = kl; b2.beginPath(); b2.arc(0, 0, r, 0, TAU); b2.fill(); }
+  const P = (x, y) => [(x - 256) * 0.15, (y - 278) * 0.15];
+  b2.strokeStyle = b2.fillStyle = HEX.CREAM; b2.lineWidth = 3; b2.lineJoin = 'round';
+  for (const x of [124, 284]) {
+    const [x0, y0] = P(x, 128), [x1, y1] = P(x + 104, 232); b2.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    const ox = p.kijk.x * 5, oy = p.kijk.y * 5;
+    const [a0, c0] = P(x + 36, 164), [a1, c1] = P(x + 68, 196);
+    if (p.knipper) b2.fillRect(a0 - 3 + ox, (c0 + c1) / 2 - 1, a1 - a0 + 6, 2.5);
+    else b2.fillRect(a0 + ox, c0 + oy, a1 - a0, c1 - c0);
+  }
+  b2.lineWidth = 3; b2.lineCap = 'round';
+  if (p.mond === 'o') { b2.beginPath(); b2.ellipse(0, P(0, 360)[1], 6, 8, 0, 0, TAU); b2.stroke(); }
+  else {
+    const mond = p.mond === 'blij'
+      ? [[90, 310], [150, 380], [256, 410], [362, 380], [422, 310]]
+      : [[70, 300], [136, 300], [136, 420], [216, 420], [216, 300], [296, 300], [296, 420], [376, 420], [376, 300], [442, 300]];
+    b2.beginPath(); mond.forEach(([x, y], i) => { const [a, c] = P(x, y); i ? b2.lineTo(a, c) : b2.moveTo(a, c); }); b2.stroke();
+  }
+  b2.restore();
+}
+
+// ------------------------------------------------------------------ Jantje Willie en Jaimy dansen op het starteiland
+// Platte figuurtjes in de stijl van Botto (inktrand, merkkleuren), met spaghetti-armen en -benen die op de maat zwiepen.
+const HOODIE = '#1f3570', HOODIE_DONKER = '#152550', PAARS = '#7a4fc4', PAARS_DONKER = '#5b3797', HUID_JAN = '#f2c3a4', HAAR_JAN = '#a97f57', SNOR_JAN = '#d9ae6c', HUID_JAIMY = '#b77a5c', HAAR_JAIMY = '#2b1d18';
+const dansers = [];
+function maakDanser(wie, x, z) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.35 }));
+  sp.center.set(0.5, 14 / 320); sp.scale.set(4.2 * 0.8, 4.2, 1); sp.position.set(x, 0, z); scene.add(sp);
+  const d = { wie, cv, g: cv.getContext('2d'), tex, sp };
+  dansers.push(d); return d;
+}
+function tekenDanser(d) {
+  const g = d.g, wie = d.wie, jan = wie === 'jan';
+  const afst = camera.position.distanceTo(d.sp.position);
+  if (afst > 60) return;
+  const schermPx = 4.2 / (2 * afst * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * innerHeight;
+  const lw = klem(2 * DIK * 320 / schermPx, 2, 9);
+  // de maat (zoals Botto): klap op de tel, om de tel de andere kant op
+  const tel = Math.floor(beat), x = beat - tel, klap = Math.exp(-x * 6) + (x > 0.9 ? (x - 0.9) * 3 : 0), kant = tel % 2 ? 1 : -1;
+  const leun = kant * (1 - 2 * Math.exp(-x * 8)), t = TAU * beat;
+  // elke twee maten een andere pas, en ze wisselen van pas met elkaar
+  const passen = ['spaghetti', 'disco', 'wiegen'], pas = d.pas = passen[(Math.floor(beat / 8) + (jan ? 0 : 1)) % 3];
+  const dip = 16 * klap, zwaai = 14 * leun;
+  const romp = [128 + zwaai * 0.6, 190 + dip], kop = [128 + zwaai * 1.1, 108 + dip * 1.15];
+  // armen en benen: eindpunten per pas, de bocht loopt erachteraan (spaghetti)
+  let handen, voeten;
+  if (pas === 'spaghetti') {
+    handen = [[romp[0] - 70 - 30 * Math.sin(t), romp[1] - 60 - 60 * Math.cos(t)], [romp[0] + 70 + 30 * Math.sin(t + 2), romp[1] - 60 - 60 * Math.cos(t + 2)]];
+    voeten = [[100 - 14 * Math.sin(t / 2), 300 - 34 * Math.max(0, Math.sin(t))], [156 + 14 * Math.sin(t / 2), 300 - 34 * Math.max(0, -Math.sin(t))]];
+  } else if (pas === 'disco') {
+    handen = kant > 0 ? [[romp[0] - 58, romp[1] + 40], [romp[0] + 72, romp[1] - 150]] : [[romp[0] - 72, romp[1] - 150], [romp[0] + 58, romp[1] + 40]];
+    voeten = [[102, 300 - (kant < 0 ? 20 * klap : 0)], [154, 300 - (kant > 0 ? 20 * klap : 0)]];
+  } else {
+    handen = [[romp[0] - 80 + 30 * leun, romp[1] - 20 - 30 * Math.abs(leun)], [romp[0] + 80 + 30 * leun, romp[1] - 20 - 30 * Math.abs(leun)]];
+    voeten = [[104 + 8 * leun, 300], [152 + 8 * leun, 300]];
+  }
+  const sliert = (a, b, wieb) => [(a[0] + b[0]) / 2 + wieb[0], (a[1] + b[1]) / 2 + wieb[1]];
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 256, 320);
+  g.lineCap = g.lineJoin = 'round';
+  const lijn = (a, c, b, kl, dik) => { for (const [k, w] of [[HEX.INK, dik + 2 * lw], [kl, dik]]) { g.strokeStyle = k; g.lineWidth = w; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(...c, ...b); g.stroke(); } };
+  const vul = (pad, kl) => { g.beginPath(); pad(); g.fillStyle = kl; g.fill(); g.lineWidth = lw; g.strokeStyle = HEX.INK; g.stroke(); };
+  const ovaal = (x_, y, rx, ry) => () => g.ellipse(x_, y, rx, ry, 0, 0, TAU);
+  // benen (spaghetti) en schoenen
+  const broek = jan ? '#22222c' : HEX.INK, breed = jan ? 27 : 17;   // Jan: brede zwarte broek
+  for (let i = 0; i < 2; i++) {
+    const heup = [romp[0] + (i ? 18 : -18), romp[1] + 38], v = voeten[i];
+    lijn(heup, sliert(heup, v, [(i ? 26 : -26) * Math.sin(t + i * 2), 10 * Math.cos(t * 2 + i)]), v, broek, breed);
+    if (jan) vul(() => { g.moveTo(v[0] - 19, v[1] - 6); g.lineTo(v[0] + 19, v[1] - 6); g.lineTo(v[0] + 15, v[1] - 26); g.lineTo(v[0] - 15, v[1] - 26); g.closePath(); }, broek);   // wijde pijp
+    vul(() => g.roundRect(v[0] - 16 + (i ? 4 : -4), v[1] - 8, 32, 16, 6), HEX.CREAM);
+  }
+  // romp: crème T-shirt (Jan) of een vrolijk zigzag-shirt (Jaimy)
+  if (jan) vul(() => g.roundRect(romp[0] - 34, romp[1] - 66, 68, 34, 16), HOODIE_DONKER);   // capuchon achter de nek
+  vul(() => g.roundRect(romp[0] - 42, romp[1] - 50, 84, 98, 26), jan ? HOODIE : PAARS);
+  if (jan) {   // koordjes en buidelzak
+    g.strokeStyle = HEX.CREAM; g.lineWidth = 3.5; for (const z of [-1, 1]) { g.beginPath(); g.moveTo(romp[0] + z * 9, romp[1] - 44); g.lineTo(romp[0] + z * 11, romp[1] - 18); g.stroke(); }
+    g.lineWidth = lw * 0.7; g.strokeStyle = HOODIE_DONKER; g.beginPath(); g.moveTo(romp[0] - 26, romp[1] + 30); g.lineTo(romp[0] - 18, romp[1] + 8); g.lineTo(romp[0] + 18, romp[1] + 8); g.lineTo(romp[0] + 26, romp[1] + 30); g.stroke();
+  }
+  if (!jan) {   // paarse blouse: knoopjes en een kraagje
+    g.fillStyle = HEX.CREAM; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(romp[0], romp[1] - 32 + k * 20, 3.5, 0, TAU); g.fill(); }
+    g.lineWidth = lw * 0.6; g.strokeStyle = PAARS_DONKER; g.beginPath(); g.moveTo(romp[0], romp[1] - 46); g.lineTo(romp[0], romp[1] + 44); g.stroke();
+    for (const z of [-1, 1]) vul(() => { g.moveTo(romp[0], romp[1] - 46); g.lineTo(romp[0] + z * 22, romp[1] - 50); g.lineTo(romp[0] + z * 14, romp[1] - 30); g.closePath(); }, PAARS);
+  }
+  // armen (spaghetti) en handjes
+  for (let i = 0; i < 2; i++) {
+    const sch = [romp[0] + (i ? 34 : -34), romp[1] - 34], h = handen[i];
+    lijn(sch, sliert(sch, h, [(i ? 34 : -34) * Math.cos(t * 1.5 + i), 30 * Math.sin(t + i * 3)]), h, jan ? HOODIE : PAARS, 15);
+    vul(ovaal(h[0], h[1], 11, 11), jan ? HUID_JAN : HUID_JAIMY);
+  }
+  // hoofd (knikt mee op de tel)
+  const [kx, ky] = kop, knik = 6 * klap;
+  vul(ovaal(kx - 44, ky + 4, 9, 12), jan ? HUID_JAN : HUID_JAIMY); vul(ovaal(kx + 44, ky + 4, 9, 12), jan ? HUID_JAN : HUID_JAIMY);   // oren
+  vul(ovaal(kx, ky, 44, 50), jan ? HUID_JAN : HUID_JAIMY);
+  if (jan) {
+    // buzzcut: een dicht veld stippeltjes bovenop het hoofd (gemillimeterd)
+    g.save(); g.beginPath(); g.ellipse(kx, ky, 42, 48, 0, 0, TAU); g.clip();
+    g.fillStyle = '#8c6644';
+    for (let yy = -50; yy < 0; yy += 5.5) for (let xx = -44; xx <= 44; xx += 5.5) {
+      const rand = -6 - 22 * Math.cos(xx / 44 * Math.PI / 2);           // haargrens: tot aan de slapen, hoger boven het voorhoofd
+      if (yy > rand) continue;
+      g.beginPath(); g.arc(kx + xx + (Math.round(yy / 5.5) % 2 ? 2.7 : 0), ky + yy, 2.3, 0, TAU); g.fill();
+    }
+    g.restore();
+  } else {
+    vul(ovaal(kx + 2, ky - 62 - 4 * klap, 17, 15), HAAR_JAIMY);                                                                                     // knotje
+    vul(() => { g.moveTo(kx - 44, ky - 4); g.quadraticCurveTo(kx - 48, ky - 54, kx, ky - 52); g.quadraticCurveTo(kx + 48, ky - 54, kx + 44, ky - 4); g.quadraticCurveTo(kx + 30, ky - 30, kx, ky - 32); g.quadraticCurveTo(kx - 30, ky - 30, kx - 44, ky - 4); }, HAAR_JAIMY);
+  }
+  // ogen
+  g.strokeStyle = HEX.INK; g.fillStyle = HEX.INK; g.lineWidth = 5;
+  if (jan) { for (const ox of [-16, 16]) { g.beginPath(); g.ellipse(kx + ox, ky - 6 + knik * 0.3, 4.5, 5.5, 0, 0, TAU); g.fill(); } }
+  else { for (const ox of [-16, 16]) { g.beginPath(); g.arc(kx + ox, ky - 2, 8, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); } }   // lachende oogjes
+  // lach
+  g.beginPath(); g.moveTo(kx - 20, ky + 20); g.quadraticCurveTo(kx, ky + 42 + 4 * klap, kx + 20, ky + 20); g.closePath(); g.fillStyle = HEX.CREAM; g.fill(); g.lineWidth = 4; g.stroke();
+  // snor (en Jaimy's sik)
+  const snor = jan ? SNOR_JAN : HAAR_JAIMY;
+  vul(() => { g.moveTo(kx, ky + 12); g.quadraticCurveTo(kx - 18, ky + 4, kx - 28, ky + 20); g.quadraticCurveTo(kx - 14, ky + 16, kx, ky + 18); g.quadraticCurveTo(kx + 14, ky + 16, kx + 28, ky + 20); g.quadraticCurveTo(kx + 18, ky + 4, kx, ky + 12); }, snor);
+  if (!jan) vul(() => { g.moveTo(kx - 10, ky + 40); g.quadraticCurveTo(kx, ky + 62, kx + 10, ky + 40); g.closePath(); }, HAAR_JAIMY);
+  d.tex.needsUpdate = true;
+}
+function tekenDansers() {
+  for (let i = dansers.length - 1; i >= 0; i--) {
+    const d = dansers[i];
+    if (d.sp.position.y < focus.y - 30) { scene.remove(d.sp); d.tex.dispose(); d.sp.material.dispose(); dansers.splice(i, 1); continue; }   // eiland opgeruimd
+    d.sp.visible = camera.position.distanceTo(d.sp.position) < ZICHT;   // zelfde kijkafstand als de platforms
+    if (d.sp.visible) tekenDanser(d);
+  }
+}
+
+// ------------------------------------------------------------------ achtergrond: bergen, wolken, sterren, tegelvloer
+const achter = new THREE.Group(); scene.add(achter);
+function bergen(r, n, kl, h0, h1, ver) {
+  const pos = [], lijn = [];
+  for (let i = 0; i < n; i++) {
+    const a0 = TAU * i / n - 0.12, a1 = TAU * (i + 1) / n + 0.12, am = (a0 + a1) / 2, h = rnd(h0, h1);
+    const A = [r * Math.sin(a0), 0, -r * Math.cos(a0)], B = [r * Math.sin(a1), 0, -r * Math.cos(a1)], C = [r * Math.sin(am) * 0.98, h, -r * Math.cos(am) * 0.98];
+    pos.push(...A, ...C, ...B); lijn.push(...A, ...C, ...C, ...B);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const m = new THREE.Mesh(verf(g, kl), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const l = new LineSegments2(lijnGeo(lijn), LIJN);
+  achter.add(m, l);
+}
+// Horizon: een equalizer-skyline (een kring balken, elke balk een toonhoogte zoals de zeelijnen) en een gestreepte
+// synthwave-zon erachter. De balken zijn één InstancedMesh (één draw call), met een inktrandje als binnenstebuiten-doos.
+const EQ_N = 72, EQ_R = 108;
+const eqGeo = samen([verf(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0xffffff), keer(verf(new THREE.BoxGeometry(1.22, 1.03, 1.22).translate(0, 0.5, 0), K.INK))]);
+const eq = new THREE.InstancedMesh(eqGeo, new THREE.MeshBasicMaterial({ vertexColors: true }), EQ_N);
+eq.frustumCulled = false;   // (niet meer in beeld: vervangen door de achtergrondplaatjes)
+const EQ_KL = [K.MINT, K.MINT, K.ZON, K.ZON, K.CREAM, K.CREAM, K.BUBBLEGUM, K.BUBBLEGUM, K.KORAAL, K.KORAAL];
+for (let i = 0; i < EQ_N; i++) { tc.setHex(EQ_KL[i % 10]); eq.setColorAt(i, tc); }
+const eqM = new THREE.Matrix4(), eqQ = new THREE.Quaternion(), eqS = new THREE.Vector3(), eqP = new THREE.Vector3(), eqY = new THREE.Vector3(0, 1, 0);
+function eqBijwerken() {
+  const b = zeeU.uBand.value;
+  for (let i = 0; i < EQ_N; i++) {
+    const a = TAU * i / EQ_N, band = b[i % 10];
+    eqP.set(Math.sin(a) * EQ_R, 0, -Math.cos(a) * EQ_R); eqQ.setFromAxisAngle(eqY, -a);
+    eqS.set(EQ_R * TAU / EQ_N * 0.62, 3 + 30 * band + 4 * kickPuls * (i % 10 < 2 ? 1 : 0.3), 2.2);
+    eq.setMatrixAt(i, eqM.compose(eqP, eqQ, eqS));
+  }
+  eq.instanceMatrix.needsUpdate = true;
+}
+// de zon: horizontale stroken binnen een cirkel, van geel naar koraal, de spleten worden naar onderen breder
+const zon = (() => {
+  const R = 46, pos = [], kl = [], strepen = [], N = 14;
+  for (let k = 0; k < N; k++) {
+    const y0 = R - (2 * R) * k / N, y1 = y0 - (2 * R) / N * (1 - 0.08 - 0.5 * Math.max(0, (k - 4) / N));
+    if (y1 >= y0) continue;
+    const st = 6;
+    for (let j = 0; j < st; j++) {
+      const a = y0 - (y0 - y1) * j / st, c = y0 - (y0 - y1) * (j + 1) / st;
+      const wa = Math.sqrt(Math.max(0, R * R - a * a)), wc = Math.sqrt(Math.max(0, R * R - c * c));
+      pos.push(-wa, a, 0, wa, a, 0, wc, c, 0, -wa, a, 0, wc, c, 0, -wc, c, 0);
+      tc.setHex(K.ZON).lerp(new THREE.Color(K.KORAAL), k / N);
+      for (let v = 0; v < 6; v++) { kl.push(tc.r, tc.g, tc.b); strepen.push(k); }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3));
+  g.setAttribute('streep', new THREE.Float32BufferAttribute(strepen, 1));
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  // elke streep hoort bij een eigen toonhoogte (zoals de zeelijnen): hij schuift heen en weer en wordt dikker op zijn toon
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uBand = zeeU.uBand; sh.uniforms.uKlok = uRand.uKlok;
+    sh.vertexShader = 'attribute float streep;\nuniform float uBand[10];\nuniform float uKlok;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { int b = int(mod(streep, 10.0)); float a = uBand[b], k = streep;
+        transformed.x += (mod(k, 2.0) < 0.5 ? 1.0 : -1.0) * a * 2.2 + sin(uKlok * (1.5 + k * 0.3) + k) * a * 0.6;
+        transformed.x *= 1.0 + a * 0.025;
+        transformed.y += sign(transformed.y - (46.0 - 92.0 * (k + 0.5) / 14.0)) * a * 0.45; }`);
+  };
+  mat.customProgramCacheKey = () => 'zon';
+  const m = new THREE.Mesh(g, mat);
+  m.position.set(0, 14, -122); achter.add(m);
+  return m;
+})();
+const sterGeo = new THREE.BufferGeometry(), sp = [];
+for (let i = 0; i < 220; i++) { const a = Math.random() * TAU, e = rnd(0.05, 1.2); sp.push(125 * Math.sin(a) * Math.cos(e), 125 * Math.sin(e), -125 * Math.cos(a) * Math.cos(e)); }
+sterGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+const sterMat = new THREE.PointsMaterial({ color: K.ZON, size: 2.5, sizeAttenuation: false, transparent: true, opacity: 0 });
+achter.add(new THREE.Points(sterGeo, sterMat));
+const wolkDelen = [new THREE.BoxGeometry(3.4, 0.9, 1.6), new THREE.BoxGeometry(1.8, 0.9, 1.4).translate(0.3, 0.7, 0)];
+const wolkGeo = samen(wolkDelen.flatMap(g => [verf(g.clone(), K.CREAM), rand_(g.clone())]));
+const wolken = Array.from({ length: 0 }, (_, i) => {   // de blokwolken zijn vervangen door platte wolken in de verte
+  const m = new THREE.Mesh(wolkGeo, MAT);
+  const a = Math.random() * TAU, r = rnd(28, 48); m.position.set(Math.cos(a) * r, rnd(-5, 60), Math.sin(a) * r);
+  m.scale.setScalar(rnd(0.8, 1.6)); scene.add(m); return m;
+});
+// ------------------------------------------------------------------ de zee: een oscilloscoop van de muziek
+// Elke lijn is een eigen toonhoogte: lijn 1 de bas, lijn 10 de hoge hihats, daarna begint het weer bij de bas. Een lijn
+// golft zo hard als zijn toon klinkt, hoe hoger hoe sneller hij wiebelt. Slim: alleen een veld van 40 lijnen rond Botto,
+// dat aan de randen overloopt in een donkere zeebodem tot achter de bergen. De lijnen zijn altijd even dik in pixels.
+const ZEE = -2, LIJNAFSTAND = 2.4, LIJNEN = 40, BANDEN = 10, ZEEBREED = 150;
+const zeeU = { uTijd: { value: 0 }, uPuls: { value: 0 }, uBand: { value: new Array(BANDEN).fill(0) }, uDik: uRand.uDik,
+  uZee: { value: new THREE.Color(K.INK) }, uKl: { value: [K.MINT, K.MINT, K.ZON, K.ZON, K.CREAM, K.CREAM, K.BUBBLEGUM, K.BUBBLEGUM, K.KORAAL, K.KORAAL].map(k => new THREE.Color(k)) },
+  uMidden: { value: new THREE.Vector2() }, uRechts: { value: new THREE.Vector2(1, 0) }, uVoor: { value: new THREE.Vector2(0, 1) } };
+const zeeGeo = (() => {   // twee rijen per lijn (op een kwart afstand ervoor en erna), zodat elke lijn één eigen hoogte heeft
+  const nx = 120, pos = [], idx = [];
+  for (let r = 0; r < LIJNEN * 2; r++) {
+    const z = (Math.floor(r / 2) - LIJNEN / 2 + (r % 2 ? 0.25 : -0.25)) * LIJNAFSTAND;
+    for (let c = 0; c <= nx; c++) pos.push((c / nx - 0.5) * ZEEBREED, 0, z);
+  }
+  for (let r = 0; r < LIJNEN * 2 - 1; r++) for (let c = 0; c < nx; c++) {
+    const a = r * (nx + 1) + c, b = a + 1, d = a + nx + 1, e = d + 1;
+    idx.push(a, d, b, b, d, e);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  return g;
+})();
+const zee = new THREE.Mesh(zeeGeo, new THREE.ShaderMaterial({
+  uniforms: zeeU, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+  vertexShader: `uniform float uTijd; uniform float uBand[${BANDEN}]; uniform vec3 uKl[${BANDEN}]; uniform vec2 uRechts; uniform vec2 uVoor;
+    varying vec3 vW; varying vec2 vUV; varying vec3 vKl; varying float vAmp;
+    void main() {
+      vec4 w = modelMatrix * vec4(position, 1.0);
+      vec2 uv = vec2(dot(w.xz, uRechts), dot(w.xz, uVoor));   // langs de lijn, en van lijn tot lijn (naar de camera toe)
+      float lijn = floor(uv.y / ${LIJNAFSTAND.toFixed(1)} + 0.5);
+      int b = int(mod(lijn, ${BANDEN}.0));
+      float amp = uBand[b], fb = float(b);
+      float golf = sin(uv.x * (0.12 + fb * 0.07) - uTijd * (2.0 + fb * 0.9) + lijn * 1.7);
+      w.y += amp * (0.9 - fb * 0.045) * golf + 0.1 * sin(uv.x * 0.08 + uTijd + lijn);
+      vW = w.xyz; vUV = uv; vKl = uKl[b]; vAmp = amp;
+      gl_Position = projectionMatrix * viewMatrix * w;
+    }`,
+  fragmentShader: `uniform vec3 uZee; uniform float uDik; uniform float uPuls; uniform vec2 uMidden;
+    varying vec3 vW; varying vec2 vUV; varying vec3 vKl; varying float vAmp;
+    void main() {
+      float z = vUV.y / ${LIJNAFSTAND.toFixed(1)}, d = abs(fract(z - 0.5) - 0.5), w = fwidth(z);
+      float dik = uDik * (1.0 + 0.6 * uPuls + 0.8 * vAmp);
+      float lijn = (1.0 - smoothstep(dik - 0.6, dik + 0.6, d / max(w, 1e-5))) * (1.0 - smoothstep(0.25, 0.45, w));
+      vec2 r = abs(vUV - uMidden) / vec2(${(ZEEBREED / 2).toFixed(1)}, ${(LIJNEN * LIJNAFSTAND / 2).toFixed(1)});
+      float rand = 1.0 - smoothstep(0.55, 0.95, max(r.x, r.y));          // aan de randen weg in de donkere zee
+      float a = lijn * rand;
+      if (a < 0.02) discard;                                             // tussen de lijnen: niets, zo blijft elke lijn heel
+      gl_FragColor = vec4(vKl * (0.55 + 0.45 * min(1.0, vAmp * 1.6 + 0.25)), a);
+      #include <colorspace_fragment>
+    }`,
+}));
+zee.position.y = ZEE; scene.add(zee);
+// de donkere zeebodem tot achter de bergen, zodat die uit het water oprijzen
+const zeeBodem = new THREE.Mesh(new THREE.CircleGeometry(124, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: K.INK }));
+zeeBodem.position.y = ZEE - 2.6; scene.add(zeeBodem);
+// banden uit de muziek (log verdeeld: bas onderin, hihats bovenin)
+const BAND_GRENS = [1, 2, 3, 4, 6, 9, 13, 19, 28, 42, 64];
+function zeeBanden() {
+  const b = zeeU.uBand.value;
+  if (!analyser || !rij.length) { for (let i = 0; i < BANDEN; i++) b[i] += ((i < 2 ? kickPuls : 0.15 * kickPuls) - b[i]) * 0.3; return; }
+  analyser.getByteFrequencyData(basData);
+  for (let i = 0; i < BANDEN; i++) {
+    let som = 0; for (let k = BAND_GRENS[i]; k < BAND_GRENS[i + 1]; k++) som += basData[k];
+    const v = Math.max(0, som / ((BAND_GRENS[i + 1] - BAND_GRENS[i]) * 255) - 0.3 - i * 0.012) * (1.3 + i * 0.1);
+    b[i] += (Math.min(1, v) - b[i]) * (v > b[i] ? 0.8 : 0.4);    // snel omhoog en snel weer omlaag: strak op de maat
+  }
+}
+
+// ------------------------------------------------------------------ deeltjes (één InstancedMesh = één draw call)
+const ZWAARTE = -30;
+const ND = 260;
+const dMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial(), ND);
+dMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); dMesh.frustumCulled = false; scene.add(dMesh);
+const D = Array.from({ length: ND }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), l: 0, max: 1, s: 1, r: 0, g: 1 }));
+let dVolg = 0;
+const dm = new THREE.Matrix4(), dq = new THREE.Quaternion(), de = new THREE.Euler(), ds = new THREE.Vector3();
+function stoot(pos, n, kleuren, kracht = 3, omhoog = 2, grootte = 1, zwaar = 1, plat = false) {
+  for (let i = 0; i < n; i++) {
+    const idx = dVolg, d = D[idx]; dVolg = (dVolg + 1) % ND;
+    const a = Math.random() * TAU, k = kracht * rnd(0.5, 1);
+    d.p.copy(pos);
+    d.v.set(Math.cos(a) * k, plat ? rnd(0, 0.8) : omhoog * rnd(0.5, 1.3), Math.sin(a) * k);
+    d.l = d.max = rnd(0.35, 0.75); d.s = grootte * rnd(0.7, 1.3); d.r = rnd(-8, 8); d.g = zwaar;
+    tc.setHex(kleuren[i % kleuren.length]); dMesh.setColorAt(idx, tc);
+  }
+  dMesh.instanceColor.needsUpdate = true;
+}
+function deeltjes(dt) {
+  for (let i = 0; i < ND; i++) {
+    const d = D[i];
+    if (d.l > 0) {
+      d.l -= dt; d.v.y += ZWAARTE * 0.35 * d.g * dt; d.v.multiplyScalar(1 - dt * 1.5); d.p.addScaledVector(d.v, dt);
+      de.set(d.r * d.l, d.r * d.l * 0.7, 0); dq.setFromEuler(de); ds.setScalar(Math.max(0, d.s * d.l / d.max));
+    } else ds.setScalar(0);
+    dm.compose(d.p, dq, ds); dMesh.setMatrixAt(i, dm);
+  }
+  dMesh.instanceMatrix.needsUpdate = true;
+}
+stoot(new THREE.Vector3(0, -50, 0), 1, [K.CREAM]);
+const stof = (p, n = 8) => stoot(p.clone().setY(p.y + 0.1), n, [K.CREAM, K.CREAM, K.BUBBLEGUM], 2.6, 1, 1, 0.3, true);
+const feest = p => stoot(p, 26, [K.KORAAL, K.ZON, K.MINT, K.BUBBLEGUM, K.CREAM], 5, 7, 1, 0.5);
+
+// ------------------------------------------------------------------ geluid: de discomuziek van de Dansende banaan (muziekfles.nl)
+// Overgenomen uit muziek-games js/banaan.js (dbRekenLus, stijl 'funk'): funky glijbas, kick met sidechain,
+// snare op 2 en 4, geswingde hihat, conga's, koebel en Moog-akkoordstoten. G7sus4, G7sus4, G7sus4, C-D.
+// De lus wordt één keer offline uitgerekend en daarna alleen nog afgespeeld (licht voor de processor).
+const MUZIEK_VOL = 0.8;
+let ac = null, muziekAan = true, muziekGain = null, muziekStart = false;
+const inst = { geluid: true, god: false };
+try { muziekAan = localStorage.getItem('banaan-klimt-muziek') !== 'uit'; inst.geluid = localStorage.getItem('banaan-klimt-geluidjes') !== 'uit'; } catch {}
+const DB_G7SUS = { bas: 49, tonen: [196, 261.63, 293.66, 349.23] };
+const DB_C = { bas: 65.41, tonen: [261.63, 329.63, 392] };
+const DB_D = { bas: 73.42, tonen: [293.66, 369.99, 440] };
+const DB_AKKOORDEN = [[[0, DB_G7SUS]], [[0, DB_G7SUS]], [[0, DB_G7SUS]], [[0, DB_C], [8, DB_D]]];
+const DB_FUNK = { 0: [0, 0, 1], 2: [12, 0, 1], 3: [10, 1, 1], 5: [7, 0, 1], 7: [5, 1, 1], 8: [0, 0, 1], 10: [0, 0, 1], 11: [3, 1, 1], 12: [5, 0, 1], 14: [7, 1, 1], 15: [10, 1, 1] };
+const DB_FUNK_LAATSTE = { 0: [5, 0, 1], 2: [17, 0, 1], 3: [15, 1, 1], 4: [17, 1, 1], 6: [5, 0, 1], 7: [10, 1, 1], 8: [7, 0, 1], 9: [7, 0, 1], 10: [14, 1, 1], 11: [19, 1, 1], 12: [7, 0, 1], 13: [9, 1, 1], 14: [12, 1, 1], 15: [11, 1, 1] };
+const DB_GLIJ = { 0: [0, 0, 2], 3: [12, 1, 1], 4: [0, 0, 2], 6: [7, 0, 1], 7: [10, 1, 2], 10: [0, 0, 1], 11: [12, 1, 1], 12: [10, 0, 2], 14: [7, 1, 2] };
+const DB_GLIJ_LAATSTE = { 0: [5, 0, 2], 3: [17, 1, 1], 4: [5, 0, 2], 6: [12, 1, 1], 8: [7, 1, 2], 11: [19, 1, 1], 12: [7, 0, 1], 13: [9, 1, 1], 14: [11, 1, 1], 15: [14, 1, 1] };
+const DB_ARP = [0, 1, 2, 1, 0, 2, 1, 2];
+function akkoordOp(maat, stap) { let ak = null; DB_AKKOORDEN[maat % 4].forEach(([v, a]) => { if (stap >= v) ak = a; }); return ak; }
+
+function maakDiscoLus(sr, tempo, sec, tr = 0) {
+  const trF = Math.pow(2, tr / 12);   // toonsoort: elke piek modelt de muziek
+  const tel = 60 / tempo, z = tel / 4, lus = 16 * tel, swing = 0.24;
+  const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil((lus + 1.5) * sr), sr);
+  const bus = ctx.createGain(); bus.gain.value = 0.5; bus.connect(ctx.destination);
+  const basBus = ctx.createGain(); basBus.connect(bus);
+  let ruisBuf = null, vorigeBas = 0;
+  const ruis = () => {
+    if (!ruisBuf) { ruisBuf = ctx.createBuffer(1, sr, sr); const d = ruisBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = ctx.createBufferSource(); s.buffer = ruisBuf; return s;
+  };
+  const env = (v, t, piek, aan, af) => { v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(piek, t + aan); v.gain.exponentialRampToValueAtTime(0.0001, t + aan + af); };
+  const ruisje = (t, type, freq, q, piek, aan, af) => {
+    const s = ruis(), f = ctx.createBiquadFilter(), v = ctx.createGain();
+    f.type = type; f.frequency.value = freq; f.Q.value = q; env(v, t, piek, aan, af);
+    s.connect(f).connect(v).connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + aan + af + 0.02);
+  };
+  function mToon(t, type, freq, piek, aan, af, lp) {
+    freq *= trF;
+    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), v = ctx.createGain();
+    o.type = type; o.frequency.value = freq; f.type = 'lowpass'; f.frequency.value = lp; env(v, t, piek, aan, af);
+    o.connect(f).connect(v).connect(bus); o.start(t); o.stop(t + aan + af + 0.05);
+  }
+  function mKick(t, piek = 0.85) {
+    const o = ctx.createOscillator(), v = ctx.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.1);
+    env(v, t, piek, 0.002, 0.24); o.connect(v).connect(bus); o.start(t); o.stop(t + 0.3);
+    basBus.gain.setValueAtTime(1, t); basBus.gain.linearRampToValueAtTime(0.3, t + 0.01); basBus.gain.linearRampToValueAtTime(1, t + 0.2);
+  }
+  function mSnare(t, piek) {
+    const o = ctx.createOscillator(), v = ctx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(170, t + 0.06);
+    env(v, t, 0.35 * piek, 0.001, 0.09); o.connect(v).connect(bus); o.start(t); o.stop(t + 0.14);
+    ruisje(t, 'bandpass', 1900, 0.8, 0.75 * piek, 0.001, 0.16);
+    ruisje(t, 'highpass', 5000, 0.7, 0.4 * piek, 0.001, 0.09);
+    ruisje(t + 0.012, 'bandpass', 1200, 1, 0.35 * piek, 0.001, 0.08);
+  }
+  const mKoebel = t => [540, 800].forEach(f => mToon(t, 'square', f, 0.045, 0.001, 0.12, 2500));
+  function mConga(t, hoog) {
+    const o = ctx.createOscillator(), v = ctx.createGain();
+    o.frequency.setValueAtTime(hoog ? 330 : 220, t); o.frequency.exponentialRampToValueAtTime(hoog ? 280 : 180, t + 0.08);
+    env(v, t, 0.18, 0.002, 0.12); o.connect(v).connect(bus); o.start(t); o.stop(t + 0.16);
+  }
+  function mAkkoord(t, tonen, duur, piek) {
+    tonen = tonen.map(f => f * trF);
+    tonen.forEach(f => [-10, 0, 10].forEach(d => {
+      const o = ctx.createOscillator(), fl = ctx.createBiquadFilter(), v = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; fl.type = 'lowpass'; fl.frequency.value = 1300;
+      v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(piek, t + 0.12);
+      v.gain.setValueAtTime(piek, t + duur * 0.8); v.gain.linearRampToValueAtTime(0.0001, t + duur);
+      o.connect(fl).connect(v).connect(bus); o.start(t); o.stop(t + duur + 0.05);
+    }));
+  }
+  function mGlijbas(t, freq, duur, glij, open) {
+    freq *= trF;
+    const fl = ctx.createBiquadFilter(), v = ctx.createGain();
+    fl.type = 'lowpass'; fl.Q.value = 9;
+    fl.frequency.setValueAtTime(260, t); fl.frequency.exponentialRampToValueAtTime(open, t + 0.03);
+    fl.frequency.exponentialRampToValueAtTime(380, t + Math.max(0.08, duur * 0.9));
+    ['sawtooth', 'square'].forEach((type, i) => {
+      const o = ctx.createOscillator(); o.type = type; o.detune.value = i ? -6 : 6;
+      if (glij && vorigeBas) { o.frequency.setValueAtTime(vorigeBas, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.07); }
+      else o.frequency.setValueAtTime(freq, t);
+      o.connect(fl); o.start(t); o.stop(t + duur + 0.06);
+    });
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.16, t + 0.008);
+    v.gain.setValueAtTime(0.16, t + duur * 0.85); v.gain.exponentialRampToValueAtTime(0.0001, t + duur + 0.05);
+    fl.connect(v).connect(basBus); vorigeBas = freq;
+  }
+  function mStoot(t, tonen, piek, helder, pan) {
+    tonen = tonen.map(f => f * trF);
+    const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), v = ctx.createGain();
+    [f1, f2].forEach(f => { f.type = 'lowpass'; f.Q.value = 5; f.frequency.setValueAtTime(350, t); f.frequency.exponentialRampToValueAtTime(helder || 3200, t + 0.01); f.frequency.exponentialRampToValueAtTime(450, t + 0.32); });
+    tonen.forEach(freq => [['sawtooth', 5], ['square', -5]].forEach(([type, det]) => {
+      const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq * 2; o.detune.value = det; o.connect(f1); o.start(t); o.stop(t + 0.5);
+    }));
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(piek * 2.2, t + 0.004);
+    v.gain.setValueAtTime(piek * 2.2, t + 0.08); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    f1.connect(f2).connect(v);
+    if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; v.connect(p).connect(bus); } else v.connect(bus);
+  }
+  function mStootRuim(t, tonen, piek, stap) {
+    mStoot(t, tonen, piek);
+    const basis = t - (stap % 2 ? swing * z : 0);
+    [[1, 0.45, 2000, -0.6], [2, 0.25, 1400, 0.6], [3, 0.12, 1000, -0.4]].forEach(([n, sterk, helder, pan]) =>
+      mStoot(basis + n * z + ((stap + n) % 2 ? swing * z : 0), tonen, piek * sterk, helder, pan));
+  }
+  // Variaties op dezelfde groove (sec): kick aan/uit, funk- of breakbeat-drums, gewone hihat, open hihat of shaker,
+  // conga's en koebel, funky glijbas, acid-bas of diepe bas, Moog-stoten, plukakkoorden of geen akkoorden, klapjes.
+  function mAcid(t, freq, duur, open) {
+    freq *= trF;
+    const fl = ctx.createBiquadFilter(), v = ctx.createGain(), o = ctx.createOscillator();
+    fl.type = 'lowpass'; fl.Q.value = 15;
+    fl.frequency.setValueAtTime(200, t); fl.frequency.exponentialRampToValueAtTime(open, t + 0.02); fl.frequency.exponentialRampToValueAtTime(260, t + Math.max(0.09, duur));
+    o.type = 'sawtooth';
+    if (vorigeBas) { o.frequency.setValueAtTime(vorigeBas, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.05); } else o.frequency.setValueAtTime(freq, t);
+    o.connect(fl); o.start(t); o.stop(t + duur + 0.06);
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.2, t + 0.006); v.gain.exponentialRampToValueAtTime(0.0001, t + duur + 0.05);
+    fl.connect(v).connect(basBus); vorigeBas = freq;
+  }
+  const mDiep = (t, freq, duur) => { mToonNaar(t, 'triangle', freq, 0.42, 0.01, duur * 1.4, 700, basBus); mToonNaar(t, 'sine', freq, 0.3, 0.01, duur * 1.4, 400, basBus); };   // (de bas is al een octaaf lager)
+  function mToonNaar(t, type, freq, piek, aan, af, lp, naar) {
+    freq *= trF;
+    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), v = ctx.createGain();
+    o.type = type; o.frequency.value = freq; f.type = 'lowpass'; f.frequency.value = lp; env(v, t, piek, aan, af);
+    o.connect(f).connect(v).connect(naar || bus); o.start(t); o.stop(t + aan + af + 0.05);
+  }
+  const mKlap = t => [0, 0.011, 0.022].forEach((d, i) => ruisje(t + d, 'bandpass', 1300, 1.2, i === 2 ? 0.55 : 0.35, 0.001, i === 2 ? 0.14 : 0.01));
+  const mPluk = (t, tonen) => tonen.forEach(f => mToon(t, 'square', f * 2, 0.035, 0.002, 0.14, 2600));
+  for (let i = 0; i < 64; i++) {
+    const maat = Math.floor(i / 16), stap = i % 16, t = i * z + (stap % 2 ? swing * z : 0);
+    const ak = akkoordOp(maat, stap), laatste = maat === 3;
+    // drums
+    if (sec.drums === 'funk') {
+      if (sec.kick && stap % 4 === 0) mKick(t);
+      if (stap === 4 || stap === 12) mSnare(t, 1);
+      if (laatste && stap >= 12) mSnare(t, 0.35 + (stap - 12) * 0.12);
+    } else if (sec.drums === 'house') {   // four-on-the-floor, klap op 2 en 4, open hihat op de offbeat
+      if (stap % 4 === 0) mKick(t, 0.95);
+      if (stap === 4 || stap === 12) mKlap(t);
+      if (stap % 4 === 2) ruisje(t, 'highpass', 6000, 0.7, 0.2, 0.002, 0.26);
+      else ruisje(t, 'highpass', 10000, 0.7, 0.04, 0.001, 0.03);
+    } else if (sec.drums === 'half') {   // halftime: kick op 1, snare op 3, rustige achtsten
+      if (stap === 0 || stap === 10) mKick(t, 0.9);
+      if (stap === 8) mSnare(t, 1);
+      if (stap % 2 === 0) ruisje(t, 'highpass', 8000, 0.7, 0.07, 0.001, 0.05);
+    } else if (sec.drums === 'dnb') {   // drum 'n bass: gebroken kick, snare op 2 en 4, zestienden hihats, ghost notes
+      if (stap === 0 || stap === 7 || stap === 10) mKick(t, stap ? 0.75 : 0.95);
+      if (stap === 4 || stap === 12) mSnare(t, 1);
+      if (stap === 14 || stap === 6) mSnare(t, 0.2);
+      ruisje(t, 'highpass', 9500, 0.7, stap % 2 ? 0.05 : 0.1, 0.001, 0.025);
+      if (laatste && stap >= 12) mSnare(t, 0.4 + (stap - 12) * 0.12);
+    } else if (sec.drums === 'chip') {   // 8-bit drums: blokgolf-kick, ruis-snare en ruis-hihats
+      if (stap % 4 === 0) mToonNaar(t, 'square', 110, 0.22, 0.002, 0.08, 400, bus);
+      if (stap === 4 || stap === 12) ruisje(t, 'lowpass', 3000, 0.7, 0.35, 0.001, 0.07);
+      if (stap % 2 === 1) ruisje(t, 'highpass', 8000, 0.7, 0.08, 0.001, 0.02);
+    } else if (sec.drums === 'break') {
+      if (sec.kick && (stap === 0 || stap === 7 || stap === 10)) mKick(t, stap ? 0.7 : 0.9);
+      if (stap === 4 || stap === 12) mSnare(t, 1);
+      if (stap === 9 || stap === 15) mSnare(t, 0.22);
+      if (laatste && stap >= 13) mSnare(t, 0.4 + (stap - 13) * 0.15);
+    }
+    if (sec.klap && (stap === 4 || stap === 12)) mKlap(t);
+    if (sec.hats === 'normaal') {
+      if (stap % 4 === 2) ruisje(t, 'highpass', 7000, 0.7, 0.16, 0.001, 0.13);
+      else if (stap % 2 === 1) ruisje(t, 'highpass', 9500, 0.7, stap % 4 === 3 ? 0.11 : 0.05, 0.001, 0.035);
+    } else if (sec.hats === 'open') {
+      if (stap % 4 === 2) ruisje(t, 'highpass', 6000, 0.7, 0.2, 0.002, 0.28);
+      else ruisje(t, 'highpass', 10000, 0.7, 0.04, 0.001, 0.03);
+    } else if (sec.hats === 'shaker') ruisje(t, 'bandpass', 5200, 1.4, stap % 2 ? 0.22 : 0.12, 0.012, 0.07);
+    if (sec.conga) { if (stap === 3 || stap === 11) mConga(t, true); if (stap === 6 || stap === 14) mConga(t, false); }
+    if (sec.koebel && stap === 10) mKoebel(t);
+    // bas: altijd dezelfde funky lijn, in een ander jasje
+    if (sec.bas === 'house' && (stap % 4 === 2 || stap === 15)) {   // house-bas: pompend op de offbeat
+      const f = (laatste ? (stap < 8 ? 65.41 : 73.42) : ak.bas) * (stap === 15 ? 1.5 : 1);
+      mToonNaar(t, 'sawtooth', f, 0.3, 0.004, z * 1.6, 600, basBus);
+    }
+    if (sec.stoten === 'house' && (stap === 2 || stap === 7 || stap === 10)) mStoot(t, ak.tonen.slice(0, 3), 0.024, 2600);
+    if (sec.bas === 'chip' || sec.stoten === 'chip') {   // 8-bit: dezelfde funky baslijn als blokgolf, en een razendsnel akkoord-arpeggio
+      const nb = (laatste ? DB_FUNK_LAATSTE : DB_FUNK)[stap];
+      if (nb) mToonNaar(t, 'square', (laatste ? 49 : ak.bas) * Math.pow(2, nb[0] / 12), 0.12, 0.003, nb[2] * z * 0.9, 1800, basBus);
+      for (let k = 0; k < 2; k++) mToon(t + k * z / 2, 'square', ak.tonen[(stap * 2 + k) % ak.tonen.length] * 2, 0.025, 0.002, z * 0.4, 5000);
+    }
+    if (sec.bas === 'arp') {   // de arpeggio-bas uit de Dansende banaan (een octaaf lager), met het blokgolf-loopje erboven
+      const draai = maat % 2 === 1 && stap >= 12 && !laatste;
+      const LOOP = { 0: [5, 1], 3: [5, 2], 6: [5, 1], 8: [7, 1], 10: [7, 2], 11: [7, 2], 12: [7, 1], 13: [9, 1], 14: [11, 1], 15: [12, 1] };
+      const BAS_ARP = { 0: 1, 3: 2, 6: 1, 8: 1, 10: 2, 11: 2, 14: 1 };
+      if (laatste) { const n = LOOP[stap]; if (n) mToonNaar(t, 'sawtooth', 49 * n[1] * Math.pow(2, n[0] / 12), 0.3, 0.004, z * (stap < 8 ? 1.3 : 0.9), 700, basBus); }
+      else if (draai) mToonNaar(t, 'sawtooth', ak.bas * Math.pow(2, [0, 7, 12, 15][stap - 12] / 12), 0.28, 0.004, z * 0.9, 750, basBus);
+      else if (BAS_ARP[stap]) mToonNaar(t, 'sawtooth', ak.bas * BAS_ARP[stap], 0.3, 0.004, z * 1.3, 650, basBus);
+      const adem = 1300 + 1100 * Math.sin(t * Math.PI / 4);
+      mToon(t, 'square', ak.tonen[DB_ARP[stap % 8]] * 2, 0.03, 0.002, z * 0.9, adem);
+      if (draai) mToon(t + z * 0.5, 'square', ak.tonen[DB_ARP[(stap + 3) % 8]] * 4, 0.025, 0.002, z * 0.45, adem + 600);
+    }
+    const noot = sec.bas === 'arp' || sec.bas === 'chip' || sec.bas === 'house' ? null : sec.bas === 'glij' ? (laatste ? DB_GLIJ_LAATSTE : DB_GLIJ)[stap] : (laatste ? DB_FUNK_LAATSTE : DB_FUNK)[stap];
+    if (noot) {
+      const f = (laatste ? 49 : ak.bas) * Math.pow(2, noot[0] / 12), duur = noot[2] * z;   // een octaaf lager dan in de les: dan komen de geluidjes er beter uit
+      if (sec.bas === 'acid') mAcid(t, f, duur, 700 + 2600 * (0.5 + 0.5 * Math.sin(i / 64 * TAU * 2)));
+      else if (sec.bas === 'diep') { if (stap % 4 === 0 || stap === 14) mDiep(t, f, duur * 2); }
+      else mGlijbas(t, f, duur, noot[1], sec.bas === 'glij' ? 1800 : 2400);
+    }
+    // akkoorden
+    if (sec.stoten === 'moog') {
+      if (laatste) {
+        if (stap === 0 || stap === 8) mAkkoord(t, ak.tonen, z * 8, 0.024);
+        if (stap === 2 || stap === 10) mStootRuim(t, ak.tonen.slice(0, 3).concat([ak.tonen[0] * 2]), 0.03, stap);
+      } else if (stap === 2) mStootRuim(t, ak.tonen.slice(0, 3), 0.028, stap);
+    } else if (sec.stoten === 'pluk') {
+      if (stap === 2 || stap === 7 || stap === 10) mPluk(t, ak.tonen.slice(0, 3));
+    } else if (sec.stoten === 'pad' && (stap === 0 || stap === 8)) mAkkoord(t, ak.tonen, z * 8, 0.018);
+  }
+  // de staart niet terugvouwen: secties overlappen elkaar, dus de echo's lopen door in de volgende
+  return ctx.startRendering().then(buf => ({ buf, lus }));
+}
+
+// ---------------- de muziek als rij secties van vier maten, steeds wat anders maar altijd dezelfde groove
+const SECTIES = {
+  A: { naam: 'alles', drums: 'funk', kick: 1, hats: 'normaal', conga: 1, koebel: 1, bas: 'funk', stoten: 'moog' },
+  B: { naam: 'geen kick', drums: 'funk', kick: 0, hats: 'normaal', conga: 1, koebel: 1, bas: 'funk', stoten: 'moog' },
+  C: { naam: 'andere drums', drums: 'break', kick: 1, hats: 'open', conga: 0, koebel: 0, bas: 'funk', stoten: 'moog' },
+  D: { naam: 'geen akkoorden', drums: 'funk', kick: 1, hats: 'shaker', conga: 1, koebel: 0, bas: 'funk', stoten: 'geen' },
+  E: { naam: 'ander geluid', drums: 'funk', kick: 1, hats: 'normaal', conga: 0, koebel: 1, bas: 'acid', stoten: 'pluk' },
+  G: { naam: 'glijbas', drums: 'funk', kick: 1, hats: 'normaal', conga: 0, koebel: 1, bas: 'glij', stoten: 'moog' },
+  J: { naam: 'house', drums: 'house', kick: 1, hats: 'geen', conga: 0, koebel: 0, bas: 'house', stoten: 'house' },
+  K: { naam: 'halftime', drums: 'half', kick: 1, hats: 'geen', conga: 1, koebel: 0, bas: 'diep', stoten: 'pad' },
+  L: { naam: 'drum n bass', drums: 'dnb', kick: 1, hats: 'geen', conga: 0, koebel: 0, bas: 'acid', stoten: 'pluk' },
+  I: { naam: 'chiptune', drums: 'chip', kick: 1, hats: 'geen', conga: 0, koebel: 0, bas: 'chip', stoten: 'chip' },
+  H: { naam: 'arpeggio-bas', drums: 'funk', kick: 1, hats: 'normaal', conga: 0, koebel: 1, bas: 'arp', stoten: 'geen' },
+  F: { naam: 'breakdown', drums: 'geen', kick: 0, hats: 'shaker', conga: 1, koebel: 1, bas: 'diep', stoten: 'pad', klap: 1 },
+};
+const TEMPI = [104, 110, 116, 122];          // hoger klimmen = sneller, maar elke keer opnieuw uitgerekend: zelfde toonhoogte
+const sectieKlaar = new Map(), sectieBezig = new Map();
+let rij = [], rijBeats = 0, vorigeNaam = '', sectieNr = 0, planBezig = false, renderRij = Promise.resolve();
+const TRANS = [0, 2, 4, -3, -1, 1, 3, 5];     // per piek een andere toonsoort (halve tonen t.o.v. G)
+const toonsoortNu = () => TRANS[((typeof S !== 'undefined' && S.piek) || 0) % TRANS.length];
+function sectie(tempo, naam, tr = 0) {        // geeft de uitgerekende sectie, of null als hij nog bezig is (en start hem dan)
+  const k = tempo + naam + '|' + tr;
+  if (sectieKlaar.has(k)) return sectieKlaar.get(k);
+  if (!sectieBezig.has(k)) {
+    // één tegelijk uitrekenen, zodat de game nooit hapert
+    const p = renderRij = renderRij.then(() => maakDiscoLus(ac.sampleRate, tempo, SECTIES[naam], tr)).then(r => { sectieKlaar.set(k, r); return r; });
+    sectieBezig.set(k, p);
+  }
+  return null;
+}
+function kiesSectie() {
+  sectieNr++;
+  // hoe hoger, hoe meer soorten grooves er langskomen
+  const h = typeof S !== 'undefined' ? S.maxY || 0 : 0;
+  if (vorigeNaam === 'F' || sectieNr % 5 === 0) return h > 70 && Math.random() < 0.5 ? 'J' : 'A';
+  const kansen = { A: 3, B: 2, D: 2, G: 3 };
+  if (h > 35) Object.assign(kansen, { C: 2, E: 2, H: 3, J: 3 });
+  if (h > 70) Object.assign(kansen, { F: 1, I: 3, K: 2 });
+  if (h > 105) Object.assign(kansen, { L: 3 });
+  const lijst = Object.keys(kansen).filter(n => n !== vorigeNaam).flatMap(n => Array(kansen[n]).fill(n));
+  return lijst[Math.floor(Math.random() * lijst.length)];
+}
+function speel(r, naam, tempo, t0, tr = 0) {
+  const bron = ac.createBufferSource(); bron.buffer = r.buf;
+  bron.connect(muziekGain); bron.connect(analyser); bron.start(t0);
+  rij.push({ t0, eind: t0 + r.lus, tempo, naam, tr, kick: SECTIES[naam].kick, beat0: rijBeats });
+  rijBeats += 16; vorigeNaam = naam;
+  if (rij.length > 4) rij.shift();
+}
+let kickPuls = 0, eenPuls = 0, analyser = null, basData = null;
+function basNiveau() {
+  if (!analyser || !rij.length) return Math.pow(1 - (beat % 1), 3) * 0.5;
+  analyser.getByteFrequencyData(basData);
+  let s = 0; for (let i = 1; i < 5; i++) s += basData[i];
+  return Math.max(0, s / (4 * 255) - 0.35) * 1.8;
+}
+async function startMuziek() {
+  if (!ac || muziekStart) return;
+  muziekStart = true;
+  analyser = ac.createAnalyser(); analyser.fftSize = 256; basData = new Uint8Array(analyser.frequencyBinCount);
+  sectie(104, 'A', 0);
+  const r = await sectieBezig.get('104A|0');
+  speel(r, 'A', 104, ac.currentTime + 0.08);
+  for (const n of 'BDG') sectie(104, n);    // de andere secties alvast op de achtergrond
+}
+const huidigeSectie = () => { if (!ac) return null; const nu = ac.currentTime - (ac.outputLatency || ac.baseLatency || 0.03); return rij.find(x => nu >= x.t0 && nu < x.eind) || null; };
+function muziek() {
+  if (!ac || !rij.length) return;
+  { const tempo = TEMPI[Math.min(TEMPI.length - 1, Math.floor((S.maxY || 0) / 60))], tr = toonsoortNu(), sleutel = tempo + '|' + tr + '|' + Math.floor((S.maxY || 0) / 35);
+    if (sleutel !== muziek.vooruit) { muziek.vooruit = sleutel; for (const n of 'ABDGCEHJFIKL') sectie(tempo, n, tr); } }
+  if (sfxEcho) { const h = sectieOp(ac.currentTime); if (h) { const d = 3 * 60 / h.tempo / 4; if (Math.abs(sfxEcho[0].delayTime.value - d) > 0.001) sfxEcho.forEach(x => x.delayTime.value = d * x.userData); } }
+  const laatste = rij[rij.length - 1];
+  if (laatste.eind - ac.currentTime < 3 && !planBezig) {
+    const tempo = TEMPI[Math.min(TEMPI.length - 1, Math.floor((S.maxY || 0) / 60))], tr = toonsoortNu();
+    let naam = kiesSectie(), t = tempo, k = tr, r = sectie(t, naam, k);
+    if (!r) { sectie(t, 'A', k); t = laatste.tempo; k = laatste.tr; r = sectie(t, naam, k); }   // nog niet uitgerekend: even zoals het was
+    if (!r) { naam = laatste.naam; r = sectie(t, naam, k); }
+    if (r) speel(r, naam, t, Math.max(laatste.eind, ac.currentTime + 0.05), k);
+  }
+}
+// de tel komt van de audioklok, dus Botto en alles om hem heen bewegen precies op de muziek
+function muziekBeat(dt) {
+  const h = huidigeSectie();
+  if (h) { const nu = ac.currentTime - (ac.outputLatency || ac.baseLatency || 0.03); return h.beat0 + (nu - h.t0) * h.tempo / 60; }
+  return beat + dt * 104 / 60;
+}
+
+function zetMuziek(aan) {
+  muziekAan = aan; try { localStorage.setItem('banaan-klimt-muziek', aan ? 'aan' : 'uit'); } catch {}
+  if (muziekGain) { muziekGain.gain.cancelScheduledValues(0); muziekGain.gain.value = aan ? MUZIEK_VOL : 0; }
+  const c = document.getElementById('setMuziek'); if (c) c.checked = aan;
+}
+// Alle geluidjes in de toonsoort van de muziek: G mixolydisch (G A B C D E F, dezelfde tonen als C-groot).
+const TOONLADDER = [0, 2, 4, 5, 7, 9, 11];
+function inToon(f) {
+  const m = Math.round(69 + 12 * Math.log2(f / 440)), o = Math.floor(m / 12), pc = ((m % 12) + 12) % 12;
+  let best = 0; for (const t of TOONLADDER) if (Math.abs(t - pc) < Math.abs(best - pc)) best = t;
+  return 440 * Math.pow(2, (o * 12 + best - 69) / 12);
+}
+const G_LADDER = n => 392 * Math.pow(2, ([0, 2, 4, 5, 7, 9, 10][n % 7] + 12 * Math.floor(n / 7)) / 12);   // G4 en verder omhoog
+// ---------------- muzikale geluidjes
+// Elk geluid is een toon uit het akkoord dat nu klinkt (drie maten G7sus4, dan C en D, net als de muziek), valt op de
+// eerstvolgende zestiende (met dezelfde swing), en gaat door dezelfde echo op de maat als de akkoordstoten.
+// Sprongen lopen het arpeggio van het akkoord omhoog, edelstenen de toonladder. Synthklanken uit dezelfde familie.
+let klankTr = 0;   // de geluidjes volgen de toonsoort van de sectie die klinkt
+const Mz = n => 440 * Math.pow(2, (n + klankTr - 69) / 12);
+const AKK = {
+  // De bas speelt G-blues (G B♭ C D F); daarom jazzy uitbreidingen en blues-toonladders met blue notes.
+  // blues: de grondtoon in het (lage) sprongregister en de blues-toonladder (1, ♭3, 4, ♭5 = blue note, 5, ♭7)
+  G: { blues: 43, hendrix: [[43, 50, 53, 58], [43, 53, 58, 62], [43, 50, 58, 65], [43, 48, 53, 58], [43, 50, 55, 58, 65]], grond: 43, arp: [67, 70, 74, 77, 81, 84, 86, 89], ladder: [67, 70, 72, 73, 74, 77, 79, 82, 84, 85, 86, 89] },   // Gm11 · G-blues (D♭)
+  C: { blues: 48, hendrix: [[48, 52, 58, 63], [48, 52, 58, 62], [48, 55, 58, 63], [48, 58, 64, 67], [48, 52, 58, 63, 67]], grond: 48, arp: [72, 76, 79, 82, 86, 88, 91, 94], ladder: [72, 74, 75, 76, 79, 81, 82, 84, 86, 87, 88, 91] },   // C9 · C-mixolydisch + E♭
+  D: { blues: 50, hendrix: [[50, 54, 60, 65], [50, 54, 60, 64], [50, 57, 60, 65], [50, 60, 66, 69], [50, 54, 60, 65, 69]], grond: 50, arp: [74, 78, 81, 84, 89, 90, 93, 96], ladder: [74, 77, 78, 81, 84, 86, 89, 90, 93, 96] },           // D7♯9 (Hendrix) · D-blues
+};
+const sectieOp = t => rij.find(x => t >= x.t0 && t < x.eind) || null;
+function akkoordOp16(h, n16) { const inLus = ((Math.floor(n16 / 4) % 16) + 16) % 16; return inLus < 12 ? AKK.G : inLus < 14 ? AKK.C : AKK.D; }
+// het moment van de volgende zestiende (of nu), met het akkoord dat dan klinkt
+function opDeMaat(nu = false) {
+  const t0 = ac.currentTime, h = sectieOp(t0);
+  if (!h) { klankTr = 0; return { t: t0, z: 60 / 104 / 4, ak: AKK.G }; }
+  klankTr = h.tr || 0;
+  const z = 60 / h.tempo / 4;
+  let n = Math.ceil((t0 - h.t0) / z - 0.18), t = h.t0 + n * z + (n % 2 ? 0.24 * z : 0);
+  if (nu || t < t0) { n = Math.floor((t0 - h.t0) / z); t = t0; }
+  return { t, z, ak: akkoordOp16(h, n) };
+}
+let sfxIn = null, sfxEcho = null, sfxUit = null, echoIn = null, metEcho = false;
+const doel = () => { sfxBus(); return metEcho ? echoIn : sfxIn; };   // droog, of (alleen edelstenen) met echo
+function sfxBus() {
+  if (sfxIn) return sfxIn;
+  // Droog signaal rechtstreeks naar de luidspreker, plus drie losse echo's op de maat (3, 6 en 9 zestienden, links,
+  // rechts, links, steeds zachter en donkerder). Bewust GEEN terugkoppeling: een lus met een vertraging die (even) 0 is,
+  // zet Chrome stil, en dan valt de hele route weg.
+  sfxIn = ac.createGain(); const uit = sfxUit = ac.createGain(); uit.gain.value = 0.75; // gemeten: de geluidjes duidelijk onder de muziek
+  sfxIn.connect(uit); uit.connect(ac.destination);
+  echoIn = ac.createGain(); echoIn.connect(sfxIn);
+  const pan = v => { if (!ac.createStereoPanner) return ac.createGain(); const p = ac.createStereoPanner(); p.pan.value = v; return p; };
+  sfxEcho = [];
+  for (const [n, sterk, helder, kant] of [[1, 0.32, 2400, -0.6], [2, 0.18, 1600, 0.6], [3, 0.08, 1100, -0.4]]) {
+    const d = ac.createDelay(2), lp = ac.createBiquadFilter(), g = ac.createGain(), p = pan(kant);
+    d.delayTime.value = n * 3 * 60 / 104 / 4; lp.type = 'lowpass'; lp.frequency.value = helder; g.gain.value = sterk;
+    echoIn.connect(d); d.connect(lp); lp.connect(g); g.connect(p); p.connect(uit);
+    d.userData = n; sfxEcho.push(d);
+  }
+  return sfxIn;
+}
+function omhul(v, t, piek, aan, af) { v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(piek, t + aan); v.gain.exponentialRampToValueAtTime(0.0001, t + aan + af); }
+const STEM = {
+  // Moog-pluk: zaagtand + blok door een filter dat snel opengaat (zoals de akkoordstoten)
+  pluk(t, f, helder = 1, vanaf = 0) {
+    const fl = ac.createBiquadFilter(), v = ac.createGain();
+    fl.type = 'lowpass'; fl.Q.value = 5; fl.frequency.setValueAtTime(400, t); fl.frequency.exponentialRampToValueAtTime(4200 * helder, t + 0.012); fl.frequency.exponentialRampToValueAtTime(700, t + 0.3);
+    for (const [type, det] of [['sawtooth', 6], ['square', -6]]) {
+      const o = ac.createOscillator(); o.type = type; o.detune.value = det;
+      if (vanaf) { o.frequency.setValueAtTime(vanaf, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.08); } else o.frequency.setValueAtTime(f, t);
+      o.connect(fl); o.start(t); o.stop(t + 0.45);
+    }
+    omhul(v, t, 0.13, 0.004, 0.36); fl.connect(v).connect(doel());
+  },
+  // belletje (FM): voor edelstenen en klimmen
+  bel(t, f, piek = 0.22) {
+    const o = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain(), v = ac.createGain();
+    o.frequency.value = f; m.frequency.value = f * 3.5; mg.gain.setValueAtTime(f * 2.2, t); mg.gain.exponentialRampToValueAtTime(1, t + 0.4);
+    m.connect(mg).connect(o.frequency); omhul(v, t, piek, 0.003, 0.55); o.connect(v).connect(doel());
+    o.start(t); m.start(t); o.stop(t + 0.6); m.stop(t + 0.6);
+  },
+  // glijbas-blip: de bas uit de muziek, kort
+  blip(t, f, piek = 0.16) {
+    const o = ac.createOscillator(), fl = ac.createBiquadFilter(), v = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+    fl.type = 'lowpass'; fl.Q.value = 9; fl.frequency.setValueAtTime(1800, t); fl.frequency.exponentialRampToValueAtTime(260, t + 0.16);
+    omhul(v, t, piek, 0.004, 0.17); o.connect(fl).connect(v).connect(doel()); o.start(t); o.stop(t + 0.25);
+  },
+  // acid-squelch omlaag: stampen
+  squelch(t, f) {
+    const o = ac.createOscillator(), fl = ac.createBiquadFilter(), v = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f; fl.type = 'lowpass'; fl.Q.value = 16;
+    fl.frequency.setValueAtTime(3200, t); fl.frequency.exponentialRampToValueAtTime(140, t + 0.32);
+    omhul(v, t, 0.18, 0.004, 0.34); o.connect(fl).connect(v).connect(doel()); o.start(t); o.stop(t + 0.4);
+  },
+  // sub-drop: speakertoren
+  sub(t, f) {
+    const o = ac.createOscillator(), v = ac.createGain();
+    o.frequency.setValueAtTime(f * 2, t); o.frequency.exponentialRampToValueAtTime(f / 2, t + 0.45);
+    omhul(v, t, 0.45, 0.005, 0.5); o.connect(v).connect(doel()); o.start(t); o.stop(t + 0.6);
+  },
+  // scratch: grammofoonplaat
+  scratch(t) {
+    const n = ac.createBufferSource(), fl = ac.createBiquadFilter(), v = ac.createGain();
+    const buf = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    n.buffer = buf; fl.type = 'bandpass'; fl.Q.value = 5;
+    fl.frequency.setValueAtTime(500, t); fl.frequency.exponentialRampToValueAtTime(2600, t + 0.08); fl.frequency.exponentialRampToValueAtTime(600, t + 0.2);
+    omhul(v, t, 0.4, 0.004, 0.2); n.connect(fl).connect(v).connect(doel()); n.start(t); n.stop(t + 0.3);
+  },
+  // tom in toonhoogte: trommel
+  tom(t, f, piek = 0.35) {
+    const o = ac.createOscillator(), v = ac.createGain();
+    o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+    omhul(v, t, piek, 0.002, 0.2); o.connect(v).connect(doel()); o.start(t); o.stop(t + 0.28);
+  },
+  // fluitje dat van de ene naar de andere toon glijdt: vallende stekelbal
+  fluit(t, f1, f2, duur = 0.7) {
+    const o = ac.createOscillator(), v = ac.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + duur);
+    omhul(v, t, 0.07, 0.05, duur); o.connect(v).connect(doel()); o.start(t); o.stop(t + duur + 0.1);
+  },
+  // akkoordstoot (Moog): alle tonen samen door één filter dat dichtgaat terwijl je omlaag schiet
+  akkoordStoot(t, tonen, duur = 0.35, piek = 0.09, helder = 3600) {
+    const fl = ac.createBiquadFilter(), v = ac.createGain();
+    fl.type = 'lowpass'; fl.Q.value = 6; fl.frequency.setValueAtTime(helder, t); fl.frequency.exponentialRampToValueAtTime(220, t + duur);
+    for (const f of tonen) for (const [type, det] of [['sawtooth', 7], ['square', -7]]) {
+      const o = ac.createOscillator(); o.type = type; o.detune.value = det; o.frequency.value = f; o.connect(fl); o.start(t); o.stop(t + duur + 0.1);
+    }
+    omhul(v, t, piek, 0.004, duur); fl.connect(v).connect(doel());
+  },
+  // 8-bit blipje: blokgolf met een snel toonsprongetje omhoog
+  chip(t, f, helder = 1) {
+    const o = ac.createOscillator(), v = ac.createGain();
+    o.type = 'square'; o.frequency.setValueAtTime(f, t); o.frequency.setValueAtTime(f * 2, t + 0.04); o.frequency.setValueAtTime(f * 1.5, t + 0.08);
+    v.gain.setValueAtTime(0.06 * helder, t); v.gain.setValueAtTime(0.0001, t + 0.13);
+    o.connect(v).connect(doel()); o.start(t); o.stop(t + 0.15);
+  },
+  // geraakt: twee ontstemde zaagtanden (grondtoon en kwart) die naar beneden glijden
+  au(t, f) {
+    for (const [r, det] of [[1, -25], [4 / 3, 25]]) {
+      const o = ac.createOscillator(), fl = ac.createBiquadFilter(), v = ac.createGain();
+      o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(f * r, t); o.frequency.exponentialRampToValueAtTime(f * r / 2, t + 0.35);
+      fl.type = 'lowpass'; fl.frequency.value = 1400; omhul(v, t, 0.12, 0.004, 0.38); o.connect(fl).connect(v).connect(doel()); o.start(t); o.stop(t + 0.45);
+    }
+  },
+};
+// wat er bij elke gebeurtenis klinkt
+let stampIdx = 0, melIdx = 0, melT = -9, vorigeNoot = -1, vorigeLand = -1, blauwOm = 0;
+// elke sprong een stap in de blues-toonladder: omhoog tot ruim een octaaf, dan weer omlaag (3 en 9 = blue note)
+const MOTIEF = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+let geluidVanaf = 0;
+function klank(soort, x = 0) {
+  if (tijd < geluidVanaf && soort !== 'klik') return;
+  if (!ac || !inst.geluid || ac.state !== 'running') return;
+  try { klankEcht(soort, x); } catch {}   // een fout in een geluidje stopt het spel nooit
+}
+function klankEcht(soort, x) {
+  metEcho = soort === 'steen' || soort === 'kist';   // alleen bij het oppakken van punten een echo
+  try { klankEcht2(soort, x); } finally { metEcho = false; }
+}
+function klankEcht2(soort, x) {
+  const nu = soort === 'au' || soort === 'zee';
+  const { t, z, ak } = opDeMaat(nu);
+  sfxBus();
+  if (muziekAan && muziekGain && soort !== 'stap' && soort !== 'glij') {   // sidechain: de muziek duikt even weg, zodat het geluidje erdoorheen komt
+    const g = muziekGain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(MUZIEK_VOL * 0.7, t + 0.012); g.setTargetAtTime(MUZIEK_VOL, t + 0.1, 0.09);
+  }
+  const arp = ak.arp, lad = ak.ladder, grond = Mz(ak.grond + 12);
+  // nooit dezelfde noot als de vorige: dan de volgende uit het arpeggio
+  // De sprongen volgen een blues-loopje (vraag omhoog, antwoord terug) in de blues-toonladder van het akkoord dat nu
+  // klinkt; nooit twee keer dezelfde noot. Een blue note (♭5) gaat razendsnel door naar de 5 of de 4.
+  const BLUES = [0, 3, 5, 6, 7, 10];
+  const bluesNoot = i => ak.blues + 12 * Math.floor(i / 6) + BLUES[((i % 6) + 6) % 6];
+  const volgendeB = (stap = 1) => {
+    if (tijd - melT > 1.6) melIdx = 0; melT = tijd;
+    let i = MOTIEF[melIdx % MOTIEF.length]; melIdx += stap;
+    if (bluesNoot(i) === vorigeNoot) { i = MOTIEF[melIdx % MOTIEF.length]; melIdx++; }
+    const blauw = ((i % 6) + 6) % 6 === 3;
+    const omhoog = MOTIEF[melIdx % MOTIEF.length] >= i;   // de blue note lost op in de richting waarin het loopje gaat
+    const oplos = blauw ? bluesNoot(omhoog ? i + 1 : i - 1) : null;
+    vorigeNoot = blauw ? oplos : bluesNoot(i);
+    return { n: bluesNoot(i), blauw, oplos };
+  };
+  const volgende = (stap = 1) => volgendeB(stap).n;
+  // één melodienoot spelen (met de razendsnelle oplossing als het een blue note is)
+  const noot = (tt, helder = 1, oct = 0) => {
+    const m = volgendeB(), stem = zoneOp(S.pos.y) === ARCADE ? (t_, f, h) => STEM.chip(t_, f * 2, h) : STEM.pluk;   // in de arcade: 8-bit
+    stem(tt, Mz(m.n + oct), helder);
+    if (m.blauw) stem(tt + z / 2, Mz(m.oplos + oct), helder);
+    return m.blauw ? m.oplos : m.n;
+  };
+  const andersDan = (n, lijst, i) => { if (n === vorigeNoot) n = lijst[(i + 1) % lijst.length]; return (vorigeNoot = n); };
+  switch (soort) {
+    case 'sprong': noot(t); break;                                                              // de volgende noot uit het blues-loopje
+    case 'sprong2': noot(t, 1.3); break;
+    case 'sprong3': { for (let i = 0; i < 3; i++) noot(t + i * z, 1.2 + i * 0.2); break; }       // driesprong: drie noten van het loopje op een rij
+    case 'dubbel': { const n = noot(t, 1.6, 12); STEM.bel(t + z, Mz(n + 12), 0.08); break; }
+    case 'muur': { noot(t, 1.4); STEM.blip(t, grond); break; }
+    case 'verre': { const n = volgende(2); STEM.pluk(t, Mz(n), 1.2, Mz(n - 7)); break; }           // glijdt omhoog naar de noot
+    case 'achter': { const n = noot(t, 1.5, 12); STEM.pluk(t + 2 * z, Mz(n), 1.1); break; }
+    case 'klim': { const n = volgende() + 12; STEM.bel(t, Mz(n)); STEM.bel(t + z, Mz(n + 7), 0.06); break; }
+    case 'land': { const keuze = [ak.grond + 12, ak.grond + 19, ak.grond + 24].filter(n => n !== vorigeLand); vorigeLand = keuze[0]; STEM.blip(t, Mz(vorigeLand), 0.08 + Math.min(0.1, x * 0.006)); break; }   // grondtoon, kwint of octaaf, nooit twee keer hetzelfde
+    case 'stamp': { stampIdx++; const v = ak.hendrix[stampIdx % ak.hendrix.length]; STEM.akkoordStoot(t, v.map(n => Mz(n + 12)), 0.34, 0.08, rnd(3200, 5200)); break; }   // bijna-Hendrix, elke keer een andere ligging
+    case 'stampLand': { const v = ak.hendrix[stampIdx % ak.hendrix.length]; STEM.akkoordStoot(t, v.map(Mz), 0.5, 0.11, rnd(2000, 3200)); STEM.sub(t, Mz(ak.grond)); break; }   // zwaar neerkomen, zelfde ligging
+    case 'veer': { [0, 2, 3].forEach((k, i) => STEM.tom(t + i * z, Mz(arp[k] - 24))); STEM.pluk(t + 3 * z, Mz(arp[3]), 1.5); break; }
+    case 'mega': { arp.forEach((n, i) => STEM.pluk(t + i * z, Mz(n), 1 + i * 0.15)); break; }
+    case 'brokkel': { for (let i = 0; i < 6; i++) STEM.pluk(t + i * z / 2, grond * 2, 0.6 - i * 0.07); break; }   // stotter
+    case 'plaat': STEM.scratch(t); break;
+    case 'speaker': STEM.sub(t, grond); break;
+    case 'steen': { const i = Math.min(lad.length - 1, x), n = andersDan(lad[i], lad, i); STEM.bel(t, Mz(n)); if (x > 1) STEM.bel(t + z / 2, Mz(lad[Math.min(lad.length - 1, x + 2)]), 0.05); break; }   // combo loopt de blues-toonladder op
+    case 'kist': { [0, 1, 2, 3].forEach(i => STEM.bel(t + i * z, Mz(arp[i] + 12), 0.08)); break; }
+    case 'au': STEM.au(t, grond); break;
+    case 'zee': { [4, 3, 2, 1, 0].forEach((k, i) => STEM.pluk(t + i * z * 0.75, Mz(lad[k]), 0.8)); break; }      // toonladder omlaag
+    case 'feest': { arp.forEach((n, i) => STEM.bel(t + i * z, Mz(n), 0.08)); break; }          // mijlpaal, record
+    case 'terug': STEM.bel(t, Mz(arp[0] + 12), 0.06); break;
+    case 'hang': { noot(t, 0.8, 12); STEM.blip(t, grond * 2, 0.08); break; }                     // randje vastpakken
+    case 'los': { const n = volgende(); STEM.pluk(t, Mz(n), 0.7, Mz(n + 5)); break; }                                  // loslaten: glijdt omlaag
+    case 'buk': { const n = volgende(); STEM.pluk(t, Mz(n - 12), 0.6, Mz(n - 7)); break; }
+    case 'stap': STEM.tom(t, Mz(arp[x % 2 ? 2 : 0] - 12), 0.1); break;                                                 // voetstapjes op de 16en
+    case 'glij': { const n = lad[(lad.length - 1 - (x % lad.length))] - 12; STEM.pluk(t, Mz(n), 0.45); break; }        // langs de muur: toonladder omlaag
+    case 'raakMuur': STEM.tom(t, grond, 0.2); break;
+    case 'kegelVal': STEM.fluit(t, Mz(arp[arp.length - 1]), Mz(arp[0]), 0.9); break;
+    case 'kegel': STEM.tom(t, grond / 2, 0.35); STEM.squelch(t, grond / 2); break;
+    case 'start': { [0, 1, 2, 3].forEach(i => STEM.pluk(t + i * z, Mz(arp[i] - 12), 1 + i * 0.2)); break; }
+    case 'einde': { [6, 4, 2, 1, 0].forEach((k, i) => STEM.bel(t + i * 2 * z, Mz(lad[k]), 0.07)); break; }
+    case 'klik': STEM.bel(t, Mz(arp[2] + 12), 0.05); break;
+    case 'kanon': { STEM.sub(t, Mz(ak.grond)); STEM.akkoordStoot(t, ak.hendrix[0].map(Mz), 0.4, 0.12, 3000); break; }   // boem
+    case 'bumper': { const n = ak.blues + 36 + [0, 7, 12][Math.floor(Math.random() * 3)]; STEM.chip(t, Mz(n), 1.4); STEM.chip(t + z / 2, Mz(n + 12), 1.2); break; }   // 8-bit ding
+    case 'knop': { const n = ak.blues + 24 + (x ? 7 : 12); [0, 1, 2].forEach(i => STEM.chip(t + i * z / 2, Mz(n + i * 5), 1.2)); break; }   // controllerknop: 8-bit loopje
+    case 'piano': { const BL = [0, 3, 5, 6, 7, 10, 12, 15]; STEM.bel(t, Mz(ak.blues + 24 + BL[x % BL.length]), 0.2); STEM.pluk(t, Mz(ak.blues + 12 + BL[x % BL.length]), 0.9); break; }   // pianotoets: blues-toonladder omhoog
+    case 'wolk': { const n = volgende(); STEM.bel(t, Mz(n + 24), 0.12); STEM.fluit(t, Mz(n + 12), Mz(n + 24), 0.3); break; }
+    case 'lift': STEM.fluit(t, Mz(arp[0]), Mz(arp[arp.length - 1]), 1.2); break;
+  }
+}
+function piep(f1, f2, duur, soort = 'square', vol = 0.06) {
+  if (!ac || !inst.geluid) return;
+  f1 = inToon(f1); f2 = inToon(f2); vol *= 0.8;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = soort; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + duur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + duur);
+}
+
+// ------------------------------------------------------------------ wereld
+const R = 0.38, H = 2.1;          // speler als doos (straal, hoogte)
+const SPRONGEN = [12.2, 13.9, 15.6], SPRONG2 = 10.4, SNEL = 6.8, REN = 9.8, LANG = 13.5, ACHTER = 16;
+let solids = [], stenen = [], kegels = [], gen;
+
+const KLEUREN = { gewoon: [K.MINT, K.KORAAL, K.BUBBLEGUM], beweeg: [K.MINT, K.ZON, K.CREAM], brokkel: [K.BUBBLEGUM, K.CREAM, K.CREAM],
+  veer: [K.ZON, K.KORAAL, K.KORAAL], muur: [K.MINT, K.BUBBLEGUM, K.CREAM], schacht: [K.MINT, K.CREAM, K.BUBBLEGUM],
+  start: [K.MINT, K.KORAAL, K.BUBBLEGUM], kist: [K.ZON, K.KORAAL, K.KORAAL],
+  toets: [K.CREAM, K.CREAM, K.CREAM], toetsZwart: [K.INK, K.INK, K.INK], maat0: [K.ZON, K.INK, K.INK], maat1: [K.BUBBLEGUM, K.INK, K.INK],
+  ballon: [K.ZON, K.KORAAL, K.KORAAL] };
+// Vlakschaduw zoals op de eerste PlayStation: per vlak een lichte, midden- of donkere kleur, afhankelijk van hoe het
+// vlak naar het licht staat. Geen lampen, dus net zo licht als vlakke kleuren.
+const DONKER = 0xc23d4f, DIEP = 0x6b2440, LOD_AFSTAND = 34, ZICHT = 70;
+const LICHT = new THREE.Vector3(0.5, 0.7, 0.55).normalize();
+const tint = pal => n => { const d = n.dot(LICHT); return d > 0.45 ? pal[0] : d > -0.15 ? pal[1] : pal[2]; };
+function zaad(n) { let a = (Math.imul(n | 0, 2654435761) >>> 0) || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >>> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; }
+function driehoeken(lijst) {   // [a, b, c, kleur of tint, richting naar buiten]
+  const pos = [], kl = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  for (const [a, b, c, k, buiten] of lijst) {
+    A.fromArray(a); B.fromArray(b); C.fromArray(c);
+    const n = B.clone().sub(A).cross(C.clone().sub(A));
+    if (n.dot(buiten) < 0) { pos.push(...a, ...c, ...b); n.negate(); } else pos.push(...a, ...b, ...c);
+    kl.push(typeof k === 'function' ? k(n.normalize()) : k);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return verf(g, t => kl[t]);
+}
+const ring = (r, y, n, a0 = 0) => Array.from({ length: n + 1 }, (_, i) => [Math.cos(a0 + TAU * i / n) * r, y, Math.sin(a0 + TAU * i / n) * r]);
+const lijnLus = pts => lijnGeo(pts.slice(0, -1).flatMap((p, i) => [...p, ...pts[i + 1]]));
+const geoCache = new Map();
+const uitCache = (key, maak) => { if (!geoCache.has(key)) geoCache.set(key, maak()); return geoCache.get(key); };
+
+// rotseiland: grillige omtrek, niet overal even dik, puntige onderkant (of plat, voor keien)
+function rotsGeo(r, h, variant, onder, laag) {
+  return uitCache(['rots', r.toFixed(1), h.toFixed(1), variant, onder, laag].join('|'), () => {
+    const z = zaad(variant * 97 + Math.round(r * 10) * 7 + Math.round(h * 10) * 3 + 1), N = laag ? 6 : 10;
+    const top = [], mid = [], bod = [];
+    for (let i = 0; i < N; i++) {
+      const a = TAU * i / N + (z() - 0.5) * (TAU / N) * 0.5, rr = r * (0.86 + z() * 0.24) * (onder ? 1 : 0.8), dk = onder ? h * (0.55 + z() * 0.9) : h * (0.85 + z() * 0.15), mr = onder ? rr * (0.8 + z() * 0.25) : rr * (1.2 + z() * 0.2);
+      top.push([Math.cos(a) * rr, onder ? 0 : -h * 0.32 * (0.8 + z() * 0.4), Math.sin(a) * rr]);   // kei: bolle bovenkant
+      mid.push([Math.cos(a) * mr, -dk, Math.sin(a) * mr]);
+      bod.push([Math.cos(a) * mr * 0.5, -dk - h * (0.5 + z() * 0.8), Math.sin(a) * mr * 0.5]);
+    }
+    const tip = [(z() - 0.5) * r * 0.4, -h * 2.4 - z() * h * 1.2, (z() - 0.5) * r * 0.4];
+    const OP = new THREE.Vector3(0, 1, 0), NEER = new THREE.Vector3(0, -1, 0), L = [];
+    const ZIJ = tint([K.BUBBLEGUM, K.KORAAL, DONKER]), ONDER = tint([K.KORAAL, DONKER, DIEP]);
+    for (let i = 0; i < N; i++) {
+      const j = (i + 1) % N, uit = new THREE.Vector3(top[i][0] + top[j][0], 0, top[i][2] + top[j][2]).normalize();
+      L.push([[0, 0, 0], top[i], top[j], K.MINT, OP], [top[i], top[j], mid[j], ZIJ, uit], [top[i], mid[j], mid[i], ZIJ, uit]);
+      if (onder) {
+        const ou = uit.clone().add(NEER.clone().multiplyScalar(0.7));
+        L.push([mid[i], mid[j], bod[j], ONDER, ou], [mid[i], bod[j], bod[i], ONDER, ou], [bod[i], bod[j], tip, ONDER, ou.clone().add(NEER)]);
+      } else L.push([mid[i], mid[j], [0, -h, 0], DIEP, NEER]);
+    }
+    const geo = driehoeken(L);
+    return laag ? { geo } : { geo: samen([geo, rand_(geo.clone())]), lijn: lijnLus([...top, top[0]]) };
+  });
+}
+// grammofoonplaat (zwevend), met een gekleurd label en crème groeven; kapot = met barsten
+function plaatGeo(r, kapot, laag) {
+  return uitCache(['plaat', r.toFixed(1), kapot, laag].join('|'), () => {
+    const n = laag ? 8 : 24, h = 0.3, schijf = new THREE.CylinderGeometry(r, r * 0.96, h, n).translate(0, -h / 2, 0);
+    const delen = [verf(schijf.clone(), K.INK),
+      verf(new THREE.CylinderGeometry(r * 0.34, r * 0.34, 0.03, n).translate(0, 0.016, 0), kapot ? K.BUBBLEGUM : K.ZON),
+      verf(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 8).translate(0, 0.03, 0), K.INK)];
+    if (laag) return { geo: samen(delen) };
+    delen.push(rand_(schijf.clone()));
+    let lijnen = [];
+    for (const f of [0.52, 0.7, 0.86]) { const pts = ring(r * f, 0.02, 32); lijnen.push(...pts.slice(0, -1).flatMap((p, i) => [...p, ...pts[i + 1]])); }
+    if (kapot) {   // barsten van het label naar de rand
+      const z = zaad(Math.round(r * 13) + 5);
+      for (let b = 0; b < 3; b++) {
+        let a = TAU * b / 3 + z(), rr = r * 0.36, vorige = [Math.cos(a) * rr, 0.03, Math.sin(a) * rr];
+        while (rr < r * 0.97) { rr += r * 0.14; a += (z() - 0.5) * 0.5; const p = [Math.cos(a) * Math.min(rr, r * 0.97), 0.03, Math.sin(a) * Math.min(rr, r * 0.97)]; lijnen.push(...vorige, ...p); vorige = p; }
+      }
+    }
+    return { geo: samen(delen), lijnC: lijnGeo(lijnen), lijn: lijnLus(ring(r, 0, n)) };
+  });
+}
+// trommel als springveer: crème vel, gestreepte romp met koord, puntje eronder
+function trommelGeo(r, laag) {
+  return uitCache(['trommel', r.toFixed(1), laag].join('|'), () => {
+    const n = laag ? 8 : 16, h = 0.9, romp = new THREE.CylinderGeometry(r, r * 0.92, h, n).translate(0, -h / 2, 0);
+    const delen = [verf(romp.clone(), (t, m) => m.y > -0.02 ? K.CREAM : m.y < -h + 0.02 ? K.INK : (Math.floor((Math.atan2(m.z, m.x) + TAU) / (TAU / n)) % 2 ? K.KORAAL : K.ZON))];
+    const kegel = new THREE.ConeGeometry(r * 0.5, r * 0.9, 6).rotateX(Math.PI).translate(0, -h - r * 0.45, 0);
+    delen.push(verf(kegel.clone(), (t, m) => (Math.floor((Math.atan2(m.z, m.x) + TAU) / (TAU / 6)) % 2) ? K.KORAAL : DONKER));
+    if (laag) return { geo: samen(delen) };
+    delen.push(rand_(romp.clone()), rand_(kegel.clone()));
+    const koord = [];
+    for (let i = 0; i < n; i++) {
+      const a0 = TAU * i / n, a1 = TAU * (i + 0.5) / n;
+      koord.push(Math.cos(a0) * r * 1.01, -0.14, Math.sin(a0) * r * 1.01, Math.cos(a1) * r * 0.95, -h + 0.14, Math.sin(a1) * r * 0.95);
+    }
+    const randen = [...ring(r, 0, n), ...[]];
+    return { geo: samen(delen), lijn: lijnGeo([...ring(r, 0, n).slice(0, -1).flatMap((p, i, a) => [...p, ...ring(r, 0, n)[i + 1]]), ...koord]) };
+  });
+}
+// speakertoren als hoge muur: zwarte kast met crème luidsprekers op elke kant
+function speakerGeo(w, h, d, laag) {
+  return uitCache(['speaker', w.toFixed(1), h.toFixed(1), d.toFixed(1), laag].join('|'), () => {
+    const kast = new THREE.BoxGeometry(w, h, d).translate(0, -h / 2, 0);
+    const delen = [verf(kast.clone(), t => [K.INK, K.INK, K.MINT, K.INK, K.INK, K.INK][t >> 1])];
+    if (laag) return { geo: samen(delen) };
+    delen.push(rand_(kast.clone(), 2));
+    const m = Math.min(w, d), aantal = Math.max(1, Math.min(4, Math.floor(h / (m * 0.85))));
+    for (const [ry, dx, dz] of [[Math.PI / 2, w / 2, 0], [-Math.PI / 2, -w / 2, 0], [0, 0, d / 2], [Math.PI, 0, -d / 2]]) {
+      for (let k = 0; k < aantal; k++) {
+        const y = -h * (k + 0.5) / aantal, zet = g => g.rotateY(ry).translate(dx * 1.004 + Math.sign(dx) * 0.01, y, dz * 1.004 + Math.sign(dz) * 0.01);
+        delen.push(verf(zet(new THREE.CircleGeometry(m * 0.33, 18)), K.CREAM), verf(zet(new THREE.CircleGeometry(m * 0.2, 16).translate(0, 0, 0.01)), K.KORAAL),
+          verf(zet(new THREE.CircleGeometry(m * 0.06, 10).translate(0, 0, 0.02)), K.INK));
+      }
+    }
+    return { geo: samen(delen), rand: lijnLus([[-w / 2, 0, -d / 2], [w / 2, 0, -d / 2], [w / 2, 0, d / 2], [-w / 2, 0, d / 2], [-w / 2, 0, -d / 2]]) };
+  });
+}
+// wolk als trampoline: een paar platte bollen samen, crème bovenop en roze eronder
+function wolkPlatGeo(r, laag) {
+  return uitCache(['wolk', r.toFixed(1), laag].join('|'), () => {
+    const z = zaad(Math.round(r * 17) + 3), delen = [];
+    const bollen = [[0, -0.35, 0, r, 0.55, r * 0.9]];
+    for (let i = 0; i < (laag ? 3 : 5); i++) { const a = TAU * i / 5 + z(); bollen.push([Math.cos(a) * r * 0.55, -0.4 - z() * 0.3, Math.sin(a) * r * 0.55, r * (0.45 + z() * 0.2), 0.5, r * (0.45 + z() * 0.2)]); }
+    for (const [x, y, zz, sx, sy, sz] of bollen) {
+      const b = new THREE.IcosahedronGeometry(1, laag ? 0 : 1).scale(sx, sy, sz).translate(x, y, zz);
+      delen.push(verf(b.clone(), (t, m) => m.y > y + 0.05 ? K.CREAM : m.y > y - 0.2 ? 0xf4dbe8 : K.BUBBLEGUM));
+      if (!laag) delen.push(rand_(b.clone()));
+    }
+    return samen(delen);
+  });
+}
+const VORM = { gewoon: 'rots', start: 'rots', kei: 'rots', beweeg: 'plaat', brokkel: 'plaat', veer: 'trommel', muur: 'speaker', draaitafel: 'plaat', wolk: 'wolk' };
+function maakBlok(x, top, z, w, h, d, soort = 'gewoon', kegel = true) {
+  let vorm = VORM[soort] || 'doos';
+  if (soort === 'schacht' && kegel) vorm = 'rots';
+  const r = Math.min(w, d) / 2, mesh = new THREE.LOD();
+  let hoog, laag = null, rond = 0;
+  const metLijnen = (g, ...ls) => { const m = new THREE.Mesh(g.geo, MAT); for (const [geo, mat] of ls) if (geo) m.add(new LineSegments2(geo, mat)); return m; };
+  if (vorm === 'rots') {
+    const v = Math.floor(Math.random() * 6), a = rotsGeo(r, h, v, kegel, false);
+    hoog = metLijnen(a, [a.lijn, LIJN]); laag = new THREE.Mesh(rotsGeo(r, h, v, kegel, true).geo, MAT); rond = r * 0.9;
+  } else if (vorm === 'plaat') {
+    const a = plaatGeo(r, soort === 'brokkel', false);   // (de draaitafel is een reuzenplaat)
+    hoog = metLijnen(a, [a.lijnC, LIJN_C], [a.lijn, LIJN]); laag = new THREE.Mesh(plaatGeo(r, soort === 'brokkel', true).geo, MAT); rond = r;
+  } else if (vorm === 'trommel') {
+    const a = trommelGeo(r, false);
+    hoog = metLijnen(a, [a.lijn, LIJN]); laag = new THREE.Mesh(trommelGeo(r, true).geo, MAT); rond = r;
+  } else if (vorm === 'speaker') {
+    const a = speakerGeo(w, h, d, false);
+    hoog = metLijnen(a, [a.rand, LIJN_STIL]); hoog.material = MAT_STIL; laag = new THREE.Mesh(speakerGeo(w, h, d, true).geo, MAT_STIL);
+  } else if (vorm === 'wolk') {
+    hoog = new THREE.Mesh(wolkPlatGeo(r, false), MAT); laag = new THREE.Mesh(wolkPlatGeo(r, true), MAT); rond = r * 0.85;
+  } else {
+    const a = blokGeo(w, h, d, KLEUREN[soort] || KLEUREN.gewoon, kegel);
+    hoog = metLijnen(a, [a.rand, soort === 'toetsZwart' ? LIJN_C : LIJN]);
+  }
+  mesh.addLevel(hoog, 0); if (laag) mesh.addLevel(laag, LOD_AFSTAND);
+  mesh.addLevel(new THREE.Object3D(), ZICHT);   // nog verder weg: helemaal niet tekenen
+  if (rond) { w = d = 2 * r; }
+  mesh.position.set(x, top, z); scene.add(mesh);
+  const s = { mesh, rond, w, h, d, soort, aan: true, box: {}, dv: new THREE.Vector3(), basis: new THREE.Vector3(x, top, z), t: 0, ph: Math.random() * TAU,
+    amp: rnd(1.6, 2.6), snel: rnd(0.8, 1.4), brok: -1, vy: 0, veer: 0, balk: null, op: null };
+  zetBox(s); solids.push(s);
+  return s;
+}
+function zetBox(s) {
+  const p = s.mesh.position;
+  Object.assign(s.box, { minX: p.x - s.w / 2, maxX: p.x + s.w / 2, minY: p.y - s.h, maxY: p.y, minZ: p.z - s.d / 2, maxZ: p.z + s.d / 2 });
+}
+function maakSteen(x, y, z) {
+  const m = new THREE.Mesh(y > 30 && Math.random() < 0.35 ? muntGeo : steenGeo, MAT); m.position.set(x, y, z); scene.add(m);
+  stenen.push({ m, y, weg: -1 });
+}
+function nieuwWereld(h = 0, piekNr = 0) {
+  for (const s of solids) scene.remove(s.mesh);
+  for (const s of stenen) scene.remove(s.m);
+  for (const k of kegels) scene.remove(k.m, k.w);
+  solids = []; stenen = []; kegels = [];
+  for (const l of liften) scene.remove(l.ufo); liften.length = 0;
+  for (const b of discoballen) scene.remove(b); discoballen.length = 0;
+  for (const p of pongBallen) scene.remove(p.m); pongBallen.length = 0;
+  for (const r of raderen) scene.remove(r.rad); raderen.length = 0;
+  for (const k of kanonnen) scene.remove(k.m); kanonnen.length = 0;
+  for (const k of krachten) scene.remove(k.m); krachten.length = 0;
+  const start = maakBlok(0, h, 0, 18, 2.6, 18, 'start');   // groot starteiland
+  maakBlok(0, h + 2.4, -6.2, 1.8, 2.4, 1.4, 'muur', false);      // grote speaker achterin
+  for (const d of dansers) { scene.remove(d.sp); d.tex.dispose(); d.sp.material.dispose(); }
+  dansers.length = 0;
+  maakDanser('jan', -4.2, -2.6); maakDanser('jaimy', 4.2, -2.6);
+  for (const d of dansers) d.sp.position.y = h;
+  gen = { volgendePiek: h + PIEK_AFSTAND, piekNr: piekNr, blok: start, x: 0, y: h, z: 0, w: 18, d: 18, nr: 0, laatste: '', draai: Math.random() < 0.5 ? 1 : -1 };
+  return start;
+}
+// De route: één klimpad dat in een grote spiraal om het midden heen omhoog slingert.
+const MIDDEN_R = 12;
+function botst(x, top, z, w, h, d, marge = 0.9, negeer = gen.blok) {
+  return solids.some(s => s.aan && s !== negeer && x + w / 2 + marge > s.box.minX && x - w / 2 - marge < s.box.maxX && z + d / 2 + marge > s.box.minZ &&
+    z - d / 2 - marge < s.box.maxZ && top + 2.4 + marge > s.box.minY && top - h - marge < s.box.maxY + 2.4);
+}
+function koers(spreid = 0.5) {
+  const r = Math.hypot(gen.x, gen.z);
+  const ux = r > 0.5 ? gen.x / r : 1, uz = r > 0.5 ? gen.z / r : 0;
+  const terug = (MIDDEN_R - r) * 0.1;
+  const vx = -uz * gen.draai + ux * terug, vz = ux * gen.draai + uz * terug;
+  const a = Math.atan2(vz, vx) + rnd(-spreid, spreid);
+  return new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+}
+function plaatsLangs(w, d, gat, top, h) {
+  let best = null;
+  for (let i = 0; i < 10; i++) {
+    const dir = koers(0.5 + i * 0.12), dist = (Math.max(gen.w, gen.d) + Math.max(w, d)) / 2 + gat;
+    const x = gen.x + dir.x * dist, z = gen.z + dir.z * dist;
+    best = { x, z, dir };
+    if (!botst(x, top, z, w, h, d)) return best;
+  }
+  return best;
+}
+// Vier thema's die elkaar afwisselen terwijl je klimt, elk met eigen grote stukken en een eigen manier van springen.
+const ZONES = [
+  { naam: 'Muziekeiland', vanaf: -99, stukken: [['schacht', 0.06], ['muur', 0.1], ['kloof', 0.06], ['draaitafel', 0.08], ['piano', 0.08], ['reuzenrad', 0.07], ['kanon', 0.06], ['band', 0.06]] },
+  { naam: 'Disco!', vanaf: 45, stukken: [['maat', 0.16], ['piano', 0.1], ['draaitafel', 0.05], ['muur', 0.06], ['kloof', 0.05], ['schacht', 0.04], ['discobal', 0.05], ['kanon', 0.06], ['band', 0.05]] },
+  { naam: 'Arcade!', vanaf: 90, stukken: [['kast', 0.1], ['controller', 0.08], ['pong', 0.1], ['tetris', 0.12], ['flipper', 0.1], ['band', 0.05], ['maat', 0.05], ['kloof', 0.04]] },
+  { naam: 'Wolkenrijk', vanaf: 135, stukken: [['wolken', 0.2], ['ballon', 0.13], ['reuzenrad', 0.1], ['kanon', 0.06], ['kloof', 0.06], ['muur', 0.05]] },
+  { naam: 'De ruimte', vanaf: 180, stukken: [['ufo', 0.15], ['maat', 0.14], ['kanon', 0.08], ['kloof', 0.07], ['schacht', 0.05], ['wolken', 0.05]] },
+];
+const zoneOp = h => h >= 180 ? 4 : h >= 135 ? 3 : h >= 90 ? 2 : h >= 45 ? 1 : 0;
+const ARCADE = 2;
+const STUK = { schacht: () => schacht(), muur: m => (hogeMuur(m), true), kloof: m => kloof(m), draaitafel: m => draaitafel(m), piano: m => pianotrap(m),
+  maat: m => maatRij(m), discobal: m => (discobal(), false), wolken: m => wolkRij(m), ballon: m => ballon(m), ufo: m => ufoLift(m),
+  kast: m => arcadekast(m), controller: m => controller(m), pong: m => pong(m),
+  reuzenrad: m => reuzenrad(m), kanon: m => kanon(m), band: m => lopendeBand(m), tetris: m => tetris(m), flipper: m => flipper(m) };
+// Game en muziek lopen altijd door elkaar; hoe hoger, hoe meer en hoe gekkere stukken (en hoe groter).
+// Elke PIEK_AFSTAND meter een groot piek-eiland met Jantje Willie en Jaimy: daar wordt je voortgang onthouden.
+const PIEK_AFSTAND = 35;
+const absurd = h => klem(h / 220, 0, 1);
+const STUKKEN = [   // naam, vanaf hoogte, gewicht
+  ['piano', 0, 7], ['draaitafel', 0, 6], ['band', 0, 5], ['pixel', 0, 8], ['muur', 5, 6], ['tetris', 8, 6], ['kloof', 10, 5], ['controller', 10, 5],
+  ['schacht', 14, 4], ['maat', 15, 7], ['pong', 15, 5], ['flipper', 20, 5], ['kast', 20, 5], ['discobal', 20, 4], ['kanon', 25, 6], ['reuzenrad', 30, 6],
+  ['wolken', 40, 6], ['ballon', 50, 5], ['ufo', 80, 6],
+];
+STUK.pixel = m => pixelStap(m);
+function volgende() {
+  const h = gen.y, moeilijk = klem(h / 180, 0, 1);
+  gen.nr++;
+  if (gen.nr % 18 === 0 && Math.random() < 0.4) gen.draai *= -1;
+  if (gen.y >= gen.volgendePiek) return piekEiland();
+  const vorige = gen.laatste; gen.laatste = 'stap';
+  if (gen.nr > 2 && vorige !== 'piek' && Math.random() < 0.42 + 0.3 * absurd(h)) {
+    const mag = STUKKEN.filter(x => h >= x[1] && x[0] !== gen.vorigStuk), totaal = mag.reduce((a, x) => a + x[2], 0);
+    let r = Math.random() * totaal;
+    for (const [naam, , g] of mag) if ((r -= g) <= 0) { gen.vorigStuk = naam; if (STUK[naam](moeilijk)) return; break; }
+  }
+  stap(moeilijk);
+}
+// piek-eiland: groot, met jou en Jaimy dansend, een speaker, en hier wordt je voortgang onthouden
+function piekEiland() {
+  const r = 8, top = gen.y + rnd(1.2, 2), a = plaatsLangs(2 * r, 2 * r, rnd(2, 2.8), top, 2.6);
+  gen.piekNr++; gen.volgendePiek = top + PIEK_AFSTAND; gen.laatste = 'piek';
+  const s = maakBlok(a.x, top, a.z, 2 * r, 2.6, 2 * r, 'start'); s.piekNr = gen.piekNr;
+  maakBlok(a.x, top + 2.4, a.z - 5.8, 1.8, 2.4, 1.4, 'muur', false);
+  for (const [wie, dx] of [['jan', -3.6], ['jaimy', 3.6]]) maakDanser(wie, a.x + dx, a.z - 2.2).sp.position.y = top;
+  for (let i = 0; i < 3; i++) maakSteen(a.x + (i - 1) * 2.2, top + 1.2, a.z + 3);
+  Object.assign(gen, { x: a.x, y: top, z: a.z, w: 2 * r, d: 2 * r, blok: s });
+}
+function volgendeOud() {
+  const h = gen.y, moeilijk = klem(h / 180, 0, 1), r = Math.random();
+  gen.nr++;
+  if (gen.nr % 18 === 0 && Math.random() < 0.4) gen.draai *= -1;
+  const vorige = gen.laatste; gen.laatste = 'stap';
+  if (gen.nr > 3 && vorige === 'stap') {
+    if (h > 14 && r < 0.11 && schacht()) return;
+    if (h > 6 && r < 0.24) return hogeMuur(moeilijk);
+    if (h > 10 && r < 0.34 && kloof(moeilijk)) return;
+  }
+  stap(moeilijk);
+}
+function stap(moeilijk) {
+  const h = gen.y, q = Math.random();
+  gen.laatste = 'stap';
+  if (h > 40 && q < 0.12) return wolkRij(moeilijk, 1) || stapGewoon(moeilijk);
+  if (q < 0.34) return pixelStap(moeilijk);
+  return stapGewoon(moeilijk);
+}
+function stapGewoon(moeilijk) {
+  const h = gen.y;
+  const w = rnd(4.4, 6.6) * (1 + absurd(h) * 0.3), d = w;
+  const top = gen.y + rnd(0.7, 1.7 + moeilijk * 0.5);
+  const { x, z, dir } = plaatsLangs(w, d, rnd(1.8, 2.8 + moeilijk * 1.4), top, 0.6);
+  let soort = 'gewoon';
+  const q = Math.random();
+  if (h > 8 && q < 0.07) soort = 'veer';
+  else if (h > 12 && q < 0.07 + 0.12 + 0.14 * moeilijk) soort = 'beweeg';
+  else if (h > 25 && q < 0.33 + 0.16 * moeilijk) soort = 'brokkel';
+  const as = Math.abs(dir.x) > Math.abs(dir.z) ? 'z' : 'x', amp = rnd(1.2, 2);
+  if (soort === 'beweeg' && botst(x, top, z, w + (as === 'x' ? 2 * amp : 0), 0.6, d + (as === 'z' ? 2 * amp : 0), 1.2)) soort = 'gewoon';
+  const maatF = soort === 'veer' ? 0.62 : soort === 'beweeg' || soort === 'brokkel' ? 0.8 : 1;
+  const dikte = soort === 'gewoon' ? rnd(0.8, 1.6) : soort === 'veer' ? 0.9 : soort === 'beweeg' || soort === 'brokkel' ? 0.3 : 0.6;
+  const s = maakBlok(x, top, z, w * maatF, dikte, d * maatF, soort);
+  if (soort === 'beweeg') { s.as = as; s.amp = amp; }
+  if (soort === 'gewoon' && h > 110 && w > 2.15 && Math.random() < 0.1 + 0.1 * moeilijk) {   // stekelbalken: pas hoog en niet te vaak
+    const b = new THREE.Mesh(balkGeo(w * 0.95), MAT); b.position.y = 0.55; s.mesh.add(b);
+    s.balk = { m: b, l: w * 0.95, snel: rnd(1.6, 2.4 + moeilijk) * (Math.random() < 0.5 ? -1 : 1) };
+  } else if (soort === 'gewoon' && Math.random() < 0.4) {   // een kei erop: niet overal even hoog
+    const kr = w / 2 * rnd(0.28, 0.4), a = Math.random() * TAU, af = w / 2 * 0.85 - kr, kh = rnd(0.7, 1.4);
+    const kei = maakBlok(x + Math.cos(a) * af, top + kh, z + Math.sin(a) * af, 2 * kr, kh + 0.25, 2 * kr, 'kei', false); kei.op = s;
+    if (Math.random() < 0.5) maakSteen(kei.mesh.position.x, top + kh + 1.1, kei.mesh.position.z);
+  } else if (Math.random() < 0.25) maakSteen(x, top + 1.1, z);
+  Object.assign(gen, { x, y: top, z, w: s.w, d: s.d, blok: s });
+  // af en toe een zijpaadje met een kist of edelstenen, naast de route
+  if (h > 6 && Math.random() < 0.16) {
+    const kant = Math.random() < 0.5 ? 1 : -1, zx = -dir.z * kant, zz = dir.x * kant, afst = w / 2 + 1.1 + rnd(2, 3);
+    const px = x + zx * afst, pz = z + zz * afst, pt = top + rnd(0.4, 1.4);
+    if (!botst(px, pt, pz, 2.2, 0.6, 2.2, 1.6, null)) {
+      const zij = maakBlok(px, pt, pz, 2.2, 0.6, 2.2, 'gewoon');
+      if (Math.random() < 0.5) { const k = maakBlok(px, pt + 1.0, pz, 1.0, 1.0, 1.0, 'kist', false); k.op = zij; }
+      else { maakSteen(px - 0.5, pt + 1.1, pz); maakSteen(px + 0.5, pt + 1.1, pz); }
+    }
+  }
+}
+// reuzendraaitafel: een grammofoonplaat van 9 meter die ronddraait en je meeneemt
+function draaitafel(moeilijk) {
+  const r = 4.6 * (1 + absurd(gen.y) * 0.5), top = gen.y + rnd(0.7, 1.3), a = plaatsLangs(2 * r, 2 * r, rnd(1.6, 2.4), top, 0.6);
+  if (botst(a.x, top, a.z, 2 * r, 0.6, 2 * r)) return false;
+  gen.laatste = 'draaitafel';
+  const s = maakBlok(a.x, top, a.z, 2 * r, 0.4, 2 * r, 'draaitafel');
+  s.draai = rnd(0.45, 0.7 + moeilijk * 0.4) * (Math.random() < 0.5 ? -1 : 1);
+  for (let i = 0; i < 4; i++) { const h = TAU * i / 4; maakSteen(a.x + Math.cos(h) * r * 0.65, top + 1.1, a.z + Math.sin(h) * r * 0.65); }
+  Object.assign(gen, { x: a.x, y: top, z: a.z, w: 2 * r, d: 2 * r, blok: s });
+  return true;
+}
+// pianotrap: witte en zwarte toetsen als treden; elke toets speelt een noot uit de blues-toonladder
+function pianotrap() {
+  const dir = koers(0.3), alsX = Math.abs(dir.x) >= Math.abs(dir.z), k = Math.sign(alsX ? dir.x : dir.z) || 1, n = 7;
+  const start = (Math.max(gen.w, gen.d)) / 2 + 1.6, stukken = [];
+  for (let i = 0; i < n; i++) {
+    const u = start + i * 1.35, x = gen.x + (alsX ? k * u : 0), z = gen.z + (alsX ? 0 : k * u), top = gen.y + 0.55 * (i + 1);
+    const [w, d] = alsX ? [1.25, 3.4] : [3.4, 1.25];
+    if (botst(x, top, z, w, 1.2, d, 0.4, i ? stukken[i - 1] : gen.blok)) return false;
+    stukken.push({ x, z, top, w, d });
+  }
+  gen.laatste = 'piano';
+  let laatste = null;
+  stukken.forEach((p, i) => { laatste = maakBlok(p.x, p.top, p.z, p.w, 1.2, p.d, i % 2 ? 'toetsZwart' : 'toets', false); laatste.noot = i; if (i % 3 === 2) maakSteen(p.x, p.top + 1.1, p.z); });
+  const p = stukken[n - 1];
+  Object.assign(gen, { x: p.x, y: p.top, z: p.z, w: p.w, d: p.d, blok: laatste });
+  return true;
+}
+// maatplatforms: om de twee tellen wisselt welke er staan; je moet op de maat springen
+function maatRij(moeilijk) {
+  const n = 4, lijst = [];
+  let gx = gen.x, gz = gen.z, gw = Math.max(gen.w, gen.d), gy = gen.y;
+  for (let i = 0; i < n; i++) {
+    const dir = koers(0.35), w = 2.6, dist = (gw + w) / 2 + rnd(1.2, 1.9 + moeilijk), top = gy + rnd(0.4, 1.0);
+    const x = gx + dir.x * dist, z = gz + dir.z * dist;
+    if (botst(x, top, z, w, 0.5, w, 0.6, i ? null : gen.blok) || lijst.some(q => Math.hypot(q.x - x, q.z - z) < 3.4)) return false;
+    lijst.push({ x, z, top }); gx = x; gz = z; gy = top; gw = w;
+  }
+  gen.laatste = 'maat';
+  let s = null;
+  lijst.forEach((q, i) => { s = maakBlok(q.x, q.top, q.z, 2.6, 0.5, 2.6, 'maat' + (i % 2), false); s.maatGroep = i % 2; });
+  maakSteen(lijst[n - 1].x, lijst[n - 1].top + 1.1, lijst[n - 1].z);
+  // daarna weer een gewoon stevig platform
+  const q = lijst[n - 1]; Object.assign(gen, { x: q.x, y: q.top, z: q.z, w: 2.6, d: 2.6, blok: s });
+  return true;
+}
+// wolken als trampoline: je stuitert omhoog als je erop landt (bukken houdt je stil)
+function wolkRij(moeilijk, aantal = 3) {
+  let s = null;
+  for (let i = 0; i < aantal; i++) {
+    const r = rnd(1.7, 2.3), top = gen.y + rnd(1.5, 3.2), a = plaatsLangs(2 * r, 2 * r, rnd(2.2, 3.4 + moeilijk), top, 1);
+    if (botst(a.x, top, a.z, 2 * r, 1, 2 * r)) return !!s;
+    s = maakBlok(a.x, top, a.z, 2 * r, 0.8, 2 * r, 'wolk');
+    if (Math.random() < 0.4) maakSteen(a.x, top + 3, a.z);
+    else if (Math.random() < 0.18) maakParaplu(a.x, top + 3, a.z);
+    Object.assign(gen, { x: a.x, y: top, z: a.z, w: 2 * r, d: 2 * r, blok: s });
+    gen.laatste = 'wolk';
+  }
+  return true;
+}
+// luchtballon: een mandje dat langzaam op en neer zweeft en je meeneemt
+function ballon(moeilijk) {
+  const top = gen.y + rnd(0.6, 1.2), a = plaatsLangs(2.4, 2.4, rnd(1.6, 2.4), top, 0.8), amp = rnd(2.5, 3.5);
+  if (botst(a.x, top + amp, a.z, 2.4, 0.8 + 2 * amp, 2.4)) return false;
+  gen.laatste = 'ballon';
+  const s = maakBlok(a.x, top, a.z, 2.4, 0.8, 2.4, 'ballon', false);
+  s.lift = { amp, snel: rnd(0.5, 0.8), ph: -Math.PI / 2 };
+  // de ballon zelf (geen botsing), met touwtjes
+  const bol = new THREE.IcosahedronGeometry(2.3, 1).scale(1, 1.15, 1).translate(0, 5.6, 0);
+  const ballonMesh = new THREE.Mesh(samen([verf(bol.clone(), (t, m) => (Math.floor((Math.atan2(m.z, m.x) + TAU) / (TAU / 8)) % 2) ? K.KORAAL : K.ZON), rand_(bol.clone())]), MAT_STIL);
+  s.mesh.add(ballonMesh);
+  s.mesh.add(new LineSegments2(lijnGeo([-1.1, 0.4, -1.1, -1.2, 3.4, -1.2, 1.1, 0.4, -1.1, 1.2, 3.4, -1.2, -1.1, 0.4, 1.1, -1.2, 3.4, 1.2, 1.1, 0.4, 1.1, 1.2, 3.4, 1.2]), LIJN_STIL));
+  // het volgende platform hoog naast de ballon
+  const hoogste = top + 2 * amp;
+  Object.assign(gen, { x: a.x, y: hoogste - 0.8, z: a.z, w: 2.4, d: 2.4, blok: s });
+  return true;
+}
+// ufo-lift: in de lichtstraal word je omhoog gezogen; spring dan naar het platform ernaast
+const liften = [];
+function ufoLift() {
+  const top = gen.y + rnd(0.6, 1.2), a = plaatsLangs(3.6, 3.6, rnd(1.6, 2.2), top, 1), H = rnd(8, 11);
+  if (botst(a.x, top + H / 2, a.z, 3.6, H, 3.6)) return false;
+  gen.laatste = 'ufo';
+  const voet = maakBlok(a.x, top, a.z, 3.6, 1.2, 3.6, 'gewoon');
+  const ufo = new THREE.Group(); ufo.position.set(a.x, top + H + 1.4, a.z); scene.add(ufo);
+  const schotel = new THREE.CylinderGeometry(3.2, 2.2, 0.7, 14), koepel = new THREE.SphereGeometry(1.4, 12, 6, 0, TAU, 0, Math.PI / 2).translate(0, 0.35, 0);
+  ufo.add(new THREE.Mesh(samen([verf(schotel.clone(), (t, m) => m.y > 0.3 ? K.KORAAL : DONKER), rand_(schotel.clone()), verf(koepel.clone(), K.CREAM), rand_(koepel.clone())]), MAT_STIL));
+  const straal = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.9, H + 1, 16, 1, true).translate(0, -(H + 1) / 2, 0),
+    new THREE.MeshBasicMaterial({ color: K.ZON, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+  ufo.add(straal);
+  const lift = { x: a.x, z: a.z, r: 1.6, y0: top - 0.2, y1: top + H - 1.6, ufo, straal, voet };
+  liften.push(lift);
+  // het platform naast de ufo, op de hoogte waar je blijft zweven
+  const dir = koers(0.4), u = 1.6 + 2.2, ux = a.x + dir.x * (u + 1.4), uz = a.z + dir.z * (u + 1.4), ut = top + H - 1.4;
+  const s = maakBlok(ux, ut, uz, 3.2, 1, 3.2, 'gewoon');
+  maakSteen(a.x, top + H * 0.6, a.z);
+  Object.assign(gen, { x: ux, y: ut, z: uz, w: 3.2, d: 3.2, blok: s });
+  return true;
+}
+// reuze-discobal (decoratie): draait, glinstert op de maat
+const discoballen = [];
+function discobal() {
+  const dir = koers(0), zij = Math.random() < 0.5 ? 1 : -1;
+  const x = gen.x - dir.z * zij * 11, z = gen.z + dir.x * zij * 11, y = gen.y + 9;
+  const bol = new THREE.IcosahedronGeometry(3 * (1 + absurd(gen.y) * 1.2), 1);
+  const m = new THREE.Mesh(samen([verf(bol.clone(), t => [K.CREAM, 0xb9c7e6, K.BUBBLEGUM, K.CREAM, 0x8fa3d1][t % 5]), rand_(bol.clone())]), MAT_STIL);
+  m.position.set(x, y, z); scene.add(m);
+  const draad = new LineSegments2(lijnGeo([0, 3, 0, 0, 40, 0]), LIJN_STIL); m.add(draad);
+  discoballen.push(m);
+}
+// 8-bit pixelblok: elk vlak in 4x4 pixels met twee tinten, zoals een oud spelletje
+const PIX_KL = [[K.MINT, '#2fa877'], [K.ZON, '#e8cf52'], [K.KORAAL, '#d94a52'], [K.BUBBLEGUM, '#e79bc0'], ['#7a4fc4', '#5b3797']];
+function pixelGeo(w, h, d, kl) {
+  return uitCache(['pixel', w, h, d, kl].join('|'), () => {
+    const doos = new THREE.BoxGeometry(w, h, d, 4, Math.max(1, Math.round(h / w * 4)), 4).translate(0, -h / 2, 0);
+    const [a, b] = PIX_KL[kl].map(c => typeof c === 'string' ? parseInt(c.slice(1), 16) : c), z = zaad(kl * 31 + 7);
+    const geo = verf(doos.clone(), t => (Math.floor(t / 2) % 3 === 0 && z() < 0.7) || z() < 0.25 ? b : a);
+    return { geo: samen([geo, rand_(doos.clone(), 1)]), rand: new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(doos)) };
+  });
+}
+function pixelStap(moeilijk) {
+  const w = Math.round(rnd(3, 4.4) * (1 + absurd(gen.y) * 0.3) * 2) / 2, top = gen.y + rnd(0.8, 1.7 + moeilijk * 0.4);
+  const { x, z } = plaatsLangs(w, w, rnd(1.6, 2.6 + moeilijk), top, w);
+  const s = maakBlok(x, top, z, w, w, w, 'pixel', false); s.pixelKl = Math.floor(Math.random() * PIX_KL.length);
+  vervangDoor(s, pixelGeo(w, w, w, s.pixelKl));
+  if (Math.random() < 0.35) maakSteen(x, top + 1.1, z);
+  Object.assign(gen, { x, y: top, z, w, d: w, blok: s }); gen.laatste = 'stap';
+  return true;
+}
+function vervangDoor(s, a, mat = MAT) {   // een blok een andere vorm geven (zelfde botsing)
+  const lod = s.mesh, hoog = new THREE.Mesh(a.geo, mat); if (a.rand) hoog.add(new LineSegments2(a.rand, mat === MAT_STIL ? LIJN_STIL : LIJN));
+  lod.levels.forEach(l => lod.remove(l.object)); lod.levels.length = 0;
+  lod.addLevel(hoog, 0); lod.addLevel(new THREE.Object3D(), ZICHT);
+}
+// een bewegend pixelspelletje voor op de schermen van de arcadekasten (één canvas voor alle kasten)
+const kastCv = document.createElement('canvas'); kastCv.width = 64; kastCv.height = 48;
+const kastTex = new THREE.CanvasTexture(kastCv); kastTex.colorSpace = THREE.SRGBColorSpace; kastTex.magFilter = THREE.NearestFilter; kastTex.minFilter = THREE.NearestFilter; kastTex.generateMipmaps = false;
+let kastT = 0;
+function kastScherm(dt) {
+  kastT += dt; if (kastT < 1 / 12) return; kastT = 0;
+  const g = kastCv.getContext('2d'), b = Math.floor(beat * 2);
+  g.fillStyle = '#141238'; g.fillRect(0, 0, 64, 48);
+  // een pixel-Botto die op de maat over het scherm springt, en blokjes die voorbij schuiven
+  for (let i = 0; i < 6; i++) { g.fillStyle = [HEX.MINT, HEX.KORAAL, HEX.BUBBLEGUM][i % 3]; g.fillRect(((i * 13 - b * 2) % 70 + 70) % 70 - 4, 38, 8, 6); }
+  const by = 30 - (b % 2 ? 8 : 0); g.fillStyle = HEX.ZON; g.fillRect(28, by - 10, 6, 12); g.fillRect(26, by - 6, 2, 6); g.fillStyle = HEX.KORAAL; g.fillRect(29, by - 7, 4, 4);
+  g.fillStyle = HEX.CREAM; g.fillRect(4, 4, 2 + (b % 8) * 3, 3);
+  kastTex.needsUpdate = true;
+}
+// arcadekast: hoge kast om in te klimmen (via het bedieningspaneel en de randjes), met een bewegend scherm
+function arcadekast(moeilijk) {
+  const w = 2.8, d = 2.4, top = gen.y + rnd(4.6, 5.6 + moeilijk), hh = top - gen.y + 1.4;
+  const a = plaatsLangs(w, d, 1.8, top, hh);
+  if (botst(a.x, top, a.z, w + 2, hh, d + 2)) return false;
+  gen.laatste = 'kast';
+  const s = maakBlok(a.x, top, a.z, w, hh, d, 'pixel', false); s.pixelKl = 4;
+  const kast = new THREE.BoxGeometry(w, hh, d).translate(0, -hh / 2, 0);
+  vervangDoor(s, { geo: samen([verf(kast.clone(), t => [0x3a2378, 0x3a2378, K.ZON, K.INK, 0x5b3797, 0x5b3797][t >> 1]), rand_(kast.clone(), 1)]), rand: new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(kast)) }, MAT_STIL);
+  // scherm en lichtbalk aan de kant waar je vandaan komt
+  const naar = Math.atan2(gen.x - a.x, gen.z - a.z), kant = Math.round(naar / (Math.PI / 2)) * (Math.PI / 2);
+  const voor = new THREE.Group(); voor.rotation.y = kant; s.mesh.add(voor);
+  const scherm = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.72, w * 0.54), new THREE.MeshBasicMaterial({ map: kastTex }));
+  scherm.position.set(0, -1.3, d / 2 + 0.02); voor.add(scherm);
+  const balk = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.9, 0.45), new THREE.MeshBasicMaterial({ color: K.BUBBLEGUM })); balk.position.set(0, -0.35, d / 2 + 0.02); voor.add(balk);
+  // het bedieningspaneel steekt uit: daar kun je op staan om hoger te komen
+  const pz = Math.cos(kant) * (d / 2 + 0.6), px = Math.sin(kant) * (d / 2 + 0.6), pt = top - 2.9;
+  const paneel = maakBlok(a.x + px, pt, a.z + pz, Math.abs(Math.cos(kant)) > 0.5 ? w : 1.2, 0.6, Math.abs(Math.cos(kant)) > 0.5 ? 1.2 : w, 'toetsZwart', false); paneel.op = s;
+  maakSteen(a.x, top + 1.1, a.z);
+  Object.assign(gen, { x: a.x, y: top, z: a.z, w, d, blok: s });
+  return true;
+}
+// reuzencontroller: plat lijf met een kruistoets en twee knoppen; op een knop springen geeft een veer
+function controller(moeilijk) {
+  const w = 7, d = 3.6, top = gen.y + rnd(0.8, 1.4), a = plaatsLangs(w, w, rnd(1.6, 2.4), top, 0.8);
+  if (botst(a.x, top + 0.6, a.z, w, 1.4, d + 1)) return false;
+  gen.laatste = 'controller';
+  const lijf = maakBlok(a.x, top, a.z, w, 0.8, d, 'toetsZwart', false);
+  const kruis = maakBlok(a.x - 1.9, top + 0.35, a.z, 1.8, 0.35, 0.6, 'toets', false); kruis.op = lijf;
+  const kruis2 = maakBlok(a.x - 1.9, top + 0.35, a.z, 0.6, 0.35, 1.8, 'toets', false); kruis2.op = lijf;
+  for (const [dx, dz, kl] of [[1.5, 0.5, 'knopA'], [2.4, -0.4, 'knopB']]) {
+    const k = maakBlok(a.x + dx, top + 0.4, a.z + dz, 0.9, 0.4, 0.9, 'veer'); k.op = lijf; k.knop = kl;
+  }
+  maakSteen(a.x, top + 2.6, a.z);
+  Object.assign(gen, { x: a.x, y: top, z: a.z, w, d: w, blok: lijf });
+  return true;
+}
+// pong: twee lange batjes die heen en weer schuiven, met een pixelmuntje dat ertussen stuitert
+const pongBallen = [];
+function pong(moeilijk) {
+  const top = gen.y + rnd(0.8, 1.3), a = plaatsLangs(5, 5, rnd(1.8, 2.4), top, 0.6), dir = koers(0);
+  const as = Math.abs(dir.x) > Math.abs(dir.z) ? 'z' : 'x';
+  const lang = as === 'x' ? [4.2, 1.1] : [1.1, 4.2], ruim = as === 'x' ? [8.4, 1.1] : [1.1, 8.4];   // batjes schuiven 2 m heen en weer
+  if (botst(a.x, top, a.z, ...[ruim[0], 0.6, ruim[1]]) || botst(a.x + dir.x * 4.2, top + 1, a.z + dir.z * 4.2, ruim[0], 0.6, ruim[1])) return false;
+  gen.laatste = 'pong';
+  const b1 = maakBlok(a.x, top, a.z, lang[0], 0.5, lang[1], 'toets', false); b1.soort = 'beweeg'; b1.as = as; b1.amp = 2; b1.snel = 1.3; b1.ph = 0;
+  const vx = a.x + dir.x * 4.2, vz = a.z + dir.z * 4.2, vt = top + rnd(0.6, 1.1);
+  const b2 = maakBlok(vx, vt, vz, lang[0], 0.5, lang[1], 'toets', false); b2.soort = 'beweeg'; b2.as = as; b2.amp = 2; b2.snel = 1.3; b2.ph = Math.PI;
+  const m = new THREE.Mesh(muntGeo, MAT); scene.add(m);
+  const bal = { m, a: new THREE.Vector3(a.x, top + 1.3, a.z), b: new THREE.Vector3(vx, vt + 1.3, vz), t: 0, weg: -1 };
+  pongBallen.push(bal);
+  Object.assign(gen, { x: vx, y: vt, z: vz, w: 4.2, d: 4.2, blok: b2 });
+  return true;
+}
+// reuzenrad: een groot draaiend rad met gondeltjes die waterpas blijven en je meenemen omhoog
+const raderen = [];
+function reuzenrad(moeilijk) {
+  const dir = koers(0.25), R = 5.5 * (1 + absurd(gen.y) * 0.4), cx = gen.x + dir.x * (Math.max(gen.w, gen.d) / 2 + R + 1.2), cz = gen.z + dir.z * (Math.max(gen.w, gen.d) / 2 + R + 1.2), cy = gen.y + R + 0.2;
+  if (botst(cx, cy + R, cz, 2 * R + 3, 2 * R + 1, 2 * R + 3)) return false;
+  gen.laatste = 'reuzenrad';
+  const as = new THREE.Vector3(-dir.z, 0, dir.x), rad = new THREE.Group(); rad.position.set(cx, cy, cz);
+  rad.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), as); scene.add(rad);
+  const ring = new THREE.TorusGeometry(R, 0.22, 6, 28);
+  const draai = new THREE.Group(); rad.add(draai);
+  draai.add(new THREE.Mesh(samen([verf(ring.clone(), (t, m) => (Math.floor((Math.atan2(m.y, m.x) + TAU) / (TAU / 12)) % 2) ? K.KORAAL : K.ZON), rand_(ring.clone())]), MAT_STIL));
+  const spaken = []; for (let i = 0; i < 6; i++) { const a = TAU * i / 6; spaken.push(0, 0, 0, Math.cos(a) * R, Math.sin(a) * R, 0); }
+  draai.add(new LineSegments2(lijnGeo(spaken), LIJN_STIL));
+  const as_ = new THREE.CylinderGeometry(0.5, 0.5, 1.2, 10).rotateX(Math.PI / 2);
+  rad.add(new THREE.Mesh(samen([verf(as_.clone(), K.INK), rand_(as_.clone())]), MAT_STIL));
+  const r = { rad, draai, c: new THREE.Vector3(cx, cy, cz), dir, R, w: rnd(0.32, 0.45) * (Math.random() < 0.5 ? 1 : -1), hoek: 0, gondels: [] };
+  for (let i = 0; i < 6; i++) {
+    const g = maakBlok(cx, cy, cz, 2, 0.5, 2, 'ballon', false); g.rad = r; g.radHoek = TAU * i / 6; r.gondels.push(g);
+  }
+  raderen.push(r);
+  const ux = cx + dir.x * (R + 3.2), uz = cz + dir.z * (R + 3.2), ut = cy + R - 0.6;
+  const s = maakBlok(ux, ut, uz, 3.4, 1.2, 3.4, 'gewoon'); maakSteen(cx, cy, cz);
+  Object.assign(gen, { x: ux, y: ut, z: uz, w: 3.4, d: 3.4, blok: s });
+  return true;
+}
+// kanon: loop erin en je wordt met een knal naar een eiland verderop geschoten
+const kanonnen = [];
+function kanon(moeilijk) {
+  const top = gen.y + rnd(0.6, 1.1), a = plaatsLangs(3.4, 3.4, rnd(1.6, 2.2), top, 1.2);
+  const dir = koers(0.2), afst = rnd(13, 17), dy = rnd(3, 6);
+  const dx = a.x + dir.x * afst, dz = a.z + dir.z * afst, dt_ = top + dy;
+  if (botst(a.x, top, a.z, 3.4, 1.2, 3.4) || botst(dx, dt_, dz, 4, 1.2, 4)) return false;
+  gen.laatste = 'kanon';
+  const voet = maakBlok(a.x, top, a.z, 3.4, 1.2, 3.4, 'gewoon');
+  const loop = new THREE.CylinderGeometry(0.75, 0.95, 2.6, 12).translate(0, 1.3, 0);
+  const m = new THREE.Mesh(samen([verf(loop.clone(), (t, mm) => mm.y > 2.3 ? K.KORAAL : mm.y < 0.4 ? K.KORAAL : K.INK), rand_(loop.clone())]), MAT_STIL);
+  const doel = new THREE.Vector3(dx, dt_, dz), richt = doel.clone().sub(new THREE.Vector3(a.x, top, a.z)).normalize();
+  m.position.set(a.x, top, a.z); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), richt.clone().setY(richt.y + 1.4).normalize()); scene.add(m);
+  kanonnen.push({ m, x: a.x, z: a.z, y: top, doel: doel.setY(dt_ + 0.4), voet });
+  const s = maakBlok(dx, dt_, dz, 4, 1.2, 4, 'gewoon'); maakSteen(dx, dt_ + 1.1, dz);
+  Object.assign(gen, { x: dx, y: dt_, z: dz, w: 4, d: 4, blok: s });
+  return true;
+}
+// lopende band: een lang platform dat je meevoert, met schuivende streepjes
+function lopendeBand(moeilijk) {
+  const dir = koers(0.2), alsX = Math.abs(dir.x) >= Math.abs(dir.z), k = Math.sign(alsX ? dir.x : dir.z) || 1, L = 8;
+  const top = gen.y + rnd(0.5, 1), u = Math.max(gen.w, gen.d) / 2 + L / 2 + rnd(1.4, 2);
+  const x = gen.x + (alsX ? k * u : 0), z = gen.z + (alsX ? 0 : k * u), [w, d] = alsX ? [L, 2.6] : [2.6, L];
+  if (botst(x, top, z, w, 0.6, d)) return false;
+  gen.laatste = 'band';
+  const s = maakBlok(x, top, z, w, 0.6, d, 'toetsZwart', false);
+  const tegen = Math.random() < 0.4 ? -1 : 1;                                     // soms loopt hij tegen je in
+  s.band = new THREE.Vector3(alsX ? k : 0, 0, alsX ? 0 : k).multiplyScalar(3.2 * tegen);
+  s.strepen = [];
+  for (let i = 0; i < 6; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(alsX ? 0.25 : 2.2, 0.05, alsX ? 2.2 : 0.25), new THREE.MeshBasicMaterial({ color: K.ZON })); st.position.y = 0.03; s.mesh.add(st); s.strepen.push(st); }
+  const ex = x + (alsX ? k * (L / 2 + 2.2) : 0), ez = z + (alsX ? 0 : k * (L / 2 + 2.2)), et = top + rnd(0.6, 1.2);
+  const e = maakBlok(ex, et, ez, 3.2, 1, 3.2, 'gewoon'); maakSteen(x, top + 1.1, z);
+  Object.assign(gen, { x: ex, y: et, z: ez, w: 3.2, d: 3.2, blok: e });
+  return true;
+}
+// tetris-blokken: platforms in de vorm van de bekende vallende blokjes, uit pixelblokjes
+const TETRO = { I: [[0, 0], [1, 0], [2, 0], [3, 0]], L: [[0, 0], [1, 0], [2, 0], [2, 1]], T: [[0, 0], [1, 0], [2, 0], [1, 1]], S: [[0, 0], [1, 0], [1, 1], [2, 1]], O: [[0, 0], [1, 0], [0, 1], [1, 1]] };
+function tetris(moeilijk) {
+  let s = null;
+  for (let n = 0; n < 2; n++) {
+    const vorm = Object.values(TETRO)[Math.floor(Math.random() * 5)], c = 1.4, top = gen.y + rnd(1, 1.8), kl = Math.floor(Math.random() * PIX_KL.length);
+    const a = plaatsLangs(4 * c, 4 * c, rnd(1.2, 2), top, c);
+    if (botst(a.x, top, a.z, 4 * c, c, 4 * c)) return !!s;
+    gen.laatste = 'tetris';
+    for (const [i, j] of vorm) {
+      const b = maakBlok(a.x + (i - 1.5) * c, top, a.z + (j - 0.5) * c, c, c, c, 'pixel', false); b.pixelKl = kl;
+      vervangDoor(b, pixelGeo(c, c, c, kl)); s = b;
+    }
+    if (Math.random() < 0.5) maakSteen(a.x, top + 1.1, a.z);
+    Object.assign(gen, { x: a.x, y: top, z: a.z, w: 4 * c, d: 4 * c, blok: s });
+  }
+  return true;
+}
+// flipperkast: een breed pixelplateau met ronde bumpers die je wegkaatsen
+function flipper(moeilijk) {
+  const w = 7, top = gen.y + rnd(0.7, 1.2), a = plaatsLangs(w, w, rnd(1.6, 2.2), top, 0.8);
+  if (botst(a.x, top + 0.6, a.z, w, 1.4, w)) return false;
+  gen.laatste = 'flipper';
+  const vloer = maakBlok(a.x, top, a.z, w, 0.8, w, 'pixel', false); vloer.pixelKl = 4; vervangDoor(vloer, pixelGeo(w, 0.8, w, 4));
+  for (const [dx, dz] of [[-1.6, -1.2], [1.7, -0.6], [0, 1.8]]) {
+    const b = maakBlok(a.x + dx, top + 1.1, a.z + dz, 1.6, 1.1, 1.6, 'veer'); b.op = vloer; b.bumper = true; b.soort = 'bumper';
+  }
+  maakSteen(a.x, top + 2.4, a.z);
+  Object.assign(gen, { x: a.x, y: top, z: a.z, w, d: w, blok: vloer });
+  return true;
+}
+// paraplu (power-up): tien seconden langzaam vallen, en Botto houdt hem echt vast
+const krachten = [];
+function maakParaplu(x, y, z) {
+  const kap = new THREE.ConeGeometry(0.8, 0.5, 8).translate(0, 0.25, 0), stok = new THREE.CylinderGeometry(0.05, 0.05, 0.9, 5).translate(0, -0.2, 0);
+  const m = new THREE.Mesh(samen([verf(kap.clone(), (t, mm) => (Math.floor((Math.atan2(mm.z, mm.x) + TAU) / (TAU / 8)) % 2) ? K.KORAAL : K.CREAM), rand_(kap.clone()), verf(stok, K.INK)]), MAT_STIL);
+  m.position.set(x, y, z); scene.add(m);
+  krachten.push({ m, y, soort: 'paraplu', weg: -1 });
+}
+function hogeMuur(moeilijk) {
+  // te hoog voor één sprong: driesprong, achterwaartse salto, dubbele sprong of randje pakken
+  gen.laatste = 'muur';
+  const w = 2.8, d = 2.8, top = gen.y + rnd(4.2, 5.2 + moeilijk * 1.5), hh = top - gen.y + 1.6;
+  const { x, z } = plaatsLangs(w, d, 0.3, top, hh);
+  if (botst(x, top, z, w, hh, d, 0.9)) return stap(moeilijk);
+  gen.blok = maakBlok(x, top, z, w, hh, d, 'muur');
+  maakSteen(x, top + 1.1, z);
+  Object.assign(gen, { x, y: top, z, w, d });
+}
+function kloof(moeilijk) {
+  // breed gat: verre sprong (en eventueel nog een dubbele sprong erachteraan)
+  const at = gen.y + 0.3, a = plaatsLangs(4.6, 4.6, 1.2, at, 1.2);
+  const gat = rnd(8.2, 9.5 + moeilijk * 3), lt = at - rnd(0, 0.8);
+  const lx = a.x + a.dir.x * (2.3 + gat + 2.0), lz = a.z + a.dir.z * (2.3 + gat + 2.0);
+  if (botst(a.x, at, a.z, 4.6, 1.2, 4.6) || botst(lx, lt, lz, 4.0, 1.2, 4.0)) return false;
+  gen.laatste = 'kloof';
+  maakBlok(a.x, at, a.z, 4.6, 1.2, 4.6, 'gewoon');
+  gen.blok = maakBlok(lx, lt, lz, 4.0, 1.2, 4.0, 'gewoon');
+  for (let i = 1; i <= 3; i++) {
+    const u = (2.3 + gat * i / 4);
+    maakSteen(a.x + a.dir.x * u, at + 1.6 + Math.sin(Math.PI * i / 4) * 1.5, a.z + a.dir.z * u);
+  }
+  Object.assign(gen, { x: lx, y: lt, z: lz, w: 4.0, d: 4.0 });
+  return true;
+}
+function schacht() {
+  // een koker: van muur naar muur springen tot je bovenop staat
+  const dir = koers(0.3), as = Math.abs(dir.x) >= Math.abs(dir.z) ? 'x' : 'z', k = Math.sign(as === 'x' ? dir.x : dir.z) || 1;
+  const y0 = gen.y, Hs = rnd(6, 9.5);
+  const plek = (bx, bz, u) => as === 'x' ? [bx + k * u, bz] : [bx, bz + k * u];
+  const maat = (langs, dwars) => as === 'x' ? [langs, dwars] : [dwars, langs];
+  const [bx, bz] = plek(gen.x, gen.z, (Math.max(gen.w, gen.d) + 3) / 2 + 0.15);
+  const [ux, uz] = plek(bx, bz, 1.85 + 0.35 + 1.55);
+  const [bw, bd] = maat(3.0, 2.6);
+  if (botst(bx, y0, bz, bw, 0.6, bd) || botst(ux, y0 + Hs, uz, bw, Hs, bd)) return false;
+  gen.laatste = 'schacht';
+  maakBlok(bx, y0, bz, bw, 0.6, bd, 'schacht');
+  const [mw, md] = maat(0.7, 2.6);
+  const [ix, iz] = plek(bx, bz, -1.85), [ax, az] = plek(bx, bz, 1.85);
+  maakBlok(ix, y0 + Hs, iz, mw, Hs - 2.7, md, 'schacht', false);
+  maakBlok(ax, y0 + Hs, az, mw, Hs + 0.6, md, 'schacht', false);
+  maakSteen(bx, y0 + Hs * 0.5, bz); maakSteen(bx, y0 + Hs - 1.2, bz);
+  gen.blok = maakBlok(ux, y0 + Hs, uz, bw, 0.6, bd, 'gewoon');
+  Object.assign(gen, { x: ux, y: y0 + Hs, z: uz, w: bw, d: bd });
+  return true;
+}
+
+// ------------------------------------------------------------------ speler
+const schaduw = new THREE.Mesh(schaduwGeo, schaduwMat); schaduw.renderOrder = 1; scene.add(schaduw);
+const S = {};
+function nieuweSpeler(start) {
+  Object.assign(S, { pos: new THREE.Vector3(0, 0, 0.5), vel: new THREE.Vector3(), grond: null, coyote: 0, buffer: 0, extra: 1, afgekapt: true,
+    muurN: null, muurT: 0, hang: null, klim: null, los: 0, slot: 0, onkw: 0, salto: 0, saltoDuur: 0.42, saltoRicht: 1, platt: 1, fase: 0,
+    veilig: start, veiligY: 0, feest: 0, zone: 0, piek: 0, inLift: false, paraplu: 0, kanonCool: 0, renT: 0, rent: false, renRichting: null, maxY: 0, levens: 3, stenen: 0, dood: false, valSnel: 0, combo: 0, comboT: 0, stil: 0,
+    reeks: 0, landT: 9, buk: false, lang: false, stamp: null, stampT: 0, achter: false, kijk: new THREE.Vector3(1, 0, 0),
+    flip: 1, voor: 1, rug: 0, knipper: 0, au: 0, wind: 0 });
+}
+
+// ------------------------------------------------------------------ invoer
+const toets = new Set();
+let springHoud = false, bukHoud = false, bukDruk = 0;
+function spring(aan) { if (aan && !springHoud) S.buffer = 0.13; springHoud = aan; }
+function buk(aan) { if (aan && !bukHoud) bukDruk = 0.12; bukHoud = aan; }
+const SPRINGTOETS = ['Space', 'KeyK'], BUKTOETS = ['ShiftLeft', 'ShiftRight', 'KeyC', 'KeyJ'];
+addEventListener('keydown', e => {
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  toets.add(e.code);
+  if (SPRINGTOETS.includes(e.code)) spring(true);
+  if (BUKTOETS.includes(e.code)) buk(true);
+  if (e.code === 'KeyM') zetMuziek(!muziekAan);
+  if (e.code === 'Escape') toonInstel(instEl.classList.contains('verborgen'));
+});
+addEventListener('keyup', e => {
+  toets.delete(e.code);
+  if (SPRINGTOETS.includes(e.code)) spring(false);
+  if (BUKTOETS.includes(e.code)) buk(false);
+});
+addEventListener('blur', () => { toets.clear(); spring(false); buk(false); });
+
+const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+const stickEl = document.getElementById('stick'), stickKnop = document.getElementById('stickKnop');
+for (const [id, f] of [['springKnop', spring], ['bukKnop', buk]]) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); el.classList.add('in'); f(true); });
+  const los = () => { el.classList.remove('in'); f(false); };
+  el.addEventListener('pointerup', los); el.addEventListener('pointercancel', los);
+}
+// camera: met de muis slepen (overal) of op een scherm rechts slepen; scrollen = in- en uitzoomen
+const cam = { yaw: 0, pitch: 0.5, dist: 11.5, hand: 9, x: 0, z: 0 };
+const sleep = { id: null, x: 0, y: 0 };
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || e.clientX > innerWidth * 0.45) {
+    if (sleep.id === null) {
+      Object.assign(sleep, { id: e.pointerId, x: e.clientX, y: e.clientY });
+      if (e.pointerType === 'mouse') { try { const r = renderer.domElement.requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {} }
+      try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
+    }
+    return;
+  }
+  if (stick.id !== null) return;
+  Object.assign(stick, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
+  stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px'; stickKnop.style.transform = '';
+  stickEl.classList.remove('verborgen');
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId === sleep.id) {
+    const f = e.pointerType === 'mouse' ? 1 : 1.4, vast = document.pointerLockElement === renderer.domElement;
+    // met de muis vast in het midden: de beweging zelf (movementX/Y), anders het verschil met de vorige plek
+    const dx = vast ? e.movementX : e.clientX - sleep.x, dy = vast ? e.movementY : e.clientY - sleep.y;
+    cam.yaw -= dx * 0.005 * f;
+    cam.pitch = klem(cam.pitch + dy * 0.004 * f, 0.08, 1.3);
+    sleep.x = e.clientX; sleep.y = e.clientY; cam.hand = 0;
+    return;
+  }
+  if (e.pointerId !== stick.id) return;
+  let dx = (e.clientX - stick.ox) / 50, dy = (e.clientY - stick.oy) / 50;
+  const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+  stick.x = dx; stick.y = dy; stickKnop.style.transform = `translate(${dx * 34}px,${dy * 34}px)`;
+});
+const stickLos = e => {
+  if (e.pointerId === sleep.id) { sleep.id = null; if (document.pointerLockElement) document.exitPointerLock(); }
+  if (e.pointerId !== stick.id) return;
+  stick.id = null; stick.x = stick.y = 0; stickEl.classList.add('verborgen');
+};
+renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); cam.dist = klem(cam.dist * (1 + e.deltaY * 0.001), 6, 20); }, { passive: false });
+addEventListener('pointerup', stickLos); addEventListener('pointercancel', stickLos);
+
+function invoer() {
+  let x = 0, z = 0;
+  if (toets.has('ArrowLeft') || toets.has('KeyA')) x -= 1;
+  if (toets.has('ArrowRight') || toets.has('KeyD')) x += 1;
+  if (toets.has('ArrowUp') || toets.has('KeyW')) z -= 1;
+  if (toets.has('ArrowDown') || toets.has('KeyS')) z += 1;
+  x += stick.x; z += stick.y;
+  const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
+  // lopen gaat altijd ten opzichte van de camera
+  const c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw);
+  return new THREE.Vector3(x * c + z * sn, 0, -x * sn + z * c);
+}
+
+// ------------------------------------------------------------------ botsen (speler als doos tegen alle blokken)
+const E = 1e-4;
+function spelerBox(p = S.pos) { return { minX: p.x - R, maxX: p.x + R, minY: p.y, maxY: p.y + H, minZ: p.z - R, maxZ: p.z + R }; }
+function raaktS(b, s) {
+  if (!raakt(b, s.box)) return false;
+  if (!s.rond) return true;
+  const px = (b.minX + b.maxX) / 2, pz = (b.minZ + b.maxZ) / 2, p = s.mesh.position, rr = s.rond + (b.maxX - b.minX) / 2;
+  return (px - p.x) ** 2 + (pz - p.z) ** 2 < rr * rr - 1e-4;
+}
+const raakt = (a, o) => a.maxX > o.minX + E && a.minX < o.maxX - E && a.maxY > o.minY + E && a.minY < o.maxY - E && a.maxZ > o.minZ + E && a.minZ < o.maxZ - E;
+let geland = null, muurRaak = null;
+function beweeg(as, d) {
+  if (!d) return;
+  S.pos[as] += d;
+  for (const s of solids) {
+    if (!s.aan) continue;
+    const o = s.box;
+    if (!raaktS(spelerBox(), s)) continue;
+    // opstapje: lopend tegen iets tot 0,6 m hoog? Dan stap je er vanzelf op (pianotrap, randjes)
+    if (as !== 'y' && (S.grond || S.coyote > 0) && o.maxY - S.pos.y > 0.001 && o.maxY - S.pos.y <= 0.62 && S.vel.y <= 0.5) {
+      const oudY = S.pos.y; S.pos.y = o.maxY + 0.002;
+      if (!solids.some(q => q.aan && raaktS(spelerBox(), q))) {
+        if (s.noot !== undefined) { klank('piano', s.noot); s.dip = 0.25; }
+        continue;
+      }
+      S.pos.y = oudY;
+    }
+    if (as === 'y') {
+      if (d < 0) { S.pos.y = o.maxY; S.vel.y = 0; geland = s; }
+      else { S.pos.y = o.minY - H; S.vel.y = 0; if (s.soort === 'kist') breekKist(s); }
+    } else if (s.rond) {   // rond: naar buiten duwen, weg van het midden
+      const p = s.mesh.position; let vx = S.pos.x - p.x, vz = S.pos.z - p.z, l = Math.hypot(vx, vz);
+      if (l < 1e-4) { vx = 1; vz = 0; l = 1; }
+      vx /= l; vz /= l;
+      S.pos.x = p.x + vx * (s.rond + R + 0.002); S.pos.z = p.z + vz * (s.rond + R + 0.002);
+      const vn = S.vel.x * vx + S.vel.z * vz;
+      if (vn < 0) { S.vel.x -= vx * vn; S.vel.z -= vz * vn; }
+      muurRaak = { s, n: new THREE.Vector3(vx, 0, vz) };
+    } else {
+      const min = as === 'x' ? o.minX : o.minZ, max = as === 'x' ? o.maxX : o.maxZ;
+      S.pos[as] = d > 0 ? min - R : max + R;
+      S.vel[as] = 0;
+      const n = new THREE.Vector3(); n[as] = d > 0 ? -1 : 1;
+      muurRaak = { s, n };
+    }
+  }
+}
+function vrijBoven(s, n) {
+  const p = S.pos.clone().addScaledVector(n, -0.6); p.y = s.box.maxY + 0.02;
+  const b = spelerBox(p);
+  return !solids.some(o => o.aan && raaktS(b, o));
+}
+function breekKist(s) {
+  if (!s.aan) return;
+  s.aan = false; scene.remove(s.mesh);
+  const m = s.mesh.position.clone(); m.y -= 0.5;
+  stoot(m, 22, [K.ZON, K.KORAAL, K.CREAM, K.INK], 5, 6, 1.2);
+  for (let i = 0; i < 3; i++) maakSteen(m.x + (i - 1) * 0.9, m.y + 1.3 + i * 0.15, m.z);
+  klank('kist');
+  melding('Kist open!');
+}
+function raak(richting) {
+  if (S.onkw > 0 || S.dood || inst.god) return;
+  S.levens--; S.onkw = 1.4; S.hang = S.klim = null; S.grond = null; S.stamp = null; S.lang = false; S.au = 0.6;
+  S.vel.set(richting.x * 7, 9, richting.z * 7); S.slot = 0.25; S.combo = 0;
+  schud = 0.6; stoot(S.pos.clone().setY(S.pos.y + 1.2), 18, [K.KORAAL, K.INK, K.CREAM], 5, 5, 1.2);
+  klank('au'); harten();
+  if (S.levens <= 0) einde();
+}
+function salto(richt, duur = 0.42) { S.salto = 1; S.saltoRicht = richt; S.saltoDuur = duur; }
+function muurSprong(n) {
+  S.vel.set(n.x * 8.2, SPRONGEN[0] * 0.98, n.z * 8.2); S.slot = 0.2; S.muurT = 0; S.hang = null; S.extra = 1; S.lang = false;
+  S.afgekapt = false; S.buffer = 0; S.platt = 1.2; S.kijk.copy(n); klank('muur');
+  salto(1, 0.38);
+  stoot(S.pos.clone().addScaledVector(n, -R).setY(S.pos.y + 1), 10, [K.CREAM, K.MINT], 2.5, 2, 0.9, 0.3);
+}
+
+// ------------------------------------------------------------------ spel-lus
+let speelt = false, tijd = 0, kegelTimer = 4, focus = new THREE.Vector3(), camX = 0, schud = 0, record = 0, recordGemeld = false;
+const meld = document.getElementById('melding'); let meldT = 0;
+function melding(t) { if (!t) return; meld.textContent = t; meld.classList.add('aan'); meldT = 1.3; }
+
+function update(dt) {
+  tijd += dt;
+  // blokken bewegen
+  for (const s of solids) {
+    const oud = s.mesh.position.clone();
+    if (s.soort === 'beweeg') { s.t += dt; s.mesh.position[s.as || 'x'] = s.basis[s.as || 'x'] + Math.sin(s.t * s.snel + s.ph) * s.amp; }
+    if (s.op) { s.mesh.position.x += s.op.dv.x; s.mesh.position.z += s.op.dv.z; if (!s.op.aan) { s.aan = false; s.mesh.visible = false; } }
+    if (s.brok >= 0) {
+      s.brok += dt;
+      if (s.brok < 0.5) s.mesh.position.x = s.basis.x + Math.sin(s.brok * 70) * 0.06;
+      else if (s.brok < 3.2) { s.aan = false; s.vy += ZWAARTE * 0.6 * dt; s.mesh.position.y += s.vy * dt; }
+      else {   // na een paar seconden komt hij terug op zijn plek
+        s.brok = -1; s.vy = 0; s.aan = true; s.terug = 0.45;
+        s.mesh.position.copy(s.basis); s.mesh.scale.setScalar(0.01);
+        if (s.basis.distanceTo(S.pos) < 30) {
+          stoot(s.basis.clone().setY(s.basis.y + 0.2), 14, [K.BUBBLEGUM, K.CREAM, K.ZON], 3, 3, 0.9, 0.4);
+          klank('terug');
+        }
+      }
+    }
+    if (s.terug > 0) {   // terugploppen met een klein veereffect
+      s.terug = Math.max(0, s.terug - dt);
+      const u = 1 - s.terug / 0.45, v = u >= 1 ? 1 : 1 + Math.sin(u * Math.PI * 2.2) * (1 - u) * 0.35 - (1 - u) * (1 - u) * 0.9;
+      s.mesh.scale.setScalar(Math.max(0.01, v));
+    }
+    if (s.veer > 0) { s.veer -= dt; s.mesh.scale.y = 1 - 0.35 * Math.sin(Math.PI * klem(1 - s.veer / 0.3, 0, 1)); }
+    if (s.balk) s.balk.m.rotation.y += s.balk.snel * dt;
+    if (s.draai) s.mesh.rotation.y += s.draai * dt;                                                  // draaitafel
+    if (s.rad) { const r = s.rad, a = s.radHoek + r.hoek; s.mesh.position.set(r.c.x + r.dir.x * Math.cos(a) * r.R, r.c.y + Math.sin(a) * r.R - 0.6, r.c.z + r.dir.z * Math.cos(a) * r.R); }   // gondel
+    if (s.strepen) s.strepen.forEach((st, i) => { const L = Math.max(s.w, s.d) - 0.4, u = ((i / 6 * L + tijd * 3.2 * Math.sign(s.band.x + s.band.z) * (Math.abs(s.band.x) > 0 ? 1 : 1)) % L + L) % L - L / 2; if (Math.abs(s.band.x) > 0) st.position.x = u; else st.position.z = u; });
+    if (s.lift) { s.t += dt; s.mesh.position.y = s.basis.y + s.lift.amp * (1 + Math.sin(s.t * s.lift.snel + s.lift.ph)); }   // ballon
+    if (s.maatGroep !== undefined) {   // maatplatforms: om de twee tellen aan of uit, vlak voor het wisselen knipperen
+      const fase = beat / 2, aan = (Math.floor(fase) + s.maatGroep) % 2 === 0, rest = 1 - (fase - Math.floor(fase));
+      s.aan = aan;
+      const knip = aan && rest < 0.22 && Math.floor(rest * 30) % 2 === 0;
+      const doel = aan ? (knip ? 0.75 : 1 + 0.06 * kickPuls) : 0.12;
+      s.schaal = (s.schaal || 1) + (doel - (s.schaal || 1)) * Math.min(1, dt * 18);
+      s.mesh.scale.set(aan ? 1 : 0.85, s.schaal, aan ? 1 : 0.85);
+    }
+    if (s.dip > 0) { s.dip = Math.max(0, s.dip - dt); s.mesh.scale.y = 1 - 0.25 * Math.sin(Math.PI * s.dip / 0.25); }   // pianotoets zakt even in
+    if (s.soort === 'muur') s.mesh.scale.set(1 + 0.04 * kickPuls, 1, 1 + 0.04 * kickPuls);          // speakers pompen
+    else if (s.soort === 'veer' && s.veer <= 0) s.mesh.scale.y = 1 - 0.07 * kickPuls;                 // trommels veren
+    s.dv.copy(s.mesh.position).sub(oud);
+    zetBox(s);
+  }
+
+  const inp = invoer();
+  S.buffer -= dt; bukDruk -= dt; S.muurT -= dt; S.slot -= dt; S.onkw -= dt; S.landT += dt; S.au -= dt;
+  const hor = Math.hypot(S.vel.x, S.vel.z);
+
+  if (S.klim) {
+    const k = S.klim; k.t += dt / 0.32;
+    k.van.add(k.s.dv); k.naar.add(k.s.dv);
+    const u = klem(k.t, 0, 1);
+    S.pos.lerpVectors(k.van, k.naar, u); S.pos.y = lerp(k.van.y, k.naar.y, Math.min(1, u * 1.6));
+    if (k.t >= 1) { S.klim = null; S.grond = k.s; S.vel.set(0, 0, 0); S.landT = 0; }
+  } else if (S.hang) {
+    const hg = S.hang; S.pos.add(hg.s.dv); S.vel.set(0, 0, 0);
+    if (!hg.s.aan) S.hang = null;
+    else if (S.buffer > 0) {
+      S.buffer = 0;
+      if (inp.dot(hg.n) > 0.5) muurSprong(hg.n);
+      else {
+        S.klim = { s: hg.s, t: 0, van: S.pos.clone(), naar: S.pos.clone().addScaledVector(hg.n, -0.75).setY(hg.s.box.maxY) };
+        S.hang = null; klank('klim');
+      }
+    } else if (inp.dot(hg.n) > 0.6 || bukDruk > 0) { S.los += dt; if (S.los > 0.14 || bukDruk > 0) { S.hang = null; bukDruk = 0; S.pos.addScaledVector(hg.n, 0.08); S.slot = 0.15; klank('los'); } }
+    else S.los = 0;
+  } else if (S.stamp === 'draai') {
+    S.vel.set(0, 0, 0); S.stampT -= dt;
+    if (S.stampT <= 0) { S.stamp = 'val'; S.vel.y = -32; }
+  } else {
+    // bukken op de grond (een bukdruk op de grond is nooit een stamp)
+    const wasBuk = S.buk;
+    S.buk = !!S.grond && bukHoud;
+    if (S.buk && !wasBuk) klank('buk');
+    if (S.grond || S.coyote > 0) bukDruk = 0;
+    // sturen
+    if (S.slot <= 0 && S.stamp !== 'val') {
+      if (S.lang) {
+        if (inp.lengthSq() > 0.01) {
+          const dir = new THREE.Vector3(S.vel.x, 0, S.vel.z).normalize().lerp(inp.clone().normalize(), dt * 2).normalize().multiplyScalar(hor);
+          S.vel.x = dir.x; S.vel.z = dir.z;
+        }
+      } else {
+        // Rennen zoals in Mario 64/Odyssey: stick helemaal duwen is rennen. Op het toetsenbord (geen half indrukken) ga je
+        // na een halve seconde in dezelfde richting vanzelf rennen; omdraaien of loslaten is weer lopen.
+        const kracht = inp.length(), richting = kracht > 0.1 ? inp.clone().normalize() : null;
+        if (richting && kracht > 0.85 && (!S.renRichting || richting.dot(S.renRichting) > 0.7)) S.renT += dt; else S.renT = 0;
+        if (richting) S.renRichting = richting;
+        S.rent = S.grond ? S.renT > 0.45 : S.rent;                                     // in de lucht houd je je vaart
+        const max = S.buk ? 2.2 : S.rent ? REN : SNEL;
+        // strak: snel op snelheid, meteen stoppen als je loslaat, en goed sturen in de lucht
+        const acc = (S.grond ? (S.buk ? 12 : kracht < 0.1 ? 95 : 80) : 34) * dt;
+        S.vel.x += klem(inp.x * max - S.vel.x, -acc, acc);
+        S.vel.z += klem(inp.z * max - S.vel.z, -acc, acc);
+      }
+    }
+    S.vel.y += ZWAARTE * dt;
+    for (const l of liften) {   // ufo-lift: in de straal word je omhoog gezogen en blijf je bovenin zweven
+      if (Math.hypot(S.pos.x - l.x, S.pos.z - l.z) < l.r && S.pos.y > l.y0 - 0.5 && S.pos.y < l.y1 + 0.5 && !S.stamp) {
+        S.vel.y = S.pos.y < l.y1 - 0.6 ? Math.max(S.vel.y, 6.5) : Math.max(S.vel.y, -0.5) * 0.6; S.extra = 1;
+        if (!S.inLift) { S.inLift = true; klank('lift'); }
+      } else if (S.inLift && Math.hypot(S.pos.x - l.x, S.pos.z - l.z) >= l.r) S.inLift = false;
+    }
+    if (!springHoud && S.vel.y > 0 && !S.afgekapt) { S.vel.y *= 0.5; S.afgekapt = true; }
+    // langs een muur glijden
+    if (S.muurN && S.muurT > 0.1 && S.vel.y < -3.5 && inp.dot(S.muurN) < -0.3 && !S.stamp) {
+      S.vel.y = -3.5; S.glijT = (S.glijT || 0) - dt; if (S.glijT <= 0) { S.glijT = 0.2; S.glijN = (S.glijN || 0) + 1; klank('glij', S.glijN); }
+    } else S.glijN = 0;
+    // stampen: bukken in de lucht
+    if (!S.grond && bukDruk > 0 && !S.stamp) {
+      bukDruk = 0; S.stamp = 'draai'; S.stampT = 0.24; S.lang = false; S.vel.set(0, 0, 0); salto(S.flip, 0.24); klank('stamp');
+    }
+    // springen
+    if (S.buffer > 0 && S.stamp !== 'val') {
+      if (S.grond || S.coyote > 0) {
+        S.grond = null; S.coyote = 0; S.buffer = 0; S.afgekapt = false; S.achter = false;
+        if ((S.buk || bukHoud) && hor > 3.2) {                         // verre sprong
+          const dir = new THREE.Vector3(S.vel.x, 0, S.vel.z).normalize();
+          S.vel.set(dir.x * LANG, 8.6, dir.z * LANG); S.lang = true; S.afgekapt = true; S.reeks = 0;
+          klank('verre'); stof(S.pos, 8); S.platt = 1.15;
+        } else if (S.buk || bukHoud) {                                 // achterwaartse salto
+          S.vel.set(-S.kijk.x * 3.2, ACHTER, -S.kijk.z * 3.2); S.afgekapt = true; S.achter = true; S.reeks = 0; S.slot = 0.3;
+          salto(-1, 0.6); klank('achter'); stof(S.pos, 8); S.platt = 1.3;
+        } else {                                                       // gewone sprong, twee, drie
+          S.reeks = (S.landT < 0.2 && hor > 3 && S.reeks < 3) ? S.reeks + 1 : 1;
+          S.vel.y = SPRONGEN[S.reeks - 1]; S.platt = 1.2 + S.reeks * 0.05;
+          klank(['sprong', 'sprong2', 'sprong3'][S.reeks - 1]); stof(S.pos, 4 + S.reeks * 2);
+          if (S.reeks === 2) salto(S.flip, 0.5);
+          if (S.reeks === 3) { salto(S.flip, 0.7); feest(S.pos.clone().setY(S.pos.y + 0.5)); melding('Driesprong!'); S.feest = 2.4; }
+        }
+      } else if (S.muurT > 0 && S.muurN) muurSprong(S.muurN);
+      else if (S.extra > 0) {
+        S.vel.y = SPRONG2; S.extra--; S.buffer = 0; S.afgekapt = false; salto(S.flip); klank('dubbel');
+        stoot(S.pos.clone().setY(S.pos.y + 0.2), 12, [K.ZON, K.CREAM], 3, -0.5, 0.8, 0.2, true);
+      }
+    }
+    if (S.grond && S.grond.aan) {
+      S.pos.add(S.grond.dv);
+      if (S.grond.band) S.pos.addScaledVector(S.grond.band, dt);   // lopende band
+      if (S.grond.draai) {   // de draaitafel neemt je mee rond
+        const c = S.grond.mesh.position, a = S.grond.draai * dt, dx = S.pos.x - c.x, dz = S.pos.z - c.z;
+        S.pos.x = c.x + dx * Math.cos(a) + dz * Math.sin(a); S.pos.z = c.z - dx * Math.sin(a) + dz * Math.cos(a);
+      }
+    }
+    // bewegen in kleine stapjes
+    geland = null; muurRaak = null;
+    const stappen = S.stamp === 'val' ? 4 : 2, st = dt / stappen;
+    for (let i = 0; i < stappen; i++) { beweeg('x', S.vel.x * st); beweeg('z', S.vel.z * st); beweeg('y', S.vel.y * st); }
+    const wasLucht = !S.grond;
+    if (!geland) S.valSnel = Math.max(0, -S.vel.y);
+    S.grond = geland;
+    if (S.grond) {
+      S.coyote = 0.1; S.extra = 1; S.muurN = null; S.lang = false; S.achter = false;
+      const g = S.grond;
+      if (wasLucht) {
+        S.landT = 0;
+        S.platt = klem(1 - S.valSnel * 0.022, 0.6, 0.85);
+        if (S.stamp !== 'val') klank(g.soort === 'beweeg' || g.soort === 'brokkel' ? 'plaat' : g.soort === 'muur' ? 'speaker' : 'land', S.valSnel);
+        stof(S.pos, 4 + Math.floor(S.valSnel / 2)); if (S.valSnel > 18) { schud = Math.max(schud, 0.15); }
+        if (S.stamp === 'val') {
+          S.stamp = null; S.platt = 0.55; schud = Math.max(schud, 0.35);
+          stoot(S.pos.clone().setY(S.pos.y + 0.15), 24, [K.CREAM, K.ZON, K.BUBBLEGUM], 6, 0.5, 1.1, 0.2, true);
+          klank('stampLand');
+          if (g.soort === 'kist') { breekKist(g); S.grond = null; S.vel.y = 9; }
+          else if (g.soort === 'brokkel') g.brok = 0.5;
+          else if (g.soort === 'veer') { S.vel.y = SPRONGEN[0] * 2.15; g.veer = 0.3; S.grond = null; S.afgekapt = true; salto(S.flip, 0.9); feest(S.pos.clone()); klank('mega'); melding('Mega-stuiter!'); S.feest = 2.4; }
+        }
+      }
+      if (S.grond === g) {
+        if (g.soort === 'veer' && g.knop) klank('knop', g.knop === 'knopA' ? 0 : 1);
+        if (g.soort === 'bumper') { S.vel.y = SPRONGEN[0] * 1.3; S.grond = null; klank('bumper'); }
+        if (g.soort === 'veer') {
+          S.vel.y = SPRONGEN[0] * 1.6; S.grond = null; S.afgekapt = true; g.veer = 0.3; salto(S.flip, 0.55); klank('veer');
+          stoot(S.pos.clone(), 16, [K.ZON, K.KORAAL, K.BUBBLEGUM], 4, 6, 1);
+        } else if (g.soort === 'wolk' && wasLucht && !bukHoud) {   // wolk: stuiteren
+          S.vel.y = SPRONGEN[0] * 1.2; S.grond = null; S.afgekapt = true; klank('wolk'); stoot(S.pos.clone(), 10, [K.CREAM, K.BUBBLEGUM], 3, 2, 1, 0.3);
+          S.veilig = g; S.veiligY = g.box.maxY;
+        } else if (g.soort === 'brokkel') { if (g.brok < 0) { g.brok = 0; klank('brokkel'); stoot(S.pos.clone(), 10, [K.BUBBLEGUM, K.CREAM], 2, 1, 1.1); } }
+        else if (g.soort !== 'kist') {
+          if (g.noot !== undefined && wasLucht) { klank('piano', g.noot); g.dip = 0.25; }
+          if (g.piekNr && g.piekNr > S.piek) {   // een nieuwe piek: voortgang onthouden
+            S.piek = g.piekNr; bewaarPiek(g.piekNr, g.box.maxY); S.levens = 3; harten();
+            melding('Piek ' + g.piekNr + '!'); klank('feest'); S.feest = 4;
+            for (let i = 0; i < 3; i++) setTimeout(() => feest(S.pos.clone().setY(S.pos.y + 2.5)), i * 180);
+          }
+          if (g.maatGroep === undefined && !g.lift) { S.veilig = g; S.veiligY = g.box.maxY; }
+        }
+        S.maxY = Math.max(S.maxY, S.pos.y);
+      }
+    } else S.coyote -= dt;
+    // muur: glijden, springen en randjes pakken
+    if (muurRaak && !S.grond && S.stamp !== 'val') {
+      if (S.muurT <= 0) klank('raakMuur');
+      S.muurN = muurRaak.n; S.muurT = 0.14; S.lang = false;
+      if (muurRaak.s.bumper) {   // flipperbumper: wegkaatsen
+        S.vel.set(muurRaak.n.x * 13, 7, muurRaak.n.z * 13); S.slot = 0.3; klank('bumper'); S.muurN = null;
+        const b = muurRaak.s; b.mesh.scale.set(1.25, 1, 1.25); setTimeout(() => b.mesh.scale.set(1, 1, 1), 120);
+        stoot(S.pos.clone().setY(S.pos.y + 1), 10, [K.ZON, K.BUBBLEGUM], 4, 2, 0.8);
+      }
+      const top = muurRaak.s.box.maxY, hand = S.pos.y + H;
+      if (S.vel.y <= 1.5 && top >= hand - 0.85 && top <= hand + 0.4 && muurRaak.s.soort !== 'brokkel' && vrijBoven(muurRaak.s, muurRaak.n)) {
+        S.hang = { s: muurRaak.s, n: muurRaak.n }; S.los = 0; S.pos.y = top - H + 0.12; S.vel.set(0, 0, 0); S.extra = 1; S.salto = 0;
+        S.kijk.copy(muurRaak.n).negate(); klank('hang');
+      }
+    }
+  }
+
+  // balken, stenen, kegels
+  const mid = S.pos.clone(); mid.y += 1;
+  for (const s of solids) if (s.balk && s.aan) {
+    const p = s.mesh.position, a = s.balk.m.rotation.y, half = s.balk.l / 2;
+    if (S.pos.y > p.y + 0.98 || S.pos.y + H < p.y + 0.25) continue;
+    const dx = Math.cos(a), dz = -Math.sin(a);
+    const t = klem((S.pos.x - p.x) * dx + (S.pos.z - p.z) * dz, -half, half);
+    const qx = p.x + dx * t, qz = p.z + dz * t, ax = S.pos.x - qx, az = S.pos.z - qz, l = Math.hypot(ax, az);
+    if (l < R + 0.3) raak(new THREE.Vector3(ax / (l || 1), 0, az / (l || 1)));
+  }
+  for (const st of stenen) {
+    if (st.weg >= 0) { st.weg += dt; st.m.scale.setScalar(1 + st.weg * 5); st.m.position.y += dt * 4; if (st.weg > 0.2) st.m.visible = false; continue; }
+    st.m.rotation.y += dt * 2.5; st.m.position.y = st.y + Math.sin(tijd * 3 + st.y) * 0.12; st.m.scale.setScalar(1 + 0.28 * kickPuls);
+    if (st.m.position.distanceTo(mid) < 1.1) {
+      st.weg = 0;
+      S.combo = S.comboT > 0 ? S.combo + 1 : 1; S.comboT = 3.5;
+      S.stenen += S.combo;
+      klank('steen', S.combo - 1);
+      stoot(st.m.position.clone(), 14, [K.ZON, K.CREAM, K.ZON], 3.5, 3, 0.8, 0.4);
+      if (S.combo > 1) melding('Combo x' + S.combo + '!');
+    }
+  }
+  S.comboT -= dt;
+  kastScherm(dt);
+  for (const r of raderen) { r.hoek += r.w * dt; r.draai.rotation.z = r.hoek; }
+  for (const k of kanonnen) {   // in het kanon lopen: met een knal weggeschoten, precies op het eiland verderop
+    if (S.kanonCool > 0) continue;
+    if (S.grond && Math.hypot(S.pos.x - k.x, S.pos.z - k.z) < 1.1 && Math.abs(S.pos.y - k.y) < 0.5) {
+      const T = 1.15, d = k.doel.clone().sub(S.pos);
+      S.vel.set(d.x / T, d.y / T - 0.5 * ZWAARTE * T, d.z / T); S.grond = null; S.slot = T * 0.85; S.afgekapt = true; S.lang = false; S.kanonCool = 2;
+      salto(S.flip, 0.9); klank('kanon'); schud = 0.4; stoot(new THREE.Vector3(k.x, k.y + 2.6, k.z), 24, [K.CREAM, K.INK, K.ZON], 4, 6, 1.2);
+      k.m.scale.set(1.15, 0.85, 1.15); setTimeout(() => k.m.scale.set(1, 1, 1), 150);
+    }
+  }
+  S.kanonCool = (S.kanonCool || 0) - dt;
+  for (const kr of krachten) {
+    if (kr.weg >= 0) { kr.weg += dt; kr.m.scale.setScalar(Math.max(0.01, 1 - kr.weg * 4)); continue; }
+    kr.m.rotation.y += dt * 2; kr.m.position.y = kr.y + Math.sin(tijd * 2) * 0.2 + 0.25 * kickPuls;
+    if (kr.m.position.distanceTo(mid) < 1.3) { kr.weg = 0; S.paraplu = 10; melding('Paraplu!'); klank('kist'); }
+  }
+  if (S.paraplu > 0) { S.paraplu -= dt; if (S.vel.y < -3.2 && !S.stamp) S.vel.y = -3.2; }   // langzaam vallen
+  for (const p of pongBallen) {   // het muntje stuitert tussen de twee batjes heen en weer, op de maat
+    if (p.weg >= 0) { p.weg += dt; p.m.scale.setScalar(Math.max(0.01, 1 - p.weg * 5)); continue; }
+    const u = 0.5 - 0.5 * Math.cos(Math.PI * beat / 2);
+    p.m.position.lerpVectors(p.a, p.b, u); p.m.position.y += Math.abs(Math.sin(Math.PI * beat)) * 1.6; p.m.rotation.y += dt * 4;
+    if (p.m.position.distanceTo(mid) < 1.2) { p.weg = 0; S.stenen += 3; klank('steen', 4); melding('Pong! +3'); stoot(p.m.position.clone(), 14, [K.ZON, K.CREAM], 3, 3, 0.8); }
+  }
+  if (!recordGemeld && record > 5 && S.maxY > record) {
+    recordGemeld = true; melding('Nieuw record!'); klank('feest');
+    for (let i = 0; i < 3; i++) setTimeout(() => feest(S.pos.clone().setY(S.pos.y + 2.5)), i * 150);
+  }
+  if (S.maxY > 150 && !S.dood) {   // vallende stekelballen: pas vanaf 150 m, en niet te veel
+    kegelTimer -= dt;
+    if (kegelTimer <= 0) {
+      kegelTimer = lerp(9, 4.5, klem((S.maxY - 150) / 150, 0, 1)) * rnd(0.8, 1.2);
+      const m = new THREE.Mesh(kegelGeo, MAT), w = new THREE.Mesh(schaduwGeo, waarschuwMat);
+      m.position.set(S.pos.x + rnd(-2.5, 2.5), focus.y + 15, S.pos.z + rnd(-1.2, 1.2)); w.renderOrder = 1;
+      scene.add(m, w); kegels.push({ m, w, vy: -6 }); klank('kegelVal');
+    }
+  }
+  for (const k of kegels) {
+    k.vy = Math.max(k.vy + ZWAARTE * 0.4 * dt, -14); k.m.position.y += k.vy * dt; k.m.rotation.y += dt * 3; k.m.rotation.x += dt * 2;
+    const ond = grondOnder(k.m.position, 0.4);
+    k.w.visible = ond !== null; if (ond !== null) { k.w.position.set(k.m.position.x, ond + 0.03, k.m.position.z); k.w.scale.setScalar(0.8 + 0.25 * Math.sin(tijd * 20)); }
+    const tip = k.m.position.y - 0.75, dx = S.pos.x - k.m.position.x, dz = S.pos.z - k.m.position.z;
+    if (Math.hypot(dx, dz) < 0.75 && tip < S.pos.y + H && tip + 1.5 > S.pos.y) { raak(new THREE.Vector3(dx, 0, dz).normalize()); k.m.position.y = -999; }
+    if (ond !== null && tip < ond) { stoot(k.m.position.clone().setY(ond + 0.2), 8, [K.INK, K.KORAAL], 3, 3, 0.9); if (k.m.position.distanceTo(S.pos) < 18) klank('kegel'); k.m.position.y = -999; }
+  }
+  kegels = kegels.filter(k => { if (k.m.position.y < focus.y - 25) { scene.remove(k.m, k.w); return false; } return true; });
+
+  // vallen
+  if (!S.dood && (S.pos.y < S.veiligY - 11 || S.pos.y < ZEE - 0.6)) {
+    if (S.pos.y < ZEE + 2) { stoot(new THREE.Vector3(S.pos.x, ZEE + 0.3, S.pos.z), 26, [K.MINT, K.CREAM, K.MINT], 4, 8, 1.1); schud = 0.3; }
+    if (!inst.god) S.levens--; harten(); klank('zee');
+    if (S.levens <= 0) einde();
+    else {
+      const v = S.veilig.aan ? S.veilig : solids.find(s => s.aan && s.box.maxY <= S.veiligY + 0.1 && s.soort !== 'brokkel');
+      S.pos.set(v.mesh.position.x, v.box.maxY + 0.5, v.mesh.position.z); S.vel.set(0, 0, 0); S.onkw = 1.4; setTimeout(() => klank('terug'), 400);
+      S.hang = S.klim = S.stamp = null; S.lang = false;
+      melding('Nog ' + S.levens + (S.levens === 1 ? ' leven' : ' levens'));
+    }
+  }
+
+  // wereld bijbouwen en opruimen
+  while (gen.y < focus.y + 40) volgende();
+  solids = solids.filter(s => { if ((s.brok >= 0 ? s.basis.y : s.mesh.position.y) < focus.y - 30 && s !== S.veilig) { scene.remove(s.mesh); return false; } return true; });
+  stenen = stenen.filter(s => { if (s.y < focus.y - 30) { scene.remove(s.m); return false; } return true; });
+  for (let i = liften.length - 1; i >= 0; i--) if (liften[i].y1 < focus.y - 30) { scene.remove(liften[i].ufo); liften.splice(i, 1); }
+  for (let i = discoballen.length - 1; i >= 0; i--) if (discoballen[i].position.y < focus.y - 40) { scene.remove(discoballen[i]); discoballen.splice(i, 1); }
+  hud();
+}
+
+function grondOnder(p, r) {
+  let best = null;
+  for (const s of solids) {
+    if (!s.aan) continue; const o = s.box;
+    const boven = s.rond ? Math.hypot(p.x - s.mesh.position.x, p.z - s.mesh.position.z) < s.rond + r : (p.x + r > o.minX && p.x - r < o.maxX && p.z + r > o.minZ && p.z - r < o.maxZ);
+    if (boven && o.maxY <= p.y + 0.05 && (best === null || o.maxY > best)) best = o.maxY;
+  }
+  return best;
+}
+
+// ------------------------------------------------------------------ Botto laten bewegen: hij danst altijd, op de maat van de muziek
+const sym = (a, b = a) => [180 - a, b];   // armhoeken links/rechts gespiegeld (0 = vooruit, -90 = omhoog)
+const DANSEN = ['disco', 'wiegen', 'robot', 'twist', 'zwaai', 'headbang', 'moonwalk'];
+let beat = 0;
+function animeer(dt) {
+  const v = S.vel, hor = Math.hypot(v.x, v.z);
+  if (hor > 0.8 && !S.hang && !S.klim && S.slot <= 0 && !S.achter) S.kijk.set(v.x, 0, v.z).normalize();
+  S.stil = (S.grond && hor < 0.3 && !S.buk) ? S.stil + dt : 0;
+  { const n = S.grond ? dansers.find(d => d.sp.visible && Math.hypot(d.sp.position.x - S.pos.x, d.sp.position.z - S.pos.z) < 4.5 && Math.abs(d.sp.position.y - S.pos.y) < 2) : null;
+    S.nabijPas = n ? n.pas : null; }
+  // hoe staat Botto ten opzichte van de camera (zijkant, voorkant of rug)
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const zij = S.kijk.x * cy - S.kijk.z * sy, naarCam = S.kijk.x * sy + S.kijk.z * cy;
+  const flipDoel = Math.abs(zij) > 0.25 ? Math.sign(zij) : S.flip >= 0 ? 1 : -1;
+  S.flip += (flipDoel - S.flip) * Math.min(1, dt * 16);
+  const voorDoel = S.stil > 1.0 ? 1 : S.hang ? 0.2 : naarCam > 0.6 ? 0.9 : Math.abs(zij) > 0.25 ? 0 : 0.6;
+  S.voor += (voorDoel - S.voor) * Math.min(1, dt * 8);
+  const hangN = S.hang ? S.hang.n.x * sy + S.hang.n.z * cy : 0;
+  S.rug = (naarCam < -0.75 && hor > 1) || (S.hang && hangN > 0.5) ? 1 : 0;
+  S.knipper -= dt; if (S.knipper < -rnd(2.2, 4)) S.knipper = 0.12;
+  S.platt += (1 - S.platt) * Math.min(1, dt * 12);
+
+  // de maat: tel (hele tellen), f (0..1 binnen de tel), puls (klap op de tel), zw (heen en weer over twee tellen)
+  const tel = Math.floor(beat), f = beat - tel, puls = Math.pow(1 - f, 3), zw = Math.sin(Math.PI * beat), om = tel % 2;
+  const p = { buig: 1.35 + 0.12 * zw, armen: sym(28), benen: [[0, 0], [0, 0]], hoek: 0, sx: 1 / Math.sqrt(S.platt), sy: S.platt,
+    dx: 0, dy: 0, kijk: { x: 0.6, y: 0 }, knipper: S.knipper > 0, mond: 'blij', voor: S.voor, rug: S.rug, steel: 2 * zw, paraplu: S.paraplu > 0 };
+  if (S.salto > 0) S.salto = Math.max(0, S.salto - dt / S.saltoDuur);
+  const draaiing = S.salto > 0 ? S.saltoRicht * TAU * (1 - Math.pow(S.salto, 1.6)) : 0;
+  const disco = om ? [140, -62] : [-118, 40];   // om de tel de andere arm de lucht in
+
+  if (S.klim) {
+    const u = S.klim.t;
+    Object.assign(p, { armen: sym(-70 + u * 120), benen: [[-8, 18 + 10 * Math.sin(u * 6)], [6, 30]], dy: 10 - 20 * u, buig: 1.5, kijk: { x: 0.6, y: -1 } });
+  } else if (S.hang) {   // cancan aan de rand
+    const op = 30 * (1 - f);
+    Object.assign(p, { armen: [-84, -96], benen: om ? [[-6, op], [8, 0]] : [[-6, 0], [8, op]], hoek: 0.07 * zw, buig: 1.1 + 0.2 * zw, kijk: { x: 0, y: -1 }, dy: -6 });
+  } else if (S.stamp === 'draai') {
+    Object.assign(p, { armen: sym(-20), benen: [[8, 24], [14, 30]], hoek: draaiing, sy: 0.88, sx: 1.08, buig: 1.7 });
+  } else if (S.stamp === 'val') {
+    Object.assign(p, { armen: sym(-130 + 12 * Math.sin(tijd * 40)), benen: [[0, 26], [4, 30]], sy: 1.12, sx: 0.92, kijk: { x: 0, y: 1 }, mond: 'o', steel: 6 * Math.sin(tijd * 30) });
+    if (Math.random() < 0.5) stoot(S.pos.clone().setY(S.pos.y + 2.4), 1, [K.CREAM], 0.4, 2, 0.6, 0);
+  } else if (S.lang) {   // superbanaan met fladderbeentjes
+    const fl = Math.sin(TAU * beat * 2);
+    Object.assign(p, { armen: [-10 + 12 * zw, 5 - 12 * zw], benen: [[-26, 8 + 7 * fl], [-34, 16 - 7 * fl]], hoek: 1.15, buig: 0.9 + 0.2 * zw, kijk: { x: 1, y: 0 }, dy: 30 });
+  } else if (!S.grond && S.muurN && S.muurT > 0.1 && v.y < 0) {   // tegen de muur glijden en zwaaien
+    Object.assign(p, { armen: [-150, -60 + 35 * zw], benen: [[4, 6 + 16 * puls], [0, 4]], hoek: -0.12, kijk: { x: -1, y: 0 }, steel: -4 });
+    if (Math.random() < 0.35) stoot(S.pos.clone().addScaledVector(S.muurN, -R).setY(S.pos.y + 1.6), 1, [K.CREAM], 0.6, 1, 0.6, 0.2);
+  } else if (!S.grond) {
+    if (v.y > 0) Object.assign(p, { armen: disco, benen: om ? [[12, 22], [-4, 6]] : [[-4, 6], [12, 22]], kijk: { x: 0.6, y: -1 }, buig: 1.35 + 0.3 * zw });
+    else {
+      const z = Math.sin(TAU * beat);
+      Object.assign(p, { armen: [-120 + 30 * z, -60 - 30 * z], benen: [[-6, 4 + 8 * z], [8, 12 - 8 * z]], kijk: { x: 0.3, y: 1 }, mond: v.y < -17 ? 'o' : 'blij', steel: 3 * z, buig: 1.35 + 0.25 * z });
+    }
+    p.hoek = draaiing;
+    if (S.achter) p.benen = [[8, 26], [12, 30]];
+  } else if (S.buk) {
+    Object.assign(p, { sy: 0.7 * S.platt * (1 + 0.08 * puls), sx: 1.18, buig: 1.6 + 0.2 * zw, armen: sym(55 - 35 * puls), benen: [[-6, 0], [6, 0]], kijk: { x: 0.6, y: 0.6 } });
+  } else if (hor > 0.6) {   // rennen met disco-armen op de maat
+    const vorigeStap = Math.floor(S.fase / Math.PI);
+    S.fase += dt * (4 + hor * 1.7);
+    if (Math.floor(S.fase / Math.PI) !== vorigeStap) klank('stap', Math.floor(S.fase / Math.PI));
+    const z = Math.sin(S.fase), c = Math.cos(S.fase);
+    Object.assign(p, { armen: disco, benen: [[16 * z, Math.max(0, 14 * c)], [-16 * z, Math.max(0, -14 * c)]],
+      hoek: 0.1 + hor * 0.012 + 0.06 * zw, dy: -6 * Math.abs(c) - 5 * puls, buig: 1.35 + 0.15 * zw, steel: -3 * c, kijk: { x: 1, y: 0 } });
+    if (Math.random() < hor * (S.rent ? 0.04 : 0.012)) stof(S.pos, S.rent ? 2 : 1);
+  } else if (S.stil > 1.2 || (S.nabijPas && hor < 0.6)) {   // een dansje uit de gifs, of de pas van Jaimy/Jantje Willie naast hem
+    const dans = S.nabijPas && S.nabijPas !== 'spaghetti' ? S.nabijPas : DANSEN[Math.floor(beat / 8) % DANSEN.length];
+    if (dans === 'disco') Object.assign(p, { armen: disco, dy: -8 * puls, buig: 1.35 + 0.3 * zw, benen: om ? [[0, 12 * puls], [0, 0]] : [[0, 0], [0, 12 * puls]] });
+    else if (dans === 'wiegen') Object.assign(p, { buig: 1.35 + 0.8 * zw, armen: [150 - 40 * zw, 30 - 40 * zw], dy: -4 * puls, hoek: 0.08 * zw });
+    else if (dans === 'robot') {
+      const st = Math.floor(beat * 2) % 4;
+      Object.assign(p, { hoek: [-0.18, 0, 0.18, 0][st], armen: [[200, -20], [180, 0], [160, 20], [180, 0]][st].map((a, i) => i ? a - 45 : a + 45), buig: 1.0, kijk: { x: [-1, 0, 1, 0][st], y: 0 }, mond: 'zig' });
+    } else if (dans === 'twist') {
+      const t2 = Math.sin(TAU * beat);
+      Object.assign(p, { buig: 1.35 + 0.8 * t2, dx: 10 * Math.sin(TAU * beat + 1), armen: [180 - 45 * t2, 45 * t2], benen: [[6 * t2, 0], [-6 * t2, 0]] });
+    } else if (dans === 'zwaai') Object.assign(p, { armen: [150, -95 + 28 * Math.sin(tijd * 10)], dy: -4 * puls, hoek: 0.05 * zw, kijk: { x: 0, y: 0 } });
+    else if (dans === 'headbang') Object.assign(p, { dy: 12 * puls, buig: 1.35 + 0.9 * puls, armen: sym(-70), kijk: { x: 0, y: puls }, mond: 'o' });
+    else if (dans === 'moonwalk') {
+      const m = Math.sin(Math.PI * beat);
+      Object.assign(p, { dx: 30 * Math.sin(Math.PI * beat / 4), hoek: -0.12, benen: [[0, Math.max(0, m) * 18], [0, Math.max(0, -m) * 18]], armen: sym(30 + 20 * m) });
+    }
+    if (p.voor > 0.8) p.kijk.x *= 0.3;
+  } else {   // even stil: meedeinen op de tel
+    Object.assign(p, { dy: -4 * puls, armen: sym(28 - 18 * puls), buig: 1.35 + 0.15 * zw });
+  }
+  // Dansen zoals de banaan van muziekfles (dbBasisStand): op elke tel door de knieën (snel omlaag, precies op de tel
+  // het laagst, rustig weer op), gezicht knikt, steeltje zwiept, om de tel naar de andere kant leunen, op de 1 groter
+  // met de armen even omhoog. Hoe sterk hangt af van wat hij doet; bij feestjes freestyle in dubbel tempo.
+  {
+    // strak op de tel: een harde dip precies op de tel die snel terugveert, en het leunen klikt per tel om
+    const tel_ = Math.floor(beat), x = beat - tel_, opDeEen = ((tel_ % 4) + 4) % 4 === 0;
+    const klap = Math.exp(-x * 6) + (x > 0.9 ? (x - 0.9) * 3 : 0);              // vlak voor de tel al even inzakken
+    const dip = Math.min(1.3, klap * (opDeEen ? 1.35 : 1));
+    const kant = tel_ % 2 ? 1 : -1, leun = kant * (1 - 2 * Math.exp(-x * 8));   // van de ene kant naar de andere, in een flits
+    const sterk = S.grond ? (S.buk ? 0.7 : hor > 0.6 ? 0.85 : 1.15) : S.hang ? 0.7 : 0.45;
+    if (S.feest > 0 || (S.nabijPas === 'spaghetti' && S.grond && hor < 0.6)) {   // freestyle (ook als hij naast een spaghetti-danser staat)
+      S.feest -= dt;
+      const t = TAU * beat * 2;
+      p.dy += -(17 * Math.abs(Math.sin(t / 2)) - 7); p.scheef = 21 * Math.sin(t / 2); p.hoek += 0.2 * Math.sin(t / 4);
+      if (S.grond || S.stil) { p.armen = [180 - (58 + 82 * Math.sin(t / 2)), -(58 - 82 * Math.sin(t / 2 + 1.6))]; p.benen = [[0, 31 * Math.max(0, Math.sin(t / 2))], [0, 31 * Math.max(0, -Math.sin(t / 2))]]; }
+      p.knik = 0.5 + 0.5 * Math.sin(t); p.steel += 8 * Math.sin(t); p.mond = 'blij';
+    } else {
+      p.dy += 13 * dip * sterk; p.sy *= 1 - 0.11 * dip * sterk; p.sx *= 1 + 0.065 * dip * sterk;
+      p.scheef = (p.scheef || 0) + 11 * leun * sterk; p.hoek += 0.045 * leun * sterk;
+      p.knik = Math.min(1, dip) * sterk; p.steel += (16 * dip - 3) * sterk;
+      if (S.grond && !S.buk) {
+        const hee = opDeEen ? 28 * dip : 0;
+        p.armen = [p.armen[0] - 25 * leun * sterk - hee, p.armen[1] + 25 * leun * sterk - hee];
+        if (hor < 0.6 && !S.hang) p.benen = kant > 0 ? [[0, 14 * dip], [0, 0]] : [[0, 0], [0, 14 * dip]];   // stampen om en om
+      }
+    }
+  }
+  if (S.au > 0) { p.mond = 'o'; p.dx = Math.sin(tijd * 60) * 4; p.knipper = true; }
+  if (S.grond && !S.buk) p.sy *= 1 + 0.05 * puls;
+  p.sx *= Math.max(0.12, Math.abs(S.flip)) * Math.sign(S.flip || 1);
+
+  // lijndikte in het plaatje zo kiezen dat hij op het scherm even dik is als de rest
+  const afst = camera.position.distanceTo(S.pos);
+  const schermPx = SPRW / (2 * afst * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * innerHeight;
+  p.lw = klem(2 * DIK * 320 / schermPx, 2, 9);
+  tekenBotto(p); bTex.needsUpdate = true;
+
+  botto.position.copy(S.pos); bottoX.position.copy(S.pos);
+  botto.visible = !(S.onkw > 0 && Math.floor(S.onkw * 12) % 2 === 0) || S.dood;
+  const ond = grondOnder(S.pos, 0.15);
+  schaduw.visible = ond !== null && !S.dood;
+  if (ond !== null) { schaduw.position.set(S.pos.x, ond + 0.025, S.pos.z); schaduw.scale.setScalar(klem(1 - (S.pos.y - ond) * 0.06, 0.45, 1)); }
+}
+
+// ---------------- achtergrond: platte plaatjes ver weg, net als de zon. Hoe hoger je komt, hoe gekker:
+// wolken, vliegtuigjes, vliegende varkens, en in het donker sterren, ufo's met een aliens en planeten.
+const ACHT_TEX = new Map();
+function achtTex(soort, spiegel, frame) {
+  const key = soort + '|' + spiegel + '|' + frame;
+  if (ACHT_TEX.has(key)) return ACHT_TEX.get(key);
+  const breed = soort === 'wolk' || soort === 'vliegtuig', W = 256, Hh = breed ? 128 : 256, pixel = soort.startsWith('pixel');
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
+  const g = cv.getContext('2d'), lw = 7;
+  if (spiegel) { g.translate(W, 0); g.scale(-1, 1); }
+  g.lineJoin = g.lineCap = 'round';
+  const vul = (pad, kl, rand = true) => { g.beginPath(); pad(); g.fillStyle = kl; g.fill(); if (rand) { g.lineWidth = lw; g.strokeStyle = HEX.INK; g.stroke(); } };
+  const ovaal = (x, y, rx, ry, rot = 0) => () => g.ellipse(x, y, rx, ry, rot, 0, TAU);
+  const veel = pts => () => { g.moveTo(...pts[0]); pts.slice(1).forEach(p => g.lineTo(...p)); g.closePath(); };
+  if (soort === 'wolk') {
+    const bollen = [[62, 82, 34], [110, 60, 44], [162, 58, 40], [204, 82, 32], [130, 88, 36], [84, 92, 26], [180, 94, 26]];
+    for (const [x, y, r] of bollen) vul(ovaal(x, y, r + lw / 2, r + lw / 2), HEX.INK, false);
+    for (const [x, y, r] of bollen) vul(ovaal(x, y, r, r), HEX.CREAM, false);
+  } else if (soort === 'vliegtuig') {
+    vul(veel([[52, 58], [30, 18], [58, 18], [84, 58]]), HEX.KORAAL);                         // staart
+    vul(() => g.roundRect(40, 50, 170, 36, 18), HEX.CREAM);                                    // romp
+    vul(veel([[198, 52], [232, 68], [198, 84]]), HEX.KORAAL);                                  // neus
+    for (let i = 0; i < 4; i++) vul(ovaal(108 + i * 22, 64, 6, 6), HEX.BLAUW);                 // raampjes
+    vul(veel([[112, 74], [156, 74], [128, 114], [100, 114]]), HEX.KORAAL);                    // vleugel
+    vul(ovaal(236, 68, 5, frame ? 26 : 8), HEX.INK, false);                                    // propeller
+  } else if (soort === 'varken') {
+    const op = frame ? -1 : 1;
+    vul(veel([[110, 110], [80, 110 - 70 * op], [140, 112 - 50 * op]]), HEX.CREAM);           // vleugel achter
+    for (const x of [92, 120, 150, 172]) vul(() => g.roundRect(x - 9, 160, 18, 34, 6), HEX.BUBBLEGUM);   // pootjes
+    vul(ovaal(130, 140, 72, 46), HEX.BUBBLEGUM);                                               // lijf
+    g.beginPath(); g.lineWidth = 6; g.strokeStyle = HEX.INK; g.arc(54, 124, 12, 0.3, TAU * 0.8); g.stroke();   // krulstaartje
+    vul(ovaal(196, 118, 38, 36), HEX.BUBBLEGUM);                                               // kop
+    vul(veel([[178, 88], [186, 62], [204, 86]]), HEX.BUBBLEGUM);                               // oortje
+    vul(ovaal(230, 126, 15, 12), HEX.KORAAL);                                                  // snuit
+    for (const y of [122, 131]) vul(ovaal(232, y, 2.5, 3), HEX.INK, false);
+    vul(ovaal(204, 108, 5, 6), HEX.INK, false);                                                // oog
+    vul(veel([[128, 104], [100, 104 - 80 * op], [168, 106 - 60 * op]]), HEX.CREAM);           // vleugel voor
+  } else if (soort === 'ster') {
+    const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 46 : 108; pts.push([128 + Math.cos(a) * r, 138 + Math.sin(a) * r]); }
+    vul(veel(pts), HEX.ZON);
+    vul(ovaal(110, 132, 7, 9), HEX.INK, false); vul(ovaal(146, 132, 7, 9), HEX.INK, false);
+    g.beginPath(); g.lineWidth = 6; g.strokeStyle = HEX.INK; g.arc(128, 150, 14, 0.2, Math.PI - 0.2); g.stroke();
+  } else if (soort === 'ufo') {
+    g.globalAlpha = 0.35; vul(veel([[100, 150], [156, 150], [210, 256], [46, 256]]), HEX.ZON, false); g.globalAlpha = 1;   // lichtstraal
+    vul(() => g.arc(128, 118, 46, Math.PI, 0), HEX.CREAM);                                    // koepel
+    vul(ovaal(128, 104, 18, 20), HEX.MINT);                                                    // alien
+    vul(ovaal(120, 102, 5, 7), HEX.INK, false); vul(ovaal(136, 102, 5, 7), HEX.INK, false);
+    vul(ovaal(128, 128, 104, 28), HEX.KORAAL);                                                 // schotel
+    for (let i = 0; i < 5; i++) vul(ovaal(64 + i * 32, 130, 7, 7), (i + frame) % 2 ? HEX.ZON : HEX.CREAM);   // lampjes
+  } else if (soort === 'pixelmonster' || soort === 'pixelhart') {
+    // eigen 8-bit figuurtjes op een raster van 12 bij 12, met scherpe pixels
+    const MONSTER = ['....XXXX....', '..XXXXXXXX..', '.XXXXXXXXXX.', 'XXX.XXXX.XXX', 'XXX.XXXX.XXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', '.XX.XXXX.XX.',
+      frame ? 'XX..X..X..XX' : '.XX.X..X.XX.', frame ? 'X..........X' : 'XX........XX', '............', '............'];
+    const HART = ['............', '..XX....XX..', '.XXXX..XXXX.', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '..XXXXXXXX..', '...XXXXXX...', '....XXXX....', '.....XX.....', '............'];
+    const kaart = soort === 'pixelhart' ? HART : MONSTER, px = 256 / 12, kl = soort === 'pixelhart' ? HEX.KORAAL : [HEX.MINT, HEX.BUBBLEGUM, HEX.ZON][frame ? 1 : 0];
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (kaart[y][x] === 'X') { g.fillStyle = HEX.INK; g.fillRect(x * px - 3, y * px - 3, px + 6, px + 6); }
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (kaart[y][x] === 'X') { g.fillStyle = kl; g.fillRect(x * px, y * px, px, px); }
+    if (soort === 'pixelmonster') { g.fillStyle = HEX.INK; g.fillRect(4 * px, 3 * px, px, 2 * px); g.fillRect(7 * px, 3 * px, px, 2 * px); }
+  } else if (soort === 'planeet') {
+    g.beginPath(); g.lineWidth = 16; g.strokeStyle = HEX.INK; g.ellipse(128, 128, 118, 30, -0.3, Math.PI, TAU); g.stroke();
+    g.lineWidth = 9; g.strokeStyle = HEX.ZON; g.stroke();
+    vul(ovaal(128, 128, 70, 70), HEX.KORAAL);
+    g.save(); g.beginPath(); g.arc(128, 128, 66, 0, TAU); g.clip();
+    for (const y of [96, 140]) { g.fillStyle = HEX.BUBBLEGUM; g.fillRect(40, y, 180, 16); }
+    g.restore();
+    g.beginPath(); g.lineWidth = 16; g.strokeStyle = HEX.INK; g.ellipse(128, 128, 118, 30, -0.3, 0, Math.PI); g.stroke();
+    g.lineWidth = 9; g.strokeStyle = HEX.ZON; g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  if (pixel) { tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; }
+  const uit = { tex, aspect: W / Hh }; ACHT_TEX.set(key, uit);
+  return uit;
+}
+// soort, vanaf hoogte, tot hoogte, kans, grootte, snelheid (rondjes om je heen), flappen/draaien
+const ACHT_SOORTEN = [
+  ['wolk', -50, 140, 5, [12, 20], 0.02], ['vliegtuig', 15, 180, 2, [9, 12], 0.07], ['varken', 50, 260, 2, [7, 9], 0.05],
+  ['ster', 160, 1e9, 3, [4, 7], 0.008], ['ufo', 185, 1e9, 2, [8, 11], 0.06], ['planeet', 190, 1e9, 1, [14, 22], 0.004],
+  ['pixelmonster', 88, 140, 5, [7, 10], 0.05], ['pixelhart', 88, 140, 2, [4, 6], 0.03],
+];
+const achtDingen = [];
+let achtTimer = 0;
+function achtergrondDingen(dt) {
+  const h = focus.y;
+  achtTimer -= dt;
+  if (achtTimer <= 0 && achtDingen.length < 16) {
+    achtTimer = rnd(0.5, 1.8);
+    const mog = ACHT_SOORTEN.filter(x => h >= x[1] && h < x[2]), totaal = mog.reduce((a, x) => a + x[3], 0);
+    let r = Math.random() * totaal, k = mog[0];
+    for (const x of mog) { if ((r -= x[3]) <= 0) { k = x; break; } }
+    if (k) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: achtTex(k[0], false, 0).tex, alphaTest: 0.4 }));
+      const d = { sp, soort: k[0], hoek: Math.random() * TAU, straal: rnd(72, 100), y: h + rnd(-6, 36), richting: Math.random() < 0.5 ? 1 : -1,
+        snel: k[5] * rnd(0.7, 1.3), leef: rnd(45, 80), t: 0, grootte: rnd(...k[4]), key: '' };
+      sp.renderOrder = -5; scene.add(sp); achtDingen.push(d);
+    }
+  }
+  const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+  for (let i = achtDingen.length - 1; i >= 0; i--) {
+    const d = achtDingen[i];
+    d.t += dt; d.hoek += d.snel * d.richting * dt;
+    const opDeMaat = d.soort === 'ster' ? 0.25 : d.soort === 'wolk' ? 2.4 : 0.9;
+    d.sp.position.set(cam.x + Math.sin(d.hoek) * d.straal, d.y + Math.sin(d.t * 1.3 + d.hoek * 7) * 0.8 + kickPuls * opDeMaat, cam.z - Math.cos(d.hoek) * d.straal);
+    // naar welke kant vliegt hij op het scherm: dan het plaatje gespiegeld of niet
+    const spiegel = (Math.cos(d.hoek) * rx + Math.sin(d.hoek) * rz) * d.richting < 0;
+    const frame = d.soort === 'varken' || d.soort === 'ufo' || d.soort === 'pixelmonster' ? ((Math.floor(beat) % 2) + 2) % 2 : d.soort === 'vliegtuig' ? Math.floor(tijd * 14) % 2 : 0;
+    const key = spiegel + '|' + frame;
+    if (key !== d.key) { const a = achtTex(d.soort, spiegel, frame); d.sp.material.map = a.tex; d.aspect = a.aspect; d.key = key; }
+    const verschijn = Math.min(1, d.t / 1.5, (d.leef - d.t) / 1.5), puls = d.soort === 'ster' ? 1 + 0.15 * kickPuls : d.soort === 'wolk' ? 1 + 0.1 * kickPuls : 1;
+    d.sp.scale.set(d.grootte * d.aspect * verschijn * puls, d.grootte * Math.max(0.01, verschijn) * puls, 1);
+    if (d.t > d.leef || d.y < focus.y - 45 || d.y > focus.y + 70) { scene.remove(d.sp); d.sp.material.dispose(); achtDingen.splice(i, 1); }
+  }
+}
+function volgCamera(dt) {
+  const doelY = Math.max(S.pos.y, S.veiligY - 3);
+  focus.y += (doelY - focus.y) * (1 - Math.exp(-dt * 4));
+  const k = 1 - Math.exp(-dt * 6);
+  cam.x += (S.pos.x - cam.x) * k; cam.z += (S.pos.z - cam.z) * k;
+  if (toets.has('KeyQ')) { cam.yaw += dt * 2.2; cam.hand = 0; }
+  if (toets.has('KeyE')) { cam.yaw -= dt * 2.2; cam.hand = 0; }
+  cam.hand += dt;
+  // tijdens het rennen draait de camera zachtjes achter Botto aan (niet als je naar de camera toe rent)
+  const hor = Math.hypot(S.vel.x, S.vel.z);
+  if (speelt && cam.hand > 1.2 && hor > 3 && !S.hang) {
+    const doel = Math.atan2(-S.kijk.x, -S.kijk.z), d = Math.atan2(Math.sin(doel - cam.yaw), Math.cos(doel - cam.yaw));
+    if (Math.abs(d) < 1.9) cam.yaw += d * Math.min(1, dt * 0.7);
+  }
+  const ver = camera.aspect < 1 ? 1.3 : 1, gewenst = cam.dist * ver;
+  const tx = cam.x, ty = focus.y + 1.6, tz = cam.z;
+  const ux = Math.sin(cam.yaw) * Math.cos(cam.pitch), uy = Math.sin(cam.pitch), uz = Math.cos(cam.yaw) * Math.cos(cam.pitch);
+  // camerabotsing: staat er een blok tussen Botto en de camera, dan schuift de camera ervoor (snel in, rustig weer uit)
+  let vrij = gewenst;
+  for (const s of solids) {
+    if (!s.aan || s.soort === 'kist') continue;
+    const o = s.box;
+    if (tx > o.minX && tx < o.maxX && ty > o.minY && ty < o.maxY && tz > o.minZ && tz < o.maxZ) continue;   // Botto staat er zelf in
+    let t0 = 0, t1 = gewenst + 0.8, raak = true;
+    for (const [p, u, a, b] of [[tx, ux, o.minX, o.maxX], [ty, uy, o.minY, o.maxY], [tz, uz, o.minZ, o.maxZ]]) {
+      if (Math.abs(u) < 1e-6) { if (p < a || p > b) { raak = false; break; } continue; }
+      let ta = (a - p) / u, tb = (b - p) / u; if (ta > tb) [ta, tb] = [tb, ta];
+      t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) { raak = false; break; }
+    }
+    if (raak && t0 > 0.3) vrij = Math.min(vrij, t0 - 0.6);
+  }
+  vrij = Math.max(2.2, vrij);
+  cam.vrij = cam.vrij == null ? vrij : vrij < cam.vrij ? vrij : cam.vrij + (vrij - cam.vrij) * Math.min(1, dt * 2.5);
+  const d = cam.vrij;
+  camera.position.set(tx + ux * d, ty + uy * d, tz + uz * d);
+  camera.lookAt(tx, ty, tz);
+  if (schud > 0) {
+    schud = Math.max(0, schud - dt * 2);
+    camera.position.x += (Math.random() - 0.5) * schud; camera.position.y += (Math.random() - 0.5) * schud;
+  }
+  achter.position.set(tx, ZEE - 2.6 + Math.max(0, focus.y - ZEE - 45), tz);
+  // het lijnenveld schuift in stapjes van een hele lijn en een rasterstap mee, zodat de lijnen stil blijven liggen
+  // de zee draait mee als een plat plaatje: lijnen altijd dwars op de kijkrichting, in stapjes van een hele lijn mee
+  const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw), vx = Math.sin(cam.yaw), vz = Math.cos(cam.yaw);
+  const zu = Math.round((tx * rx + tz * rz) / 1.25) * 1.25, zv = Math.round((tx * vx + tz * vz) / LIJNAFSTAND) * LIJNAFSTAND;
+  zee.rotation.y = cam.yaw; zee.position.set(rx * zu + vx * zv, ZEE, rz * zu + vz * zv);
+  zeeU.uRechts.value.set(rx, rz); zeeU.uVoor.value.set(vx, vz); zeeU.uMidden.value.set(tx * rx + tz * rz, tx * vx + tz * vz);
+  zeeBodem.position.x = tx; zeeBodem.position.z = tz;
+  // Spyro: hoog boven de zee zie je de vloer niet meer; de bergen schuiven als achtergrond mee omhoog
+  const hoogBoven = focus.y - ZEE > 45;
+  zee.visible = zeeBodem.visible = !hoogBoven;
+  zeeU.uTijd.value = tijd; zeeU.uPuls.value = kickPuls; zeeBanden(); zon.scale.setScalar(1 + 0.04 * eenPuls); achtergrondDingen(dt);
+  const nacht = klem((focus.y - 165) / 60, 0, 1), disco = klem((focus.y - 38) / 10, 0, 1) * klem((96 - focus.y) / 10, 0, 1), arcade = klem((focus.y - 86) / 8, 0, 1) * klem((140 - focus.y) / 8, 0, 1);
+  for (const b of discoballen) { b.rotation.y += dt * 0.6; b.scale.setScalar(1 + 0.05 * kickPuls); }
+  scene.background.copy(lucht).lerp(discoPaars, disco * 0.7).lerp(arcadeNacht, arcade * 0.85).lerp(luchtHoog, nacht).lerp(flits, 0.07 * eenPuls); sterMat.opacity = nacht * (0.7 + 0.3 * kickPuls);
+  for (const w of wolken) {
+    const ver_ = Math.hypot(w.position.x - tx, w.position.z - tz);
+    if (w.position.y < focus.y - 20 || ver_ > 70) {
+      const a = Math.random() * TAU, r = rnd(28, 48);
+      w.position.set(tx + Math.cos(a) * r, focus.y + rnd(5, 60), tz + Math.sin(a) * r);
+    }
+    w.rotation.y = cam.yaw; w.position.x += dt * 0.6; w.scale.y = w.userData.sy || (w.userData.sy = w.scale.x); w.scale.y = w.userData.sy * (1 + 0.06 * kickPuls);
+  }
+}
+
+// ------------------------------------------------------------------ HUD en schermen
+const elH = document.getElementById('hoogte'), elS = document.getElementById('stenen'), elHart = document.getElementById('harten');
+const hartSvg = vol => `<svg class="hart ${vol ? '' : 'leeg'}" viewBox="0 0 24 22"><path d="M12 21 L2 11 C-1 7 2 1 7 2 C9.5 2.5 11 4.5 12 6 C13 4.5 14.5 2.5 17 2 C22 1 25 7 22 11 Z" fill="#ff5757" stroke="#1a1a2e" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+function harten() { elHart.innerHTML = [0, 1, 2].map(i => hartSvg(i < S.levens)).join(''); }
+let vorigeH = -1, vorigeS = -1;
+function hud() {
+  const h = Math.floor(S.maxY);
+  if (h !== vorigeH) { elH.textContent = h + ' m'; vorigeH = h; }
+  if (S.stenen !== vorigeS) { elS.textContent = 'x' + S.stenen; vorigeS = S.stenen; }
+}
+const mijlpalen = [25, 50, 100, 150, 200, 300, 400, 500];
+let volgendeMijl = 0;
+
+function leesPiek() { try { return JSON.parse(localStorage.getItem('banaan-klimt-piek')) || null; } catch { return null; } }
+function bewaarPiek(nr, y) { try { localStorage.setItem('banaan-klimt-piek', JSON.stringify({ nr, y })); } catch {} toonStartKnoppen(); }
+function toonStartKnoppen() {
+  const p = leesPiek(), knop = document.getElementById('startKnop'), opnieuw = document.getElementById('opnieuwKnop'), begin_ = document.getElementById('vanafBegin');
+  knop.textContent = p ? `Verder vanaf piek ${p.nr} (${Math.floor(p.y)} m)` : 'Spelen';
+  opnieuw.textContent = p ? `Verder vanaf piek ${p.nr}` : 'Nog een keer';
+  for (const el of document.querySelectorAll('.vanafBegin')) el.classList.toggle('verborgen', !p);
+}
+function verder() { const p = leesPiek(); p ? begin(p.y, p.nr) : begin(0); }
+function leesRecord() { try { return +localStorage.getItem('banaan-klimt-record') || 0; } catch { return 0; } }
+function schrijfRecord(v) { try { localStorage.setItem('banaan-klimt-record', v); } catch {} }
+function einde() {
+  S.dood = true; speelt = false; klank('einde');
+  const score = Math.floor(S.maxY), rec = leesRecord(), nieuw = score > rec;
+  if (nieuw) schrijfRecord(score);
+  document.getElementById('eindScore').textContent = score + ' m';
+  document.getElementById('eindTekst').textContent = (nieuw ? 'Nieuw record! ' : 'Record ' + Math.max(rec, score) + ' m. ') + S.stenen + (S.stenen === 1 ? ' edelsteen' : ' edelstenen') + ' gepakt.';
+  setTimeout(() => document.getElementById('einde').classList.remove('verborgen'), 700);
+}
+function maakAudio() {
+  if (!ac) {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); muziekGain = ac.createGain(); muziekGain.connect(ac.destination); zetMuziek(muziekAan); } catch {}
+  }
+  startMuziek();
+  ac?.resume?.();
+}
+function begin(hoogte, piekNr = 0) {
+  if (typeof hoogte !== 'number') hoogte = 0;
+  maakAudio();
+  record = leesRecord(); recordGemeld = false;
+  nieuweSpeler(nieuwWereld(hoogte, piekNr));
+  S.piek = piekNr;
+  if (hoogte) {   // verder vanaf een piek (of testen in een thema)
+    S.pos.y = S.veiligY = S.maxY = hoogte; S.zone = zoneOp(hoogte);
+    setTimeout(() => melding(piekNr ? 'Piek ' + piekNr : ZONES[S.zone].naam), 300);
+  }
+  focus.set(0, hoogte, 0); Object.assign(cam, { yaw: 0, pitch: 0.5, x: 0, z: 0, hand: 9 }); kegelTimer = 4; volgendeMijl = 0; vorigeH = vorigeS = -1;
+  harten();
+  document.getElementById('start').classList.add('verborgen'); document.getElementById('einde').classList.add('verborgen');
+  speelt = true; geluidVanaf = tijd + 1;   // de eerste seconde stil: geen start- of valgeluidje
+}
+// meteen starten: elke toets of een klik ergens op het start- of eindscherm
+function magStarten() {
+  const s = document.getElementById('start'), d = document.getElementById('einde');
+  return !s.classList.contains('verborgen') || !d.classList.contains('verborgen');
+}
+for (const id of ['start', 'einde']) document.getElementById(id).addEventListener('click', e => {
+  if (e.target.closest('.vanafBegin')) { if (!speelt) begin(0); return; }
+  if (!speelt && magStarten()) verder();
+});
+toonStartKnoppen();
+// ---------------- instellingen (pauzeert het spel zolang het scherm open is)
+let pauze = false;
+const instEl = document.getElementById('instel');
+function toonInstel(aan) {
+  instEl.classList.toggle('verborgen', !aan); pauze = aan;
+  document.getElementById('setMuziek').checked = muziekAan;
+  document.getElementById('setGeluid').checked = inst.geluid;
+  document.getElementById('setGod').checked = inst.god;
+}
+document.getElementById('instelKnop').addEventListener('click', e => { e.stopPropagation(); maakAudio(); toonInstel(true); e.currentTarget.blur(); });
+document.getElementById('instelKlaar').addEventListener('click', () => { toonInstel(false); klank('klik'); });
+for (const k of document.querySelectorAll('[data-thema]')) k.addEventListener('click', () => { toonInstel(false); begin(+k.dataset.thema + 0.001); });
+document.getElementById('setMuziek').addEventListener('change', e => zetMuziek(e.target.checked));
+document.getElementById('setGeluid').addEventListener('change', e => { inst.geluid = e.target.checked; try { localStorage.setItem('banaan-klimt-geluidjes', inst.geluid ? 'aan' : 'uit'); } catch {} piep(587, 880, 0.12); });
+document.getElementById('setGod').addEventListener('change', e => { inst.god = e.target.checked; document.getElementById('godLabel').classList.toggle('verborgen', !inst.god); if (inst.god && S.levens < 3) { S.levens = 3; harten(); } });
+
+addEventListener('keydown', e => {
+  if (!speelt && magStarten() && !['Escape', 'Tab', 'KeyM', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight'].includes(e.code)) { e.preventDefault(); verder(); }
+});
+
+// achter het startscherm staat Botto al te zwaaien
+nieuweSpeler(nieuwWereld()); S.stil = 3; harten();
+
+const klok = new THREE.Clock();
+let weg = false, testPauze = false;
+document.addEventListener('visibilitychange', () => { weg = document.hidden; klok.getDelta(); if (ac) weg ? ac.suspend() : ac.resume(); });
+function lus() {
+  requestAnimationFrame(lus);
+  if (weg || testPauze) return;
+  const dt = Math.min(klok.getDelta(), 1 / 30);
+  if (speelt && !pauze) {
+    update(dt);
+    if (volgendeMijl < mijlpalen.length && S.maxY >= mijlpalen[volgendeMijl]) {
+      melding(mijlpalen[volgendeMijl] + ' meter!'); volgendeMijl++; S.feest = 4.6; klank('feest');
+      feest(S.pos.clone().setY(S.pos.y + 2.5));
+    }
+  } else {
+    tijd += dt;
+    if (!S.dood) { S.grond = S.veilig; while (gen.y < focus.y + 40) volgende(); }
+  }
+  if (meldT > 0) { meldT -= dt; if (meldT <= 0) meld.classList.remove('aan'); }
+  muziek();
+  beat = muziekBeat(dt);
+  {   // alle zwarte lijnen kloppen mee op de kick, alle vormen wiebelen mee op de bas
+    const h_ = huidigeSectie(), fw = beat - Math.floor(beat);
+    uRand.uWiebel.value = 0.95 * Math.exp(-fw * 5.5) * (h_ && !h_.kick ? 0.35 : 1); uRand.uKlok.value = tijd;   // groot, en iets rustiger weg dan de kick zelf
+  }
+  { const h = huidigeSectie(); kickPuls = Math.exp(-(beat - Math.floor(beat)) * 13) * (h && !h.kick ? 0.35 : 1); eenPuls = ((Math.floor(beat) % 4) + 4) % 4 === 0 ? kickPuls : 0; }
+  deeltjes(dt);
+  animeer(dt);
+  tekenDansers();
+  volgCamera(dt);
+  renderer.render(scene, camera);
+}
+lus();
+window.__spel = { S, get solids() { return solids; }, renderer, test: { gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
+</script>
+</body>
+</html>
