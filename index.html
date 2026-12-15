@@ -570,8 +570,8 @@ function tekenDanser(d) {
   if (jan) vul(() => { g.moveTo(kx, ky + 12); g.quadraticCurveTo(kx - 18, ky + 4, kx - 28, ky + 20); g.quadraticCurveTo(kx - 14, ky + 16, kx, ky + 18); g.quadraticCurveTo(kx + 14, ky + 16, kx + 28, ky + 20); g.quadraticCurveTo(kx + 18, ky + 4, kx, ky + 12); }, SNOR_JAN);
   else {
     g.save(); g.beginPath(); g.ellipse(kx, ky, 44 - lw / 2, 50 - lw / 2, 0, 0, TAU); g.clip();   // binnen het hoofd
-    g.beginPath(); g.ellipse(kx, ky + 28 + klap, 27, 20, 0, 0, TAU); g.ellipse(kx, ky + 27 + klap, 21.5, 14.5, 0, 0, TAU);
-    g.fillStyle = HAAR_JAIMY; g.fill('evenodd'); g.lineWidth = lw; g.strokeStyle = HEX.INK; g.stroke(); g.restore();
+    g.beginPath(); g.ellipse(kx, ky + 28 + klap, 24, 14, 0, 0, TAU);   // een dun lijntje haar om de mond, zonder inktrand
+    g.lineWidth = 3; g.strokeStyle = HAAR_JAIMY; g.stroke(); g.restore();
   }
   if (d.tex) d.tex.needsUpdate = true;
 }
