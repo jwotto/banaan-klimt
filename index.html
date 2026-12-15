@@ -1679,14 +1679,30 @@ function routeBuigen() {   // per stuk route: de richting een beetje laten veran
   gen.fase--;
   gen.hoek = (gen.hoek ?? -Math.PI / 2) + (gen.vorm === 'slinger' ? gen.bocht * (gen.fase % 2 ? 1 : -1) : gen.bocht);
 }
-function plaatsLangs(w, d, gat, top, h) {
-  let best = null;
-  for (let i = 0; i < 10; i++) {
-    const dir = koers(0.5 + i * 0.12), dist = (Math.max(gen.w, gen.d) + Math.max(w, d)) / 2 + gat;
-    const x = gen.x + dir.x * dist, z = gen.z + dir.z * dist;
-    best = { x, z, dir };
-    if (!botst(x, top, z, w, h, d)) return best;
+// Een plek voor het volgende stuk: vrij, én niet vlak boven of onder een eerder stuk route (dan wordt het een stapel).
+// Lukt het niet rechtdoor, dan probeert hij steeds schuiner, en de route buigt die kant op mee.
+function vrijeKolom(x, z, w, d, top) {
+  let dichtst = 99;
+  for (const s of solids) {
+    if (!s.aan || s === gen.blok || s.box.maxY < top - 9 || s.box.minY > top + 5) continue;
+    const dx = Math.max(s.box.minX - (x + w / 2), (x - w / 2) - s.box.maxX, 0), dz = Math.max(s.box.minZ - (z + d / 2), (z - d / 2) - s.box.maxZ, 0);
+    dichtst = Math.min(dichtst, Math.hypot(dx, dz));
   }
+  return dichtst;
+}
+function plaatsLangs(w, d, gat, top, h) {
+  let best = null, bestAf = -1;
+  for (let i = 0; i < 16; i++) {
+    const dir = koers(0.4 + i * 0.16), dist = (Math.max(gen.w, gen.d) + Math.max(w, d)) / 2 + gat;
+    const x = gen.x + dir.x * dist, z = gen.z + dir.z * dist;
+    if (botst(x, top, z, w, h, d)) continue;
+    const af = vrijeKolom(x, z, w, d, top);
+    if (af > bestAf) { best = { x, z, dir }; bestAf = af; }
+    if (af >= 1.6) break;   // genoeg ruimte om de route heen
+  }
+  if (!best) { const dir = koers(0.4), dist = (Math.max(gen.w, gen.d) + Math.max(w, d)) / 2 + gat; best = { x: gen.x + dir.x * dist, z: gen.z + dir.z * dist, dir }; }
+  // de route gaat verder in de richting die vrij was
+  const a = Math.atan2(best.dir.z, best.dir.x); gen.hoek = (gen.hoek ?? a) + hoekVerschil(a, gen.hoek ?? a) * 0.7;
   return best;
 }
 // Vier thema's die elkaar afwisselen terwijl je klimt, elk met eigen grote stukken en een eigen manier van springen.
