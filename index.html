@@ -570,7 +570,7 @@ function tekenDanser(d) {
   if (jan) vul(() => { g.moveTo(kx, ky + 12); g.quadraticCurveTo(kx - 18, ky + 4, kx - 28, ky + 20); g.quadraticCurveTo(kx - 14, ky + 16, kx, ky + 18); g.quadraticCurveTo(kx + 14, ky + 16, kx + 28, ky + 20); g.quadraticCurveTo(kx + 18, ky + 4, kx, ky + 12); }, SNOR_JAN);
   else {
     g.save(); g.beginPath(); g.ellipse(kx, ky, 44 - lw / 2, 50 - lw / 2, 0, 0, TAU); g.clip();   // binnen het hoofd
-    const by = ky + klap; g.beginPath(); g.moveTo(kx - 24, by + 26); g.quadraticCurveTo(kx, by + 16, kx + 24, by + 26); g.bezierCurveTo(kx + 26, by + 47, kx - 26, by + 47, kx - 24, by + 26); g.closePath();   // een dun lijntje haar om de mond, zonder inktrand
+    const by = ky + klap; g.beginPath(); g.moveTo(kx - 24, by + 22); g.quadraticCurveTo(kx, by + 12, kx + 24, by + 22); g.bezierCurveTo(kx + 26, by + 47, kx - 26, by + 47, kx - 24, by + 22); g.closePath();   // een dun lijntje haar om de mond, zonder inktrand
     g.lineWidth = 5; g.strokeStyle = HAAR_JAIMY; g.stroke(); g.restore();
   }
   if (d.tex) d.tex.needsUpdate = true;
@@ -1485,7 +1485,7 @@ function maakBlok(x, top, z, w, h, d, soort = 'gewoon', kegel = true) {
   const metLijnen = (g, ...ls) => { const m = new THREE.Mesh(g.geo, MAT); for (const [geo, mat] of ls) if (geo) m.add(new LineSegments2(geo, mat)); return m; };
   if (vorm === 'rots') {
     const v = Math.floor(Math.random() * 6), a = rotsGeo(r, h, v, kegel, false);
-    hoog = metLijnen(a, [a.lijn, LIJN]); laag = new THREE.Mesh(rotsGeo(r, h, v, kegel, true).geo, MAT); rond = kegel ? r * 0.9 : r * 0.62;   // kei: alleen het midden van de bolle top
+    hoog = metLijnen(a, [a.lijn, LIJN]); laag = new THREE.Mesh(rotsGeo(r, h, v, kegel, true).geo, MAT); rond = kegel ? r * 0.9 : r * 0.78;
   } else if (vorm === 'plaat') {
     const a = plaatGeo(r, soort === 'brokkel', false);   // (de draaitafel is een reuzenplaat)
     hoog = metLijnen(a, [a.lijnC, LIJN_C], [a.lijn, LIJN]); laag = new THREE.Mesh(plaatGeo(r, soort === 'brokkel', true).geo, MAT); rond = r;
@@ -1506,7 +1506,9 @@ function maakBlok(x, top, z, w, h, d, soort = 'gewoon', kegel = true) {
   if (rond) { w = d = 2 * r; }
   mesh.position.set(x, top, z); scene.add(mesh);
   const s = { mesh, rond, w, h, d, soort, aan: true, box: {}, dv: new THREE.Vector3(), basis: new THREE.Vector3(x, top, z), t: 0, ph: Math.random() * TAU,
-    amp: rnd(1.6, 2.6), snel: rnd(0.8, 1.4), brok: -1, vy: 0, veer: 0, balk: null, op: null };
+    amp: rnd(1.6, 2.6), snel: rnd(0.8, 1.4), brok: -1, vy: 0, veer: 0, balk: null, op: null,
+    // kei: rechte zijkant tot de rand, dan schuin omhoog naar het midden, net als het plaatje (je loopt er schuin overheen)
+    profiel: soort === 'kei' && !kegel ? { t: 'lijn', h, pt: [[0, 0.78 * r], [0.68 * h, 0.78 * r], [h, 0.1 * r]] } : null };
   zetBox(s); solids.push(s);
   return s;
 }
@@ -2238,10 +2240,10 @@ function dingBotsers(naam) {
       const recht = !rot || (Math.abs(rot[0]) < 0.01 && Math.abs(rot[2]) < 0.01) || ondersteboven;
       const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, R = Math.max(sx, sz) / 2;
       // ronde vormen botsen als hun echte, gladde vorm (een draaiprofiel): je loopt een koepel of kegel schuin op en af
-      if (recht && vorm === 'kegel') uit.push({ x: cx, z: cz, top: b.max.y, h: sy, w: sx, d: sz, rond: R, profiel: { t: 'kegel', r0: ondersteboven ? 0.02 : R, r1: ondersteboven ? R : 0.02, h: sy } });
+      if (recht && vorm === 'kegel') uit.push({ x: cx, z: cz, top: b.max.y, h: sy, w: sx, d: sz, rond: R, profiel: { t: 'lijn', h: sy, pt: [[0, ondersteboven ? 0.02 : R], [sy, ondersteboven ? R : 0.02]] } });
       else if (recht && vorm === 'cil' && Math.abs(m[0] - (m[2] || m[0])) > 0.15) {
         const [r0, r1] = ondersteboven ? [m[0], m[2]] : [m[2], m[0]];
-        uit.push({ x: cx, z: cz, top: b.max.y, h: sy, w: sx, d: sz, rond: Math.max(r0, r1), profiel: { t: 'kegel', r0, r1, h: sy } });
+        uit.push({ x: cx, z: cz, top: b.max.y, h: sy, w: sx, d: sz, rond: Math.max(r0, r1), profiel: { t: 'lijn', h: sy, pt: [[0, r0], [sy, r1]] } });
       }
       else if (recht && vorm === 'bol') {
         const ry = m[1], half = extra === 'boven', h = half ? ry : 2 * ry;
@@ -2290,7 +2292,7 @@ function maakDing(naam, x, grond, z, schaal = 1, opGrond = false) {
   for (const b of dingBotsers(naam)) {
     const ox = (b.x * c + b.z * sn) * schaal, oz = (-b.x * sn + b.z * c) * schaal, dw = kwart % 2 ? b.d : b.w, dd = kwart % 2 ? b.w : b.d;
     const k = maakBotser(x + ox, top + b.top * schaal, z + oz, dw * schaal, b.h * schaal, dd * schaal, b.rond * schaal,
-      b.profiel && Object.fromEntries(Object.entries(b.profiel).map(([n, v]) => [n, typeof v === 'number' ? v * schaal : v])));
+      b.profiel && Object.fromEntries(Object.entries(b.profiel).map(([n, v]) => [n, typeof v === 'number' ? v * schaal : n === 'pt' ? v.map(q => q.map(x => x * schaal)) : v])));
     k.ouder = s; k.offset = new THREE.Vector3(ox, b.top * schaal, oz); if (D.veer) k.soort = 'veer';
     s.botsers.push(k);
   }
@@ -2457,30 +2459,44 @@ function spelerBox(p = S.pos) { return { minX: p.x - R, maxX: p.x + R, minY: p.y
 // ---- draaiprofielen (kegels, bollen, taps): de straal hangt af van de hoogte. De speler is daartegen een smalle zuil (VR).
 const VR = R * 0.6;
 const afstAs = (s, x, z) => Math.hypot(x - s.mesh.position.x, z - s.mesh.position.z);
+// Een profiel is een bol, of een lijst punten [hoogte, straal] van onder naar boven (een kegel heeft er twee).
 function profR(s, y) {
   const P = s.profiel, u = y - s.box.minY;
   if (P.t === 'bol') { const v = (u - P.c) / P.ry; return P.R * Math.sqrt(Math.max(0, 1 - v * v)); }
-  return lerp(P.r0, P.r1, klem(u / P.h, 0, 1));
+  const pt = P.pt;
+  if (u <= pt[0][0]) return pt[0][1];
+  for (let i = 1; i < pt.length; i++) if (u <= pt[i][0]) return lerp(pt[i - 1][1], pt[i][1], (u - pt[i - 1][0]) / Math.max(1e-6, pt[i][0] - pt[i - 1][0]));
+  return pt[pt.length - 1][1];
 }
 function profRmax(s, a, b) {
-  const P = s.profiel;
-  if (P.t === 'bol') { const c = s.box.minY + P.c; if (c >= a && c <= b) return P.R; }
-  return Math.max(profR(s, a), profR(s, b));
+  const P = s.profiel, y0 = s.box.minY;
+  if (P.t === 'bol') { const c = y0 + P.c; if (c >= a && c <= b) return P.R; return Math.max(profR(s, a), profR(s, b)); }
+  let m = Math.max(profR(s, a), profR(s, b));
+  for (const [y, r] of P.pt) if (y0 + y > a && y0 + y < b) m = Math.max(m, r);
+  return m;
 }
 function profTop(s, d) {   // hoogte van het bovenvlak op afstand d van de as (null: er niet boven)
   const P = s.profiel, y0 = s.box.minY;
   if (d < 0) d = 0;
   if (P.t === 'bol') return d <= P.R ? y0 + Math.min(P.h, P.c + P.ry * Math.sqrt(1 - (d / P.R) ** 2)) : null;
-  if (d <= P.r1) return y0 + P.h;
-  if (P.r0 > P.r1 && d <= P.r0) return y0 + (P.r0 - d) / (P.r0 - P.r1) * P.h;
+  const pt = P.pt;
+  if (d <= pt[pt.length - 1][1]) return y0 + pt[pt.length - 1][0];
+  for (let i = pt.length - 1; i > 0; i--) {   // van boven naar beneden: het hoogste punt waar de vorm minstens d breed is
+    const [yb, rb] = pt[i], [yo, ro] = pt[i - 1];
+    if (ro >= d) return y0 + (rb >= d ? yb : yo + (ro - d) / (ro - rb) * (yb - yo));
+  }
   return null;
 }
 function profBodem(s, d) {   // laagste punt van de onderkant op afstand d (voor je hoofd)
   const P = s.profiel, y0 = s.box.minY;
   if (d < 0) d = 0;
   if (P.t === 'bol') return d <= P.R ? y0 + Math.max(0, P.c - P.ry * Math.sqrt(1 - (d / P.R) ** 2)) : null;
-  if (d <= P.r0) return y0;
-  if (P.r1 > P.r0 && d <= P.r1) return y0 + (d - P.r0) / (P.r1 - P.r0) * P.h;
+  const pt = P.pt;
+  if (pt[0][1] >= d) return y0 + pt[0][0];
+  for (let i = 1; i < pt.length; i++) {
+    const [yo, ro] = pt[i - 1], [yb, rb] = pt[i];
+    if (rb >= d) return y0 + yo + (d - ro) / (rb - ro) * (yb - yo);
+  }
   return null;
 }
 function profRaakt(s, px, py, pz) {
@@ -2498,7 +2514,7 @@ function profDuw(s) {   // opzij duwen, weg van de as
   if (vn < 0) { S.vel.x -= vx * vn; S.vel.z -= vz * vn; }
   // alleen een rechte zijkant telt als muur (glijden, muursprong, randje pakken); een schuine kant niet
   const P = s.profiel;
-  if (P.t !== 'bol' && Math.abs(P.r0 - P.r1) < 0.05 * P.h) muurRaak = { s, n: new THREE.Vector3(vx, 0, vz) };
+  if (P.t !== 'bol' && P.pt.length === 2 && Math.abs(P.pt[0][1] - P.pt[1][1]) < 0.05 * P.h) muurRaak = { s, n: new THREE.Vector3(vx, 0, vz) };
 }
 function raaktS(b, s) {
   if (s.eenrichting || s.geenBotsing) return false;   // hellingen en donuts: alleen erop landen (zie beweeg); dingen: via hun onderdelen
@@ -2527,7 +2543,12 @@ function beweeg(as, d) {
     const t = profTop(S.grond, afstAs(S.grond, S.pos.x, S.pos.z) - VR);
     if (t !== null && S.pos.y - t > 0 && S.pos.y - t < 0.6) { S.pos.y = t; geland = S.grond; }
   }
-  if (as === 'y' && d < 0) for (const s of solids) {   // landen op hellingen en donuts
+  if (as === 'y' && d < 0) for (const s of solids) {   // landen op hellingen, donuts en schuine vormen
+    if (s.aan && s.profiel && !s.geenBotsing) {
+      const t = profTop(s, afstAs(s, S.pos.x, S.pos.z) - VR);
+      if (t !== null && S.pos.y <= t && S.pos.y - d >= t - 0.3) { S.pos.y = t; S.vel.y = 0; geland = s; }
+      continue;
+    }
     if (!s.aan || !s.eenrichting) continue;
     const y = oppervlak(s, S.pos.x, S.pos.z);
     if (y !== null && S.pos.y <= y && S.pos.y - d >= y - (s.helling ? 0.45 : 0.08)) { S.pos.y = y; S.vel.y = 0; geland = s; }
@@ -3512,7 +3533,7 @@ function lus() {
   if (speelt || startEl.classList.contains('zuigen') || startEl.classList.contains('verborgen')) renderer.render(scene, camera);
 }
 lus();
-window.__spel = { S, get solids() { return solids; }, renderer, test: { maakDingVoorTest: naam => { const s = maakDing(naam, 300 + Math.random() * 50, 50, Math.random() * 50, 1, true); return s; }, galerij: (deel = 0) => { const namen = DING_NAMEN.slice(deel * 26, deel * 26 + 26); namen.forEach((n, i) => { const s = maakDing(n, 500 + (i % 7) * 9, 300, (Math.floor(i / 7)) * 9, 1, true); }); S.pos.set(500 + 27, 300, 14); S.grond = null; cam.yaw = 0; cam.pitch = 0.75; cam.dist = 34; cam.x = 527; cam.z = 14; focus.y = 300; renderer.render(scene, camera); camera.position.set(527, 330, 48); camera.lookAt(527, 300, 12); renderer.render(scene, camera); return namen.length; }, dingTest: () => { const fout = []; let x = 0; for (const n of DING_NAMEN) { try { const s = maakDing(n, 200 + (x++) * 9, 300, 0, 1, true); if (!s) fout.push(n + ': null'); } catch (e) { fout.push(n + ': ' + e.message); } } return { aantal: DING_NAMEN.length, fout }; }, gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
+window.__spel = { S, get solids() { return solids; }, renderer, test: { dingNamen: () => DING_NAMEN, maakDingVoorTest: naam => { const s = maakDing(naam, 300 + Math.random() * 50, 50, Math.random() * 50, 1, true); return s; }, galerij: (deel = 0) => { const namen = DING_NAMEN.slice(deel * 26, deel * 26 + 26); namen.forEach((n, i) => { const s = maakDing(n, 500 + (i % 7) * 9, 300, (Math.floor(i / 7)) * 9, 1, true); }); S.pos.set(500 + 27, 300, 14); S.grond = null; cam.yaw = 0; cam.pitch = 0.75; cam.dist = 34; cam.x = 527; cam.z = 14; focus.y = 300; renderer.render(scene, camera); camera.position.set(527, 330, 48); camera.lookAt(527, 300, 12); renderer.render(scene, camera); return namen.length; }, dingTest: () => { const fout = []; let x = 0; for (const n of DING_NAMEN) { try { const s = maakDing(n, 200 + (x++) * 9, 300, 0, 1, true); if (!s) fout.push(n + ': null'); } catch (e) { fout.push(n + ': ' + e.message); } } return { aantal: DING_NAMEN.length, fout }; }, gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
 </script>
 </body>
 </html>

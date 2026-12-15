@@ -52,7 +52,7 @@ randjes pakken en omhoog klimmen.
 - **Wereld:** een route die in een spiraal omhoog slingert (`volgende`, `STUKKEN`), makkelijk in het begin en steeds
   moeilijker en absurder, met stukken als hobbelige mega-eilanden, hellingen, donuts, tunnels, een knoppenveld (synth),
   laserharp, robotstofzuiger, petrischaal, pianotrap, draaitafel, maatplatforms, tetris-blokken, flipperkast, arcadekast,
-  kanon, reuzenrad, wolken, luchtballon en ufo-lift, plus ruim 50 losse objecten (`DINGEN`, botsing per onderdeel; kegels en bollen als trapje van lage schijven zodat je erop en eraf loopt: cassettebandje, boombox,
+  kanon, reuzenrad, wolken, luchtballon en ufo-lift, plus ruim 50 losse objecten (`DINGEN`, botsing per onderdeel; kegels, bollen, taps toelopende vormen en keien botsen als hun echte gladde vorm (`profiel`: `profTop`, `profBodem`, `profRmax`), dus je loopt er schuin op en af: cassettebandje, boombox,
   tamagotchi, gelukskat, kopje koffie, sokken, badeend, pizza, lavalamp, vuurtoren …) in willekeurige kleuren en standen.
   Elk gebied tussen twee pieken heeft een eigen volle merkkleur als lucht (`THEMAS`, huisstijl: koraal, blauw, bubblegum, zon, ink). Wat tussen de camera en Botto hangt, wordt
   gestippeld getekend; zit de camera ergens in, dan verdwijnt het.
