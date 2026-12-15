@@ -208,6 +208,7 @@ function maat() {
   const pr = renderer.getPixelRatio();
   PR = pr; uRand.uRes.value.set(innerWidth * pr, innerHeight * pr); uRand.uDik.value = DIK * pr;
   for (const l of [LIJN, LIJN_C, LIJN_STIL]) { l.resolution.set(innerWidth * pr, innerHeight * pr); l.linewidth = 2 * DIK * pr; }
+  try { for (const l of LASER_MAT) l.resolution.set(innerWidth * pr, innerHeight * pr); } catch {}   // (bestaat pas na het laden)
 }
 addEventListener('resize', maat); maat();
 
@@ -1417,6 +1418,7 @@ function nieuwWereld(h = 0, piekNr = 0) {
   for (const r of raderen) scene.remove(r.rad); raderen.length = 0;
   for (const k of kanonnen) scene.remove(k.m); kanonnen.length = 0;
   for (const k of krachten) scene.remove(k.m); krachten.length = 0;
+  for (const l of lasers) scene.remove(l.l); lasers.length = 0; stofzuigers.length = 0; blobs.length = 0;
   const start = maakBlok(0, h, 0, 18, 2.6, 18, 'start');   // groot starteiland
   maakBlok(0, h + 2.4, -6.2, 1.8, 2.4, 1.4, 'muur', false);      // grote speaker achterin
   for (const d of dansers) { scene.remove(d.sp); d.tex.dispose(); d.sp.material.dispose(); }
@@ -1469,11 +1471,14 @@ const STUK = { schacht: () => schacht(), muur: m => (hogeMuur(m), true), kloof: 
 const PIEK_AFSTAND = 35;
 const absurd = h => klem(h / 220, 0, 1);
 const STUKKEN = [   // naam, vanaf hoogte, gewicht
-  ['piano', 0, 7], ['draaitafel', 0, 6], ['band', 0, 5], ['pixel', 0, 8], ['muur', 5, 6], ['tetris', 8, 6], ['kloof', 10, 5], ['controller', 10, 5],
-  ['schacht', 14, 4], ['maat', 15, 7], ['pong', 15, 5], ['flipper', 20, 5], ['kast', 20, 5], ['discobal', 20, 4], ['kanon', 25, 6], ['reuzenrad', 30, 6],
+  ['piano', 0, 7], ['draaitafel', 0, 6], ['pixel', 0, 6], ['mega', 0, 7], ['helling', 0, 8], ['donuts', 3, 8], ['knoppen', 5, 7], ['band', 8, 5],
+  ['petri', 8, 5], ['laser', 10, 6], ['tunnel', 12, 6], ['tetris', 12, 5], ['controller', 12, 4], ['muur', 18, 5], ['kloof', 22, 5], ['schacht', 25, 4],
+  ['maat', 25, 6], ['pong', 20, 4], ['flipper', 25, 4], ['kast', 25, 4], ['discobal', 20, 3], ['kanon', 25, 6], ['reuzenrad', 30, 6],
   ['wolken', 40, 6], ['ballon', 50, 5], ['ufo', 80, 6],
 ];
 STUK.pixel = m => pixelStap(m);
+Object.assign(STUK, { mega: m => megaEiland(m), helling: m => helling(m), donuts: m => donutRij(m), knoppen: m => knoppenveld(m), petri: m => petrischaal(m),
+  laser: m => laserharp(m), tunnel: m => tunnel(m) });
 function volgende() {
   const h = gen.y, moeilijk = klem(h / 180, 0, 1);
   gen.nr++;
@@ -1518,9 +1523,10 @@ function stap(moeilijk) {
 }
 function stapGewoon(moeilijk) {
   const h = gen.y;
-  const w = rnd(4.4, 6.6) * (1 + absurd(h) * 0.3), d = w;
-  const top = gen.y + rnd(0.7, 1.7 + moeilijk * 0.5);
-  const { x, z, dir } = plaatsLangs(w, d, rnd(1.8, 2.8 + moeilijk * 1.4), top, 0.6);
+  const begin_ = klem(1 - h / 40, 0, 1);   // de eerste 40 m: grote platforms, kleine gaten
+  const w = rnd(4.4, 6.6) * (1 + absurd(h) * 0.3 + begin_ * 0.6), d = w;
+  const top = gen.y + rnd(0.6, 1.3 + moeilijk * 0.9);
+  const { x, z, dir } = plaatsLangs(w, d, rnd(1.2, 1.9) + moeilijk * rnd(0.6, 2.2), top, 0.6);
   let soort = 'gewoon';
   const q = Math.random();
   if (h > 8 && q < 0.07) soort = 'veer';
@@ -1853,6 +1859,180 @@ function maakParaplu(x, y, z) {
   m.position.set(x, y, z); scene.add(m);
   krachten.push({ m, y, soort: 'paraplu', weg: -1 });
 }
+// ---- generatieve stukken (geïnspireerd op Studio Wotto: synthknoppen, lasers, robotstofzuiger, petrischaal)
+// mega-eiland: soms vier keer zo groot, hobbelig, met twee eigen dingen erop
+function megaEiland(moeilijk) {
+  const r = rnd(8, 12), top = gen.y + rnd(0.8, 1.6), a = plaatsLangs(2 * r, 2 * r, rnd(1.6, 2.4 + moeilijk), top, 2.4);
+  if (botst(a.x, top, a.z, 2 * r, 2.4, 2 * r)) return false;
+  gen.laatste = 'mega';
+  const s = maakBlok(a.x, top, a.z, 2 * r, rnd(1.8, 2.8), 2 * r, 'gewoon');
+  const plek = (min, max) => { const a2 = Math.random() * TAU, af = r * rnd(min, max); return [a.x + Math.cos(a2) * af, a.z + Math.sin(a2) * af]; };
+  // hobbels: lage bulten (daar stap je vanzelf over) en een paar hogere keien om op te springen
+  for (let i = 0; i < Math.floor(rnd(6, 10)); i++) {
+    const [hx, hz] = plek(0.15, 0.75), laag = i < 5, kr = laag ? rnd(1.6, 2.6) : rnd(1, 1.6), kh = laag ? rnd(0.25, 0.55) : rnd(1, 2 + moeilijk);
+    const k = maakBlok(hx, top + kh, hz, 2 * kr, kh + 0.3, 2 * kr, 'kei', false); k.op = s;
+  }
+  // twee eigen dingen
+  const keuzes = ['stofzuiger', 'lasers', 'trommels', 'kist', 'muntjes'].sort(() => Math.random() - 0.5).slice(0, 2);
+  for (const iets of keuzes) {
+    if (iets === 'stofzuiger') stofzuiger(s, r);
+    if (iets === 'trommels') for (let i = 0; i < 3; i++) { const [tx, tz] = plek(0.3, 0.7); const t = maakBlok(tx, top + 0.9, tz, 1.8, 0.9, 1.8, 'veer'); t.op = s; }
+    if (iets === 'kist') { const [kx, kz] = plek(0.2, 0.5); const k = maakBlok(kx, top + 1, kz, 1, 1, 1, 'kist', false); k.op = s; }
+    if (iets === 'muntjes') for (let i = 0; i < 8; i++) { const a2 = TAU * i / 8, af = r * 0.55; maakSteen(a.x + Math.cos(a2) * af, top + 1.2, a.z + Math.sin(a2) * af); }
+    if (iets === 'lasers') {
+      const dir = koers(0), dx = -dir.z, dz = dir.x;
+      for (let i = 0; i < 3; i++) {
+        const u = (i - 1) * r * 0.35, y = top + 1 + (i % 2) * 1.2;
+        const p1 = new THREE.Vector3(a.x + dir.x * u - dx * r * 0.85, y, a.z + dir.z * u - dz * r * 0.85), p2 = new THREE.Vector3(a.x + dir.x * u + dx * r * 0.85, y, a.z + dir.z * u + dz * r * 0.85);
+        const l = new LineSegments2(lijnGeo([...p1.toArray(), ...p2.toArray()]), LASER_MAT[i % 4]); scene.add(l);
+        lasers.push({ l, p1, p2, noot: i, laatst: -9, y });
+      }
+    }
+  }
+  for (let i = 0; i < 3; i++) { const [sx, sz] = plek(0.2, 0.7); maakSteen(sx, top + 1.1, sz); }
+  Object.assign(gen, { x: a.x, y: top, z: a.z, w: 2 * r, d: 2 * r, blok: s });
+  return true;
+}
+// robotstofzuiger: rijdt over een eiland en neemt je mee
+const stofzuigers = [];
+function stofzuiger(eiland, r) {
+  const g = new THREE.CylinderGeometry(1.4, 1.4, 0.45, 18).translate(0, -0.225, 0);
+  const s = maakBlok(eiland.mesh.position.x, eiland.box.maxY + 0.45, eiland.mesh.position.z, 2.8, 0.45, 2.8, 'toetsZwart', false);
+  s.rond = 1.4;
+  vervangDoor(s, { geo: samen([verf(g.clone(), (t, m) => m.y > -0.02 ? (Math.hypot(m.x, m.z) < 0.5 ? K.ZON : 0x3a3a4e) : K.INK), rand_(g.clone())]), rand: lijnLus(ring(1.4, 0, 18)) });
+  const knop = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.1, 10), new THREE.MeshBasicMaterial({ color: K.MINT })); knop.position.y = 0.05; s.mesh.add(knop);
+  s.robot = { eiland, r: r - 1.8, dir: Math.random() * TAU, snel: rnd(1.6, 2.4) };
+  stofzuigers.push(s);
+}
+// helling: een schuin vlak om op te rennen (van bovenaf erop, niet ertegenaan)
+function helling(moeilijk) {
+  const dir = koers(0.2), alsX = Math.abs(dir.x) >= Math.abs(dir.z), k = Math.sign(alsX ? dir.x : dir.z) || 1;
+  const L = rnd(8, 12), W = rnd(3.2, 4.4), dh = rnd(2.2, 3.6 + moeilijk * 2), hoek = Math.atan(dh / L), lw = L * Math.cos(hoek);
+  const u0 = Math.max(gen.w, gen.d) / 2 + 0.8 + lw / 2;
+  const cx = gen.x + (alsX ? k * u0 : 0), cz = gen.z + (alsX ? 0 : k * u0), cy = gen.y + dh / 2 + 0.05;
+  if (botst(cx, cy + dh / 2, cz, alsX ? lw : W, dh + 1, alsX ? W : lw)) return false;
+  gen.laatste = 'helling';
+  const s = maakBlok(cx, cy + dh / 2, cz, alsX ? lw : W, dh + 0.8, alsX ? W : lw, 'gewoon', false);
+  s.eenrichting = true; s.rond = 0;
+  s.helling = { alsX, k, L: lw, W, tan: Math.tan(hoek) };
+  s.mesh.position.y = cy; zetBox(s); s.box.maxY = cy + dh / 2; s.box.minY = cy - dh / 2 - 0.8;
+  const doos = new THREE.BoxGeometry(L, 0.8, W).translate(0, -0.4, 0);
+  if (alsX) doos.rotateZ(hoek * k); else { doos.rotateY(Math.PI / 2); doos.rotateX(-hoek * k); }
+  const strepen = (tt, m) => (tt >> 1) === 2 ? (Math.floor((alsX ? m.x : m.z) * 0.6 + 50) % 2 ? K.ZON : K.KORAAL) : K.BUBBLEGUM;
+  vervangDoor(s, { geo: samen([verf(new THREE.BoxGeometry(L, 0.8, W, 8, 1, 1).translate(0, -0.4, 0)[alsX ? 'rotateZ' : 'rotateY'](alsX ? hoek * k : Math.PI / 2).rotateX(alsX ? 0 : -hoek * k), strepen), rand_(doos.clone(), 2)]) });
+  // boven aan de helling: een platform om verder te gaan
+  const ex = cx + (alsX ? k * (lw / 2 + 2.2) : 0), ez = cz + (alsX ? 0 : k * (lw / 2 + 2.2)), et = cy + dh / 2;
+  const e = maakBlok(ex, et, ez, 4.4, 1.2, 4.4, 'gewoon'); maakSteen(cx, cy + 1.2, cz);
+  Object.assign(gen, { x: ex, y: et, z: ez, w: 4.4, d: 4.4, blok: e });
+  return true;
+}
+// donuts: met glazuur en hagelslag; land op de ring, niet in het gat
+function donutGeo(R, r) {
+  return uitCache(['donut', R.toFixed(1), r.toFixed(2)].join('|'), () => {
+    const t = new THREE.TorusGeometry(R, r, 8, 22).rotateX(Math.PI / 2).scale(1, 0.7, 1);
+    const glazuur = Math.random() < 0.5 ? K.BUBBLEGUM : K.MINT, z = zaad(Math.round(R * 13));
+    const delen = [verf(t.clone(), (tt, m) => m.y > r * 0.05 ? glazuur : 0xe8b56a), rand_(t.clone())];
+    for (let i = 0; i < 26; i++) {
+      const a = z() * TAU, rr = R + (z() - 0.5) * r * 1.2, hg = new THREE.BoxGeometry(0.3, 0.08, 0.08).rotateY(z() * Math.PI).translate(Math.cos(a) * rr, r * 0.68, Math.sin(a) * rr);
+      delen.push(verf(hg, [K.ZON, K.CREAM, K.KORAAL, K.BLAUW][i % 4]));
+    }
+    return samen(delen);
+  });
+}
+function donutRij(moeilijk) {
+  const n = Math.floor(rnd(2, 4.99)); let s = null;
+  for (let i = 0; i < n; i++) {
+    const R = rnd(1.6, 2.6) * (1 + absurd(gen.y) * 0.6), r = R * 0.42, top = gen.y + rnd(0.4, 1.4 + moeilijk);
+    const a = plaatsLangs(2 * (R + r), 2 * (R + r), rnd(1.4, 2.2 + moeilijk * 1.5), top, 1);
+    if (botst(a.x, top, a.z, 2 * (R + r), 1, 2 * (R + r))) return !!s;
+    gen.laatste = 'donut';
+    s = maakBlok(a.x, top - r * 0.7, a.z, 2 * (R + r), r * 1.4, 2 * (R + r), 'gewoon', false);
+    s.eenrichting = true; s.rond = 0; s.donut = { rin: R - r * 0.9, rout: R + r * 0.9, top: r * 0.7 };
+    vervangDoor(s, { geo: donutGeo(R, r) });
+    if (moeilijk > 0.3 && Math.random() < 0.4) { s.soort = 'beweeg'; s.as = Math.random() < 0.5 ? 'x' : 'z'; s.amp = rnd(1, 2); s.snel = rnd(0.6, 1); }
+    if (Math.random() < 0.5) maakSteen(a.x, top + 0.3, a.z);   // in het gat: spring erdoor of pak hem!
+    Object.assign(gen, { x: a.x, y: top, z: a.z, w: 2 * (R + r), d: 2 * (R + r), blok: s });
+  }
+  return true;
+}
+// knoppenveld: reuzensynth-knoppen als stapstenen, ze draaien en elke knop speelt een noot
+function knopGeo(r, h) {
+  return uitCache(['knop', r.toFixed(1), h.toFixed(1)].join('|'), () => {
+    const c = new THREE.CylinderGeometry(r, r * 1.05, h, 16).translate(0, -h / 2, 0);
+    return { geo: samen([verf(c.clone(), (t, m) => m.y > -0.02 ? K.CREAM : (Math.floor((Math.atan2(m.z, m.x) + TAU) / (TAU / 16)) % 2 ? K.INK : 0x34344a)), rand_(c.clone())]),
+      rand: lijnGeo([0, 0.02, 0, 0, 0.02, -r * 0.85]) };
+  });
+}
+function knoppenveld(moeilijk) {
+  const n = Math.floor(rnd(4, 7)); let s = null;
+  for (let i = 0; i < n; i++) {
+    const r = rnd(1, 1.5) * (1 + (1 - moeilijk) * 0.4), top = gen.y + rnd(-0.2, 0.9 + moeilijk * 0.8);
+    const a = plaatsLangs(2 * r, 2 * r, rnd(1, 1.6 + moeilijk * 1.6), top, 3);
+    if (botst(a.x, top, a.z, 2 * r, 3, 2 * r)) return !!s;
+    gen.laatste = 'knoppen';
+    s = maakBlok(a.x, top, a.z, 2 * r, top - gen.y + 3, 2 * r, 'gewoon', false); s.rond = r;
+    vervangDoor(s, knopGeo(r, top - gen.y + 3));
+    s.lijnRood = true; s.draai = rnd(0.5, 1.4) * (i % 2 ? 1 : -1); s.noot = i;
+    if (i === n - 1) maakSteen(a.x, top + 1.1, a.z);
+    Object.assign(gen, { x: a.x, y: top, z: a.z, w: 2 * r, d: 2 * r, blok: s });
+  }
+  return true;
+}
+// petrischaal (Ramses3000): een grote schaal met kleurige olieblobs die rondzweven
+const blobs = [];
+function petrischaal(moeilijk) {
+  const r = rnd(5, 7.5), top = gen.y + rnd(0.6, 1.2), a = plaatsLangs(2 * r, 2 * r, rnd(1.6, 2.2), top, 1);
+  if (botst(a.x, top, a.z, 2 * r, 1, 2 * r)) return false;
+  gen.laatste = 'petri';
+  const s = maakBlok(a.x, top, a.z, 2 * r, 0.5, 2 * r, 'gewoon', false); s.rond = r;
+  const schaal = new THREE.CylinderGeometry(r, r * 0.97, 0.5, 30).translate(0, -0.25, 0), rand = new THREE.TorusGeometry(r, 0.14, 5, 30).rotateX(Math.PI / 2).translate(0, 0.06, 0);
+  vervangDoor(s, { geo: samen([verf(schaal.clone(), (t, m) => m.y > -0.02 ? 0x9fd8e6 : 0x7fb9c9), rand_(schaal.clone()), verf(rand.clone(), K.CREAM), rand_(rand.clone())]) }, MAT_STIL);
+  for (let i = 0; i < 9; i++) {
+    const b = new THREE.Mesh(new THREE.CircleGeometry(rnd(0.5, 1.3), 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: [K.KORAAL, K.ZON, K.MINT, K.BUBBLEGUM, '#7a4fc4'][i % 5], transparent: true, opacity: 0.85, depthWrite: false }));
+    b.position.y = 0.03; s.mesh.add(b); blobs.push({ m: b, s, r: r * 0.75, a: Math.random() * TAU, af: Math.random(), snel: rnd(0.15, 0.4) * (Math.random() < 0.5 ? 1 : -1) });
+  }
+  for (let i = 0; i < 4; i++) maakSteen(a.x + (i - 1.5) * 2, top + 1.1, a.z);
+  Object.assign(gen, { x: a.x, y: top, z: a.z, w: 2 * r, d: 2 * r, blok: s });
+  return true;
+}
+// laserharp: lichtstralen over een eiland; spring erdoorheen en ze spelen een noot (ongevaarlijk)
+const lasers = [];
+const LASER_MAT = [K.KORAAL, K.ZON, K.MINT, K.BUBBLEGUM].map(c => { const m = new LineMaterial({ color: c, linewidth: 5 }); m.resolution.set(innerWidth * PR, innerHeight * PR); return m; });
+function laserharp(moeilijk) {
+  const r = rnd(4.5, 6), top = gen.y + rnd(0.6, 1.2), a = plaatsLangs(2 * r, 2 * r, rnd(1.6, 2.2), top, 2.4);
+  if (botst(a.x, top, a.z, 2 * r, 2.4, 2 * r)) return false;
+  gen.laatste = 'laser';
+  const s = maakBlok(a.x, top, a.z, 2 * r, 2, 2 * r, 'gewoon');
+  const dir = koers(0), dx = -dir.z, dz = dir.x;   // de stralen lopen dwars op de route
+  for (let i = 0; i < 5; i++) {
+    const u = (i - 2) * r * 0.32, y = top + 0.9 + (i % 2) * 1.1;
+    const p1 = new THREE.Vector3(a.x + dir.x * u - dx * r * 0.9, y, a.z + dir.z * u - dz * r * 0.9), p2 = new THREE.Vector3(a.x + dir.x * u + dx * r * 0.9, y, a.z + dir.z * u + dz * r * 0.9);
+    const l = new LineSegments2(lijnGeo([...p1.toArray(), ...p2.toArray()]), LASER_MAT[i % 4]); scene.add(l);
+    for (const q of [p1, p2]) { const paal = maakBlok(q.x, y + 0.3, q.z, 0.4, y - top + 0.3, 0.4, 'toetsZwart', false); paal.op = s; }
+    lasers.push({ l, p1, p2, noot: i, laatst: -9, y });
+  }
+  Object.assign(gen, { x: a.x, y: top, z: a.z, w: 2 * r, d: 2 * r, blok: s });
+  return true;
+}
+// tunnel: een gang met een dak, vol muntjes
+function tunnel(moeilijk) {
+  const dir = koers(0.15), L = rnd(10, 14), B = 3.6, Hh = 3.6, u0 = Math.max(gen.w, gen.d) / 2 + 1.2 + L / 2, top = gen.y + rnd(0.3, 0.8);
+  // de vier richtingen, de best passende bij de route eerst; de eerste vrije wint
+  const opties = [[true, 1], [true, -1], [false, 1], [false, -1]].sort((p, q) => (q[0] ? q[1] * dir.x : q[1] * dir.z) - (p[0] ? p[1] * dir.x : p[1] * dir.z));
+  const vrij = opties.find(([ax, kk]) => !botst(gen.x + (ax ? kk * u0 : 0), top + Hh, gen.z + (ax ? 0 : kk * u0), ax ? L : B + 1, Hh + 1, ax ? B + 1 : L));
+  if (!vrij) return false;
+  const [alsX, k] = vrij, cx = gen.x + (alsX ? k * u0 : 0), cz = gen.z + (alsX ? 0 : k * u0);
+  gen.laatste = 'tunnel';
+  const [w, d] = alsX ? [L, B] : [B, L], [mw, md] = alsX ? [L, 0.5] : [0.5, L], [ox, oz] = alsX ? [0, B / 2 + 0.25] : [B / 2 + 0.25, 0];
+  const vloer = maakBlok(cx, top, cz, w, 0.8, d, 'pixel', false); vloer.pixelKl = 3; vervangDoor(vloer, pixelGeo(w, 0.8, d, 3));
+  for (const z_ of [-1, 1]) { const m = maakBlok(cx + ox * z_, top + Hh, cz + oz * z_, mw, Hh, md, 'pixel', false); m.pixelKl = 4; vervangDoor(m, pixelGeo(mw, Hh, md, 4)); }
+  const dak = maakBlok(cx, top + Hh + 0.5, cz, alsX ? L : B + 1, 0.5, alsX ? B + 1 : L, 'pixel', false); dak.pixelKl = 1; vervangDoor(dak, pixelGeo(alsX ? L : B + 1, 0.5, alsX ? B + 1 : L, 1));
+  for (let i = 0; i < 6; i++) { const u = (i - 2.5) * L / 6; maakSteen(cx + (alsX ? u : 0), top + 1.1 + (i % 2) * 0.6, cz + (alsX ? 0 : u)); }
+  const ex = cx + (alsX ? k * (L / 2 + 2.6) : 0), ez = cz + (alsX ? 0 : k * (L / 2 + 2.6)), et = top + rnd(0.6, 1.2);
+  const e = maakBlok(ex, et, ez, 4.4, 1.2, 4.4, 'gewoon');
+  Object.assign(gen, { x: ex, y: et, z: ez, w: 4.4, d: 4.4, blok: e });
+  return true;
+}
 function hogeMuur(moeilijk) {
   // te hoog voor één sprong: driesprong, achterwaartse salto, dubbele sprong of randje pakken
   gen.laatste = 'muur';
@@ -2000,6 +2180,7 @@ function invoer() {
 const E = 1e-4;
 function spelerBox(p = S.pos) { return { minX: p.x - R, maxX: p.x + R, minY: p.y, maxY: p.y + H, minZ: p.z - R, maxZ: p.z + R }; }
 function raaktS(b, s) {
+  if (s.eenrichting) return false;   // hellingen en donuts: alleen erop landen (zie beweeg)
   if (!raakt(b, s.box)) return false;
   if (!s.rond) return true;
   const px = (b.minX + b.maxX) / 2, pz = (b.minZ + b.maxZ) / 2, p = s.mesh.position, rr = s.rond + (b.maxX - b.minX) / 2;
@@ -2007,9 +2188,24 @@ function raaktS(b, s) {
 }
 const raakt = (a, o) => a.maxX > o.minX + E && a.minX < o.maxX - E && a.maxY > o.minY + E && a.minY < o.maxY - E && a.maxZ > o.minZ + E && a.minZ < o.maxZ - E;
 let geland = null, muurRaak = null;
+// oppervlak van een eenrichtingsvlak op plek (x, z), of null als je er niet boven staat
+function oppervlak(s, x, z) {
+  const p = s.mesh.position;
+  if (s.donut) { const r = Math.hypot(x - p.x, z - p.z); return r > s.donut.rin && r < s.donut.rout ? p.y + s.donut.top : null; }
+  if (s.helling) {
+    const hl = s.helling, u = hl.alsX ? x - p.x : z - p.z, v = hl.alsX ? z - p.z : x - p.x;
+    return Math.abs(u) <= hl.L / 2 && Math.abs(v) <= hl.W / 2 ? p.y + hl.k * u * hl.tan : null;
+  }
+  return null;
+}
 function beweeg(as, d) {
   if (!d) return;
   S.pos[as] += d;
+  if (as === 'y' && d < 0) for (const s of solids) {   // landen op hellingen en donuts
+    if (!s.aan || !s.eenrichting) continue;
+    const y = oppervlak(s, S.pos.x, S.pos.z);
+    if (y !== null && S.pos.y <= y && S.pos.y - d >= y - (s.helling ? 0.45 : 0.08)) { S.pos.y = y; S.vel.y = 0; geland = s; }
+  }
   for (const s of solids) {
     if (!s.aan) continue;
     const o = s.box;
@@ -2311,6 +2507,19 @@ function update(dt) {
   }
   S.comboT -= dt;
   kastScherm(dt);
+  for (const z of stofzuigers) {   // robotstofzuiger: rijdt rond, keert bij de rand
+    if (!z.aan) continue;
+    const e = z.robot.eiland.mesh.position, n = new THREE.Vector3(z.mesh.position.x + Math.cos(z.robot.dir) * z.robot.snel * dt, 0, z.mesh.position.z + Math.sin(z.robot.dir) * z.robot.snel * dt);
+    if (Math.hypot(n.x - e.x, n.z - e.z) > z.robot.r) z.robot.dir += Math.PI * rnd(0.6, 1.4);
+    else { z.mesh.position.x = n.x; z.mesh.position.z = n.z; }
+    if (Math.random() < dt * 0.3) z.robot.dir += rnd(-1, 1);
+  }
+  for (const b of blobs) { b.a += b.snel * dt; const af = b.r * (0.3 + 0.7 * Math.abs(Math.sin(b.af + tijd * 0.2))); b.m.position.x = Math.cos(b.a) * af; b.m.position.z = Math.sin(b.a) * af; b.m.scale.setScalar(1 + 0.15 * kickPuls); }
+  for (const l of lasers) {   // door een laserstraal springen speelt een noot
+    const ab = l.p2.clone().sub(l.p1), t = klem(mid.clone().sub(l.p1).dot(ab) / ab.lengthSq(), 0, 1), q = l.p1.clone().addScaledVector(ab, t);
+    if (q.distanceTo(mid) < 0.9 && tijd - l.laatst > 0.6) { l.laatst = tijd; klank('piano', l.noot + 3); stoot(q, 8, [K.ZON, K.KORAAL, K.CREAM], 2, 1, 0.6, 0.2); }
+    l.l.material.linewidth = (2 + 3 * kickPuls + (tijd - l.laatst < 0.3 ? 4 : 0)) * PR;
+  }
   for (const r of raderen) { r.hoek += r.w * dt; r.draai.rotation.z = r.hoek; }
   for (const k of kanonnen) {   // in het kanon lopen: met een knal weggeschoten, precies op het eiland verderop
     if (S.kanonCool > 0) continue;
@@ -2383,6 +2592,7 @@ function grondOnder(p, r) {
   let best = null;
   for (const s of solids) {
     if (!s.aan) continue; const o = s.box;
+    if (s.eenrichting) { const y = oppervlak(s, p.x, p.z); if (y !== null && y <= p.y + 0.05 && (best === null || y > best)) best = y; continue; }
     const boven = s.rond ? Math.hypot(p.x - s.mesh.position.x, p.z - s.mesh.position.z) < s.rond + r : (p.x + r > o.minX && p.x - r < o.maxX && p.z + r > o.minZ && p.z - r < o.maxZ);
     if (boven && o.maxY <= p.y + 0.05 && (best === null || o.maxY > best)) best = o.maxY;
   }
