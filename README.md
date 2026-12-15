@@ -45,7 +45,10 @@ randjes pakken en omhoog klimmen.
 - **Wereld:** een route die in een spiraal omhoog slingert (`volgende`, `STUKKEN`), makkelijk in het begin en steeds
   moeilijker en absurder, met stukken als hobbelige mega-eilanden, hellingen, donuts, tunnels, een knoppenveld (synth),
   laserharp, robotstofzuiger, petrischaal, pianotrap, draaitafel, maatplatforms, tetris-blokken, flipperkast, arcadekast,
-  kanon, reuzenrad, wolken, luchtballon en ufo-lift.
+  kanon, reuzenrad, wolken, luchtballon en ufo-lift, plus ruim 50 losse objecten (`DINGEN`: cassettebandje, boombox,
+  tamagotchi, gelukskat, kopje koffie, sokken, badeend, pizza, lavalamp, vuurtoren …) in willekeurige kleuren en standen.
+  Elk gebied tussen twee pieken heeft een eigen kleurthema (`THEMAS`). Wat tussen de camera en Botto hangt, wordt
+  gestippeld getekend; zit de camera ergens in, dan verdwijnt het.
   Elke 35 m een piek-eiland (`piekEiland`) met Jantje Willie en Jaimy; de voortgang staat in `localStorage`.
 - **Zee:** één vlak met 40 lijnen rond de speler, dat als een plat plaatje met de camera meedraait; elke lijn is een
   frequentieband uit de muziek (10 banden van bas tot hihat, dan opnieuw). Hoog boven de zee verdwijnt hij.

@@ -579,7 +579,7 @@ const zon = (() => {
   };
   mat.customProgramCacheKey = () => 'zon';
   const m = new THREE.Mesh(g, mat);
-  m.position.set(0, 14, -122); achter.add(m);
+  m.position.set(0, 14, -122); m.scale.setScalar(0.55); scene.add(m);
   return m;
 })();
 const sterGeo = new THREE.BufferGeometry(), sp = [];
@@ -1518,7 +1518,8 @@ function stap(moeilijk) {
   const h = gen.y, q = Math.random();
   gen.laatste = 'stap';
   if (h > 40 && q < 0.12) return wolkRij(moeilijk, 1) || stapGewoon(moeilijk);
-  if (q < 0.34) return pixelStap(moeilijk);
+  if (q < 0.26) return pixelStap(moeilijk);
+  if (q < 0.56) return dingStap(moeilijk) || stapGewoon(moeilijk);
   return stapGewoon(moeilijk);
 }
 function stapGewoon(moeilijk) {
@@ -1868,14 +1869,15 @@ function megaEiland(moeilijk) {
   const s = maakBlok(a.x, top, a.z, 2 * r, rnd(1.8, 2.8), 2 * r, 'gewoon');
   const plek = (min, max) => { const a2 = Math.random() * TAU, af = r * rnd(min, max); return [a.x + Math.cos(a2) * af, a.z + Math.sin(a2) * af]; };
   // hobbels: lage bulten (daar stap je vanzelf over) en een paar hogere keien om op te springen
-  for (let i = 0; i < Math.floor(rnd(6, 10)); i++) {
-    const [hx, hz] = plek(0.15, 0.75), laag = i < 5, kr = laag ? rnd(1.6, 2.6) : rnd(1, 1.6), kh = laag ? rnd(0.25, 0.55) : rnd(1, 2 + moeilijk);
+  for (let i = 0; i < Math.floor(rnd(3, 6)); i++) {
+    const [hx, hz] = plek(0.15, 0.75), laag = i < 2, kr = laag ? rnd(1.6, 2.6) : rnd(1, 1.6), kh = laag ? rnd(0.25, 0.55) : rnd(1, 2 + moeilijk);
     const k = maakBlok(hx, top + kh, hz, 2 * kr, kh + 0.3, 2 * kr, 'kei', false); k.op = s;
   }
   // twee eigen dingen
-  const keuzes = ['stofzuiger', 'lasers', 'trommels', 'kist', 'muntjes'].sort(() => Math.random() - 0.5).slice(0, 2);
+  const keuzes = ['stofzuiger', 'lasers', 'trommels', 'kist', 'muntjes', 'ding', 'ding'].sort(() => Math.random() - 0.5).slice(0, Math.random() < 0.3 ? 2 : 1);
   for (const iets of keuzes) {
     if (iets === 'stofzuiger') stofzuiger(s, r);
+    if (iets === 'ding') { const [dx_, dz_] = plek(0.25, 0.55); const dg = maakDing(null, dx_, top, dz_, 1 + absurd(top) * 0.6, true); if (dg) dg.op = s; }
     if (iets === 'trommels') for (let i = 0; i < 3; i++) { const [tx, tz] = plek(0.3, 0.7); const t = maakBlok(tx, top + 0.9, tz, 1.8, 0.9, 1.8, 'veer'); t.op = s; }
     if (iets === 'kist') { const [kx, kz] = plek(0.2, 0.5); const k = maakBlok(kx, top + 1, kz, 1, 1, 1, 'kist', false); k.op = s; }
     if (iets === 'muntjes') for (let i = 0; i < 8; i++) { const a2 = TAU * i / 8, af = r * 0.55; maakSteen(a.x + Math.cos(a2) * af, top + 1.2, a.z + Math.sin(a2) * af); }
@@ -1889,7 +1891,7 @@ function megaEiland(moeilijk) {
       }
     }
   }
-  for (let i = 0; i < 3; i++) { const [sx, sz] = plek(0.2, 0.7); maakSteen(sx, top + 1.1, sz); }
+  for (let i = 0; i < 2; i++) { const [sx, sz] = plek(0.2, 0.7); maakSteen(sx, top + 1.1, sz); }
   Object.assign(gen, { x: a.x, y: top, z: a.z, w: 2 * r, d: 2 * r, blok: s });
   return true;
 }
@@ -2031,6 +2033,113 @@ function tunnel(moeilijk) {
   const ex = cx + (alsX ? k * (L / 2 + 2.6) : 0), ez = cz + (alsX ? 0 : k * (L / 2 + 2.6)), et = top + rnd(0.6, 1.2);
   const e = maakBlok(ex, et, ez, 4.4, 1.2, 4.4, 'gewoon');
   Object.assign(gen, { x: ex, y: et, z: ez, w: 4.4, d: 4.4, blok: e });
+  return true;
+}
+// ---- 40 objecten: grappige low-poly dingen in de Botto-stijl, om op te springen.
+// Elk ding is een lijstje vormen (doos, cil, bol, kegel, torus) met een kleur; y = 0 is de grond van het ding, en de
+// bovenkant (maat[1]) is waar je op staat. rond = straal als het ronde ding is (anders een doos).
+const BRUIN = 0x9a6438, LICHTBLAUW = 0x9fd8e6, PAARS_ = 0x7a4fc4, GRIJS = 0x8b8b9e, ROOD = 0xe0484f;
+const DINGEN = {
+  cassette:   { maat: [4, 0.6, 2.6], delen: [['doos', [4, 0.6, 2.6], [0, 0.3, 0], K.INK], ['doos', [3, 0.62, 1.2], [0, 0.31, -0.3], K.CREAM], ['cil', [0.35, 0.64, 0.35], [-0.7, 0.32, -0.3], K.KORAAL], ['cil', [0.35, 0.64, 0.35], [0.7, 0.32, -0.3], K.KORAAL], ['doos', [3, 0.63, 0.25], [0, 0.32, 0.6], K.ZON]] },
+  boombox:    { maat: [4.6, 2.2, 1.6], delen: [['doos', [4.6, 2.2, 1.6], [0, 1.1, 0], K.INK], ['cil', [0.75, 0.2, 0.75], [-1.4, 1.0, 0.82], K.CREAM, [Math.PI / 2, 0, 0]], ['cil', [0.75, 0.2, 0.75], [1.4, 1.0, 0.82], K.CREAM, [Math.PI / 2, 0, 0]], ['cil', [0.4, 0.22, 0.4], [-1.4, 1.0, 0.86], K.KORAAL, [Math.PI / 2, 0, 0]], ['cil', [0.4, 0.22, 0.4], [1.4, 1.0, 0.86], K.KORAAL, [Math.PI / 2, 0, 0]], ['doos', [1, 0.5, 0.1], [0, 1.6, 0.81], K.ZON], ['torus', [1.6, 0.12], [0, 2.2, 0], GRIJS, [0, 0, 0], 'half']], anim: 'puls' },
+  koptelefoon:{ maat: [5, 1.2, 1.8], delen: [['cil', [0.9, 1.2, 0.9], [-1.8, 0.6, 0], K.INK], ['cil', [0.9, 1.2, 0.9], [1.8, 0.6, 0], K.INK], ['cil', [0.7, 1.25, 0.7], [-1.8, 0.62, 0], K.KORAAL], ['cil', [0.7, 1.25, 0.7], [1.8, 0.62, 0], K.KORAAL], ['torus', [1.8, 0.22], [0, 1.2, 0], K.INK, [0, 0, 0], 'half']] },
+  microfoon:  { maat: [1.8, 4.2, 1.8], rond: 0.9, delen: [['cil', [1, 0.3, 1.2], [0, 0.15, 0], K.INK], ['cil', [0.12, 3, 0.12], [0, 1.8, 0], GRIJS], ['bol', [0.9, 0.9, 0.9], [0, 3.6, 0], GRIJS], ['cil', [0.95, 0.3, 0.95], [0, 3.3, 0], K.INK]] },
+  metronoom:  { maat: [2.6, 3.2, 2.6], delen: [['kegel', [1.8, 3.2, 4], [0, 1.6, 0], K.KORAAL], ['doos', [1.2, 0.8, 0.1], [0, 0.8, 1.05], K.CREAM], ['doos', [0.12, 2.6, 0.12], [0, 2.2, 0.9], K.INK, [0, 0, 0.3]]], anim: 'wieg' },
+  gitaar:     { maat: [7, 0.8, 2.6], delen: [['bol', [1.4, 0.4, 1.3], [-2.2, 0.4, 0], K.KORAAL], ['bol', [1.1, 0.4, 1.0], [-0.7, 0.4, 0], K.KORAAL], ['cil', [0.4, 0.45, 0.4], [-1.4, 0.62, 0], K.INK], ['doos', [3.8, 0.4, 0.5], [1.8, 0.4, 0], BRUIN], ['doos', [0.7, 0.4, 0.8], [3.9, 0.4, 0], K.INK]] },
+  drumstapel: { maat: [3.4, 3, 3.4], rond: 1.7, delen: [['cil', [1.7, 1.2, 1.7], [0, 0.6, 0], K.KORAAL], ['cil', [1.3, 1, 1.3], [0, 1.7, 0], K.ZON], ['cil', [0.9, 0.8, 0.9], [0, 2.6, 0], K.MINT], ['cil', [1.75, 0.1, 1.75], [0, 1.2, 0], K.CREAM], ['cil', [0.95, 0.1, 0.95], [0, 3.0, 0], K.CREAM]], anim: 'puls' },
+  keyboard:   { maat: [6, 0.7, 2], delen: [['doos', [6, 0.6, 2], [0, 0.3, 0], K.INK], ...Array.from({ length: 12 }, (_, i) => ['doos', [0.42, 0.12, 1.1], [-2.6 + i * 0.47, 0.65, 0.35], K.CREAM]), ...[0, 1, 3, 4, 5, 7, 8, 10].map(i => ['doos', [0.25, 0.14, 0.6], [-2.37 + i * 0.47, 0.72, 0.1], K.INK]), ['cil', [0.15, 0.12, 0.15], [-2, 0.66, -0.6], K.ZON], ['cil', [0.15, 0.12, 0.15], [-1.4, 0.66, -0.6], K.KORAAL]] },
+  platen:     { maat: [3.6, 1.2, 3.6], rond: 1.8, delen: [0, 1, 2, 3].map(i => ['cil', [1.8, 0.28, 1.8], [Math.sin(i) * 0.2, 0.15 + i * 0.3, Math.cos(i) * 0.2], i % 2 ? K.INK : 0x2a2a3e]).concat([['cil', [0.6, 0.3, 0.6], [0.1, 1.08, 0.1], K.ZON]]), anim: 'draai' },
+  maracas:    { maat: [3.4, 1.6, 1.8], delen: [['bol', [0.9, 0.8, 0.9], [-0.9, 0.8, 0], K.ZON], ['bol', [0.9, 0.8, 0.9], [0.9, 0.8, 0], K.KORAAL], ['cil', [0.15, 1.6, 0.15], [-0.9, 0.3, 0.9], BRUIN, [Math.PI / 2, 0, 0]], ['cil', [0.15, 1.6, 0.15], [0.9, 0.3, 0.9], BRUIN, [Math.PI / 2, 0, 0]]], anim: 'puls' },
+  xylofoon:   { maat: [6, 0.9, 2.6], delen: [['doos', [6, 0.5, 0.25], [0, 0.25, -1], BRUIN], ['doos', [6, 0.5, 0.25], [0, 0.25, 1], BRUIN], ...[K.KORAAL, K.ZON, K.MINT, K.BLAUW, PAARS_, K.BUBBLEGUM, K.KORAAL].map((k, i) => ['doos', [0.7, 0.3, 2.6 - i * 0.12], [-2.6 + i * 0.86, 0.7, 0], k])] },
+  trompet:    { maat: [5.4, 1.4, 1.6], delen: [['cil', [0.25, 4, 0.25], [0, 0.7, 0], K.ZON, [0, 0, Math.PI / 2]], ['kegel', [0.8, 1.3, 12], [2.5, 0.7, 0], K.ZON, [0, 0, -Math.PI / 2]], ['doos', [1, 0.6, 0.6], [-0.3, 1.1, 0], K.ZON], ...[0, 1, 2].map(i => ['cil', [0.12, 0.5, 0.12], [-0.7 + i * 0.4, 1.55, 0], K.CREAM])] },
+  joystick:   { maat: [3.4, 0.9, 3.4], delen: [['doos', [3.4, 0.9, 3.4], [0, 0.45, 0], K.INK], ['cil', [0.15, 1.6, 0.15], [0, 1.6, 0], GRIJS], ['bol', [0.45, 0.45, 0.45], [0, 2.5, 0], ROOD], ['cil', [0.35, 0.15, 0.35], [1, 0.95, 1], K.ZON], ['cil', [0.35, 0.15, 0.35], [1.2, 0.95, 0.2], K.MINT]] },
+  handconsole:{ maat: [3, 0.6, 4.6], delen: [['doos', [3, 0.6, 4.6], [0, 0.3, 0], 0xc7c7d6], ['doos', [2.2, 0.62, 1.8], [0, 0.31, -1.0], K.INK], ['doos', [1.9, 0.64, 1.5], [0, 0.32, -1.0], 0x9bbf6a], ['doos', [0.9, 0.66, 0.3], [-0.7, 0.33, 0.9], K.INK], ['doos', [0.3, 0.66, 0.9], [-0.7, 0.33, 0.9], K.INK], ['cil', [0.25, 0.68, 0.25], [0.6, 0.34, 0.7], ROOD], ['cil', [0.25, 0.68, 0.25], [1.0, 0.34, 1.1], ROOD]] },
+  televisie:  { maat: [4, 3.2, 3], delen: [['doos', [4, 3.2, 3], [0, 1.6, 0], 0xb98b5d], ['doos', [3, 2.2, 0.1], [-0.2, 1.7, 1.51], 0x2b3a55], ['cil', [0.2, 0.12, 0.2], [1.6, 2.2, 1.52], K.ZON, [Math.PI / 2, 0, 0]], ['cil', [0.2, 0.12, 0.2], [1.6, 1.6, 1.52], K.ZON, [Math.PI / 2, 0, 0]], ['cil', [0.05, 1.6, 0.05], [-0.6, 3.8, 0], GRIJS, [0, 0, 0.5]], ['cil', [0.05, 1.6, 0.05], [0.6, 3.8, 0], GRIJS, [0, 0, -0.5]]] },
+  arcadeknop: { maat: [3.2, 1.1, 3.2], rond: 1.6, delen: [['cil', [1.6, 0.6, 1.6], [0, 0.3, 0], K.INK], ['cil', [1.25, 0.5, 1.25], [0, 0.85, 0], ROOD]], veer: true, anim: 'puls' },
+  muntstapel: { maat: [2.4, 2, 2.4], rond: 1.2, delen: Array.from({ length: 8 }, (_, i) => ['cil', [1.2, 0.25, 1.2], [Math.sin(i * 1.3) * 0.12, 0.125 + i * 0.25, Math.cos(i * 1.3) * 0.12], i % 2 ? K.ZON : 0xe0b84a]) },
+  dobbelsteen:{ maat: [2.6, 2.6, 2.6], delen: [['doos', [2.6, 2.6, 2.6], [0, 1.3, 0], K.CREAM], ...[[0, 2.62, 0], [-0.7, 2.62, -0.7], [0.7, 2.62, 0.7], [1.31, 1.3, 0], [1.31, 1.9, 0.6], [1.31, 0.7, -0.6]].map(p => ['bol', [0.22, 0.1, 0.22], p, K.INK])], anim: 'draai' },
+  kubuspuzzel:{ maat: [3, 3, 3], delen: Array.from({ length: 27 }, (_, i) => ['doos', [0.94, 0.94, 0.94], [(i % 3 - 1), Math.floor(i / 9) + 0.5, (Math.floor(i / 3) % 3 - 1)], [K.KORAAL, K.ZON, K.MINT, K.BLAUW, K.CREAM, 0xff9a3c][(i * 7) % 6]]) },
+  diskette:   { maat: [3.4, 0.3, 3.4], delen: [['doos', [3.4, 0.3, 3.4], [0, 0.15, 0], K.BLAUW], ['doos', [1.8, 0.32, 1.1], [0, 0.16, -1.1], GRIJS], ['doos', [2.6, 0.32, 1.6], [0, 0.16, 0.7], K.CREAM], ['doos', [2.2, 0.33, 0.12], [0, 0.17, 0.5], K.KORAAL]] },
+  badeend:    { maat: [3.4, 2.4, 2.6], delen: [['bol', [1.7, 1.1, 1.3], [0, 1.1, 0], K.ZON], ['bol', [0.85, 0.85, 0.85], [0.9, 2.1, 0], K.ZON], ['kegel', [0.35, 0.8, 6], [1.8, 2.0, 0], 0xff9a3c, [0, 0, -Math.PI / 2]], ['bol', [0.12, 0.12, 0.12], [1.35, 2.35, 0.55], K.INK], ['bol', [0.12, 0.12, 0.12], [1.35, 2.35, -0.55], K.INK]], anim: 'wieg' },
+  ijshoorntje:{ maat: [2.6, 3.6, 2.6], rond: 1.2, delen: [['kegel', [1.1, 2.4, 10], [0, 1.2, 0], 0xe0b06a, [Math.PI, 0, 0]], ['bol', [1.25, 0.8, 1.25], [0, 2.7, 0], K.BUBBLEGUM], ['bol', [1.0, 0.6, 1.0], [0, 3.3, 0], K.MINT], ['bol', [0.25, 0.25, 0.25], [0, 3.85, 0], ROOD]] },
+  hamburger:  { maat: [3.6, 2.2, 3.6], rond: 1.8, delen: [['cil', [1.7, 0.4, 1.7], [0, 0.2, 0], 0xe0b06a], ['cil', [1.8, 0.4, 1.8], [0, 0.6, 0], 0x6b3a26], ['cil', [1.85, 0.15, 1.85], [0, 0.88, 0], K.ZON], ['cil', [1.9, 0.12, 1.9], [0, 1.0, 0], K.MINT], ['bol', [1.75, 0.75, 1.75], [0, 1.2, 0], 0xe0b06a, null, 'boven']] },
+  pizza:      { maat: [5, 0.4, 5], rond: 2.5, delen: [['cil', [2.5, 0.3, 2.5], [0, 0.15, 0], 0xe0b06a], ['cil', [2.2, 0.32, 2.2], [0, 0.17, 0], ROOD], ['cil', [2.0, 0.34, 2.0], [0, 0.19, 0], K.ZON], ...Array.from({ length: 7 }, (_, i) => ['cil', [0.35, 0.36, 0.35], [Math.cos(i * 0.9) * 1.3 * (i % 2 ? 0.5 : 1), 0.2, Math.sin(i * 0.9) * 1.3 * (i % 2 ? 0.5 : 1)], 0xb8323a])], anim: 'draai' },
+  broodrooster:{ maat: [3.4, 2.2, 2.2], delen: [['doos', [3.4, 2.2, 2.2], [0, 1.1, 0], GRIJS], ['doos', [1.2, 0.9, 0.3], [-0.7, 2.4, 0], 0xe0b06a], ['doos', [1.2, 0.9, 0.3], [0.7, 2.6, 0], 0xe0b06a], ['doos', [0.2, 0.4, 0.3], [1.8, 1.4, 0], K.INK]], anim: 'puls' },
+  ananas:     { maat: [2.4, 2.6, 2.4], rond: 1.2, delen: [['bol', [1.2, 1.4, 1.2], [0, 1.3, 0], 0xe0b84a], ...[0, 1, 2, 3, 4].map(i => ['kegel', [0.3, 1.3, 4], [Math.cos(i * 1.26) * 0.3, 3.1, Math.sin(i * 1.26) * 0.3], K.MINT, [Math.cos(i * 1.26) * 0.4, 0, Math.sin(i * 1.26) * 0.4]])] },
+  banaan:     { maat: [5, 1.2, 1.6], delen: [['bol', [2.5, 0.6, 0.8], [0, 0.6, 0], K.ZON], ['cil', [0.15, 0.6, 0.15], [-2.4, 0.9, 0], K.INK, [0, 0, 1]], ['bol', [0.3, 0.3, 0.3], [2.5, 0.6, 0], K.INK]] },
+  paddenstoel:{ maat: [4, 2.6, 4], rond: 2, delen: [['cil', [0.7, 2, 0.8], [0, 1, 0], K.CREAM], ['bol', [2, 0.9, 2], [0, 2.1, 0], ROOD, null, 'boven'], ...[0, 1, 2, 3, 4].map(i => ['bol', [0.3, 0.12, 0.3], [Math.cos(i * 1.26) * 1.1, 2.75, Math.sin(i * 1.26) * 1.1], K.CREAM])], veer: true },
+  cactus:     { maat: [1.8, 4, 1.8], rond: 0.9, delen: [['cil', [0.9, 4, 0.9], [0, 2, 0], 0x4caa6e], ['cil', [0.4, 1.6, 0.4], [-1.2, 2.4, 0], 0x4caa6e], ['cil', [0.4, 1.4, 0.4], [1.2, 2.8, 0], 0x4caa6e], ['bol', [0.3, 0.3, 0.3], [0, 4.05, 0], K.BUBBLEGUM], ['doos', [2.2, 0.8, 2.2], [0, 0.4, 0], K.KORAAL]] },
+  kegel:      { maat: [2.6, 3, 2.6], delen: [['doos', [2.6, 0.3, 2.6], [0, 0.15, 0], 0xff7a1a], ['kegel', [1.1, 2.6, 12], [0, 1.6, 0], 0xff7a1a], ['cil', [0.75, 0.4, 0.85], [0, 1.6, 0], K.CREAM], ['cil', [0.42, 0.4, 0.5], [0, 2.4, 0], K.CREAM], ['cil', [0.3, 0.1, 0.3], [0, 2.95, 0], 0xff7a1a]] },
+  lavalamp:   { maat: [2, 4.4, 2], rond: 1, delen: [['kegel', [1, 1, 8], [0, 0.5, 0], GRIJS], ['cil', [0.8, 2.6, 0.8], [0, 2.3, 0], PAARS_], ['bol', [0.4, 0.5, 0.4], [0.1, 1.8, 0], ROOD], ['bol', [0.35, 0.45, 0.35], [-0.1, 2.9, 0], ROOD], ['kegel', [0.85, 0.8, 8], [0, 4, 0], GRIJS, [Math.PI, 0, 0]]], anim: 'puls' },
+  gloeilamp:  { maat: [2.6, 3.6, 2.6], rond: 1.1, delen: [['cil', [0.7, 1, 0.7], [0, 0.5, 0], GRIJS], ['bol', [1.3, 1.4, 1.3], [0, 2.3, 0], K.ZON, null, 'boven']], anim: 'puls' },
+  wekker:     { maat: [3, 3.4, 1.6], delen: [['cil', [1.5, 1, 1.5], [0, 1.5, 0], ROOD, [Math.PI / 2, 0, 0]], ['cil', [1.2, 1.02, 1.2], [0, 1.5, 0.05], K.CREAM, [Math.PI / 2, 0, 0]], ['doos', [0.1, 0.9, 0.1], [0, 1.85, 0.6], K.INK], ['bol', [0.6, 0.6, 0.6], [-1, 3, 0], K.ZON], ['bol', [0.6, 0.6, 0.6], [1, 3, 0], K.ZON], ['doos', [3, 0.3, 1.6], [0, 3.25, 0], K.INK]], anim: 'puls' },
+  zandloper:  { maat: [2.6, 3.6, 2.6], delen: [['doos', [2.6, 0.3, 2.6], [0, 0.15, 0], BRUIN], ['kegel', [1.1, 1.5, 8], [0, 1.05, 0], LICHTBLAUW, [Math.PI, 0, 0]], ['kegel', [1.1, 1.5, 8], [0, 2.55, 0], LICHTBLAUW], ['kegel', [0.6, 0.6, 8], [0, 0.6, 0], K.ZON], ['doos', [2.6, 0.3, 2.6], [0, 3.45, 0], BRUIN]], anim: 'draai' },
+  drumrobot:  { maat: [2.6, 3.8, 2], delen: [['doos', [2, 2.2, 1.6], [0, 1.1, 0], GRIJS], ['doos', [1.6, 1.2, 1.4], [0, 2.8, 0], GRIJS], ['bol', [0.25, 0.25, 0.25], [-0.4, 2.9, 0.72], K.ZON], ['bol', [0.25, 0.25, 0.25], [0.4, 2.9, 0.72], K.ZON], ['cil', [0.05, 0.8, 0.05], [0, 3.8, 0], K.INK], ['bol', [0.15, 0.15, 0.15], [0, 4.25, 0], ROOD], ['cil', [0.18, 1.2, 0.18], [-1.25, 1.6, 0.4], K.KORAAL, [0.8, 0, 0]], ['cil', [0.18, 1.2, 0.18], [1.25, 1.6, 0.4], K.KORAAL, [0.8, 0, 0]]], anim: 'wieg' },
+  raket:      { maat: [2.4, 4.6, 2.4], rond: 1, delen: [['cil', [1, 3, 1], [0, 1.9, 0], K.CREAM], ['kegel', [1, 1.4, 12], [0, 4.1, 0], ROOD], ['cil', [0.5, 0.1, 0.5], [0, 2.6, 1.0], LICHTBLAUW, [Math.PI / 2, 0, 0]], ...[0, 1, 2].map(i => ['doos', [0.15, 1, 0.9], [Math.cos(i * 2.1) * 1.05, 0.5, Math.sin(i * 2.1) * 1.05], ROOD, [0, -i * 2.1, 0]])], anim: 'zweef' },
+  satelliet:  { maat: [7, 1.2, 2], delen: [['doos', [1.6, 1.2, 1.6], [0, 0.6, 0], K.CREAM], ['doos', [2.5, 0.1, 1.8], [-2.2, 0.6, 0], K.BLAUW], ['doos', [2.5, 0.1, 1.8], [2.2, 0.6, 0], K.BLAUW], ['kegel', [0.6, 0.4, 8], [0, 1.4, 0], GRIJS, [Math.PI, 0, 0]]], anim: 'zweef' },
+  vuurtoren:  { maat: [2.6, 6, 2.6], rond: 1.3, delen: [0, 1, 2, 3, 4].map(i => ['cil', [1.3 - i * 0.08, 1, 1.35 - i * 0.08], [0, 0.5 + i, 0], i % 2 ? K.CREAM : ROOD]).concat([['cil', [0.8, 0.8, 0.8], [0, 5.4, 0], K.ZON], ['kegel', [1, 0.6, 8], [0, 6.1, 0], K.INK]]) },
+  windmolen:  { maat: [3, 4.4, 3], rond: 1.5, delen: [['kegel', [1.5, 3.6, 8], [0, 1.8, 0], K.CREAM], ['kegel', [1.2, 1.2, 8], [0, 4.0, 0], BRUIN], ['doos', [0.4, 4, 0.15], [0, 3.6, 1.2], K.KORAAL, [0, 0, 0.6]], ['doos', [4, 0.4, 0.15], [0, 3.6, 1.2], K.KORAAL, [0, 0, 0.6]]] },
+  tamagotchi: { maat: [2.8, 3.2, 1.4], delen: [['bol', [1.4, 1.6, 0.7], [0, 1.6, 0], K.BUBBLEGUM], ['doos', [1.3, 1, 0.1], [0, 1.9, 0.62], 0x9bbf6a], ['doos', [0.4, 0.4, 0.12], [0, 2.0, 0.66], K.INK], ...[-0.5, 0, 0.5].map(x => ['cil', [0.18, 0.15, 0.18], [x, 0.9, 0.62], K.ZON, [Math.PI / 2, 0, 0]]), ['torus', [0.35, 0.08], [0, 3.2, 0], GRIJS]] },
+  koffie:     { maat: [3.6, 2.4, 3.6], rond: 1.6, delen: [['cil', [1.8, 0.2, 1.8], [0, 0.1, 0], K.CREAM], ['cil', [1.3, 2, 1.1], [0, 1.2, 0], K.CREAM], ['cil', [1.15, 0.05, 1.15], [0, 2.18, 0], 0x6b3a26], ['torus', [0.55, 0.15], [1.4, 1.3, 0], K.CREAM, [0, 0, Math.PI / 2]], ['doos', [2.62, 0.3, 0.1], [0, 1.3, 1.05], K.KORAAL]], anim: 'zweef' },
+  sokken:     { maat: [4.2, 1, 3], delen: [['doos', [3, 0.5, 1], [0, 0.25, -0.7], K.KORAAL], ['doos', [1, 0.5, 1.4], [1.3, 0.25, -0.1], K.KORAAL], ['doos', [3, 0.52, 0.3], [0, 0.26, -0.7], K.CREAM], ['doos', [3, 0.5, 1], [0, 0.75, 0.7], K.MINT], ['doos', [1, 0.5, 1.4], [-1.3, 0.75, 0.1], K.MINT], ['doos', [3, 0.52, 0.3], [0, 0.76, 0.7], K.ZON]] },
+  gelukskat:  { maat: [2.6, 3.4, 2], delen: [['bol', [1.2, 1.2, 1], [0, 1.2, 0], K.CREAM], ['bol', [1, 0.9, 0.9], [0, 2.6, 0], K.CREAM], ['kegel', [0.3, 0.5, 4], [-0.6, 3.4, 0], K.CREAM], ['kegel', [0.3, 0.5, 4], [0.6, 3.4, 0], K.CREAM], ['bol', [0.25, 0.1, 0.1], [-0.35, 2.7, 0.85], K.INK], ['bol', [0.25, 0.1, 0.1], [0.35, 2.7, 0.85], K.INK], ['cil', [0.3, 0.9, 0.3], [1.1, 2.4, 0.3], K.CREAM, [0, 0, -0.3]], ['cil', [0.7, 0.2, 0.7], [0, 1.4, 0.75], K.ZON, [Math.PI / 2, 0, 0]], ['doos', [1.6, 0.2, 0.2], [0, 2.0, 0.6], ROOD]], anim: 'wieg' },
+  cupcake:    { maat: [2.8, 2.8, 2.8], rond: 1.3, delen: [['cil', [1.4, 1.2, 1.0], [0, 0.6, 0], K.BUBBLEGUM], ['bol', [1.45, 1, 1.45], [0, 1.3, 0], K.CREAM, null, 'boven'], ['bol', [0.9, 0.6, 0.9], [0, 2.2, 0], K.CREAM], ['bol', [0.3, 0.3, 0.3], [0, 2.8, 0], ROOD]] },
+  theepot:    { maat: [3.6, 2.6, 2.6], rond: 1.3, delen: [['bol', [1.4, 1.2, 1.4], [0, 1.2, 0], K.MINT], ['cil', [0.6, 0.4, 0.8], [0, 2.4, 0], K.MINT], ['bol', [0.25, 0.25, 0.25], [0, 2.75, 0], K.ZON], ['cil', [0.2, 1.4, 0.3], [1.6, 1.5, 0], K.MINT, [0, 0, -0.9]], ['torus', [0.6, 0.15], [-1.4, 1.3, 0], K.MINT]], anim: 'zweef' },
+  lolly:      { maat: [3, 4.6, 0.8], delen: [['cil', [0.12, 3.2, 0.12], [0, 1.6, 0], K.CREAM], ['cil', [1.5, 0.6, 1.5], [0, 3.8, 0], K.BUBBLEGUM, [Math.PI / 2, 0, 0]], ['torus', [0.9, 0.2], [0, 3.8, 0.32], K.ZON], ['torus', [0.45, 0.18], [0, 3.8, 0.34], K.MINT]], anim: 'draai' },
+  kauwgom:    { maat: [2.6, 4.4, 2.6], rond: 1.2, delen: [['doos', [1.8, 1.8, 1.8], [0, 0.9, 0], ROOD], ['bol', [1.3, 1.3, 1.3], [0, 2.9, 0], LICHTBLAUW], ...Array.from({ length: 8 }, (_, i) => ['bol', [0.3, 0.3, 0.3], [Math.cos(i) * 0.6, 2.6 + (i % 3) * 0.35, Math.sin(i) * 0.6], [K.ZON, K.MINT, K.KORAAL, K.BUBBLEGUM][i % 4]]), ['cil', [0.5, 0.2, 0.5], [0, 4.2, 0], ROOD], ['cil', [0.2, 0.1, 0.2], [0, 1.1, 0.92], GRIJS, [Math.PI / 2, 0, 0]]] },
+  plantje:    { maat: [2.6, 3.6, 2.6], rond: 1.2, delen: [['kegel', [1.2, 1.6, 10], [0, 0.8, 0], 0xd9714a, [Math.PI, 0, 0]], ['cil', [1.3, 0.3, 1.3], [0, 1.6, 0], 0xd9714a], ...[0, 1, 2, 3, 4].map(i => ['bol', [0.5, 1.1, 0.25], [Math.cos(i * 1.26) * 0.6, 2.7, Math.sin(i * 1.26) * 0.6], 0x4caa6e, [Math.sin(i * 1.26) * 0.5, 0, -Math.cos(i * 1.26) * 0.5]])], anim: 'wieg' },
+  potlood:    { maat: [7, 1, 1], delen: [['cil', [0.5, 5, 0.5], [0, 0.5, 0], K.ZON, [0, 0, Math.PI / 2]], ['kegel', [0.5, 1.2, 6], [3.1, 0.5, 0], 0xe0b06a, [0, 0, -Math.PI / 2]], ['kegel', [0.18, 0.4, 6], [3.55, 0.5, 0], K.INK, [0, 0, -Math.PI / 2]], ['cil', [0.5, 0.6, 0.5], [-2.8, 0.5, 0], K.BUBBLEGUM, [0, 0, Math.PI / 2]]] },
+  telefoon:   { maat: [3.4, 1.8, 3], delen: [['doos', [3, 1.2, 2.6], [0, 0.6, 0], ROOD], ['cil', [0.9, 0.2, 0.9], [0, 1.25, 0.3], K.CREAM], ['cil', [0.25, 0.22, 0.25], [0, 1.27, 0.3], K.INK], ['doos', [3.4, 0.4, 0.6], [0, 1.6, -0.9], ROOD], ['bol', [0.5, 0.4, 0.5], [-1.5, 1.6, -0.9], ROOD], ['bol', [0.5, 0.4, 0.5], [1.5, 1.6, -0.9], ROOD]] },
+  ballonhond: { maat: [4.4, 2.8, 1.6], delen: [['bol', [1.2, 0.55, 0.55], [0, 1.6, 0], K.BUBBLEGUM], ['bol', [0.55, 0.55, 0.55], [1.5, 2.3, 0], K.BUBBLEGUM], ['bol', [0.6, 0.3, 0.3], [2.1, 2.2, 0], K.BUBBLEGUM], ['bol', [0.25, 0.55, 0.25], [1.4, 2.9, 0.3], K.BUBBLEGUM], ...[[-0.9, 0.4], [-0.9, -0.4], [0.9, 0.4], [0.9, -0.4]].map(([x, z]) => ['bol', [0.25, 0.8, 0.25], [x, 0.8, z], K.BUBBLEGUM]), ['bol', [0.5, 0.25, 0.25], [-1.5, 2.0, 0], K.BUBBLEGUM, [0, 0, 0.8]]], anim: 'wieg' },
+  walvis:     { maat: [7, 2.4, 3], delen: [['bol', [3.5, 1.4, 1.5], [0, 1.2, 0], 0x4f7fd6], ['bol', [3.2, 0.9, 1.3], [0, 0.7, 0], K.CREAM], ['kegel', [1, 1.6, 4], [-3.6, 1.6, 0], 0x4f7fd6, [0, 0, 1.2]], ['bol', [0.2, 0.2, 0.2], [2.3, 1.5, 1.2], K.INK], ['cil', [0.1, 1, 0.1], [1.2, 2.9, 0], LICHTBLAUW]], anim: 'zweef' },
+};
+const DING_NAMEN = Object.keys(DINGEN);
+const KLEURRUIL = [null, { [K.KORAAL]: K.MINT, [K.MINT]: K.BUBBLEGUM, [K.ZON]: K.KORAAL, [K.BUBBLEGUM]: K.ZON, [ROOD]: PAARS_ },
+  { [K.KORAAL]: PAARS_, [K.ZON]: K.MINT, [K.MINT]: K.ZON, [K.BUBBLEGUM]: LICHTBLAUW, [ROOD]: K.BLAUW, [K.CREAM]: 0xfff3c4 }];
+function dingGeo(naam, variant = 0) {
+  return uitCache('ding|' + naam + '|' + variant, () => {
+    const ruil = KLEURRUIL[variant] || {};
+    const D = DINGEN[naam], H = D.maat[1], delen = [];
+    for (const [vorm, m, pos, kl, rot, extra] of D.delen) {
+      let g;
+      if (vorm === 'doos') g = new THREE.BoxGeometry(m[0], m[1], m[2]);
+      else if (vorm === 'cil') g = new THREE.CylinderGeometry(m[0], m[2] || m[0], m[1], 14);
+      else if (vorm === 'kegel') g = new THREE.ConeGeometry(m[0], m[1], m[2] || 10);
+      else if (vorm === 'torus') g = new THREE.TorusGeometry(m[0], m[1], 6, 18, extra === 'half' ? Math.PI : TAU);
+      else g = new THREE.SphereGeometry(1, 12, 8, 0, TAU, 0, extra === 'boven' ? Math.PI / 2 : Math.PI).scale(m[0], m[1], m[2]);
+      if (rot) g.rotateX(rot[0]).rotateY(rot[1]).rotateZ(rot[2]);
+      g.translate(pos[0], pos[1] - H, pos[2]);
+      const k0 = typeof kl === 'number' ? kl : K.CREAM;
+      delen.push(verf(g.clone(), ruil[k0] !== undefined ? ruil[k0] : k0), rand_(g.clone()));
+    }
+    return samen(delen);
+  });
+}
+// een ding neerzetten (naam null = willekeurig); de bovenkant ligt op 'top' + de hoogte van het ding
+const dingen = [];
+function maakDing(naam, x, grond, z, schaal = 1, opGrond = false) {
+  naam = naam || DING_NAMEN[Math.floor(Math.random() * DING_NAMEN.length)];
+  const D = DINGEN[naam], kwart = D.rond ? 0 : Math.floor(Math.random() * 4), [w0, H, d0] = D.maat.map(v => v * schaal), top = grond + H;
+  const [w, d] = kwart % 2 ? [d0, w0] : [w0, d0];   // willekeurig gedraaid (in kwartslagen, zodat de botsing klopt)
+  if (!opGrond && botst(x, top, z, w, H, d)) return null;
+  const s = maakBlok(x, top, z, w, H, d, 'ding', false);
+  s.rond = D.rond ? D.rond * schaal : 0; s.ding = naam;
+  vervangDoor(s, { geo: dingGeo(naam, Math.floor(Math.random() * 3)) }, MAT_STIL);
+  s.mesh.levels[0].object.rotation.y = D.rond ? Math.random() * TAU : kwart * Math.PI / 2;
+  s.mesh.scale.setScalar(schaal); s.dingSchaal = schaal; s.anim = D.anim; s.t = Math.random() * 10;
+  if (D.veer) { s.soort = 'veer'; }
+  dingen.push(s);
+  return s;
+}
+function dingStap(moeilijk) {
+  const naam = DING_NAMEN[Math.floor(Math.random() * DING_NAMEN.length)], D = DINGEN[naam], schaal = rnd(0.85, 1.6) * (1 + absurd(gen.y) * 0.7);
+  const w = Math.max(D.maat[0], D.maat[2]) * schaal, H = D.maat[1] * schaal, grond = gen.y + rnd(0.6, 1.4 + moeilijk) - H;
+  const a = plaatsLangs(w, w, rnd(1.3, 2) + moeilijk * rnd(0.5, 1.8), grond + H, H);
+  const s = maakDing(naam, a.x, grond, a.z, schaal);
+  if (!s) return false;
+  gen.laatste = 'stap';
+  if (Math.random() < 0.3) maakSteen(a.x, grond + H + 1.1, a.z);
+  Object.assign(gen, { x: a.x, y: grond + H, z: a.z, w: s.w, d: s.d, blok: s });
   return true;
 }
 function hogeMuur(moeilijk) {
@@ -2507,6 +2616,15 @@ function update(dt) {
   }
   S.comboT -= dt;
   kastScherm(dt);
+  for (let i = dingen.length - 1; i >= 0; i--) {
+    const g = dingen[i]; if (!solids.includes(g)) { dingen.splice(i, 1); continue; }
+    g.t += dt; const sc = g.dingSchaal || 1, lvl = g.mesh.levels[0] && g.mesh.levels[0].object;
+    if (!lvl) continue;
+    if (g.anim === 'draai') lvl.rotation.y += dt * 0.6;
+    else if (g.anim === 'wieg') lvl.rotation.z = 0.08 * Math.sin(Math.PI * beat);
+    else if (g.anim === 'puls') lvl.scale.set(1 + 0.05 * kickPuls, 1 - 0.04 * kickPuls, 1 + 0.05 * kickPuls);
+    else if (g.anim === 'zweef' && !g.zweefBasis) { g.zweefBasis = true; g.lift = { amp: 0.6, snel: 1.2, ph: 0 }; g.basis.y -= 0.6; }
+  }
   for (const z of stofzuigers) {   // robotstofzuiger: rijdt rond, keert bij de rand
     if (!z.aan) continue;
     const e = z.robot.eiland.mesh.position, n = new THREE.Vector3(z.mesh.position.x + Math.cos(z.robot.dir) * z.robot.snel * dt, 0, z.mesh.position.z + Math.sin(z.robot.dir) * z.robot.snel * dt);
@@ -2846,6 +2964,49 @@ function achtergrondDingen(dt) {
     if (d.t > d.leef || d.y < focus.y - 45 || d.y > focus.y + 70) { scene.remove(d.sp); d.sp.material.dispose(); achtDingen.splice(i, 1); }
   }
 }
+// Elk gebied (van piek tot piek, PIEK_AFSTAND meter) een eigen kleurthema: lucht, zeelijnen, zon en een tint over alles.
+const THEMAS = [
+  { lucht: K.BLAUW, zee: K.INK, lijnen: [K.MINT, K.ZON, K.CREAM, K.BUBBLEGUM, K.KORAAL], zon: [K.ZON, K.KORAAL], tint: 0xffffff },
+  { lucht: 0x5a2ea6, zee: 0x1d1040, lijnen: [K.BUBBLEGUM, K.ZON, K.CREAM, K.MINT, 0xff9a3c], zon: [0xff9a3c, K.BUBBLEGUM], tint: 0xf4e6ff },
+  { lucht: 0xff8a5c, zee: 0x2a1530, lijnen: [K.ZON, K.CREAM, K.MINT, K.BUBBLEGUM, K.BLAUW], zon: [K.CREAM, K.ZON], tint: 0xffeedd },
+  { lucht: 0x1f8f6a, zee: 0x0f2a24, lijnen: [K.ZON, K.CREAM, K.BUBBLEGUM, K.KORAAL, LICHTBLAUW], zon: [K.ZON, K.BUBBLEGUM], tint: 0xe9fff4 },
+  { lucht: 0x141238, zee: 0x07061a, lijnen: [K.MINT, K.BUBBLEGUM, K.ZON, LICHTBLAUW, K.KORAAL], zon: [K.BUBBLEGUM, PAARS_], tint: 0xe6e6ff },
+  { lucht: 0xf07aa8, zee: 0x2b1030, lijnen: [K.CREAM, K.ZON, K.MINT, LICHTBLAUW, K.BLAUW], zon: [K.ZON, K.CREAM], tint: 0xfff0f6 },
+  { lucht: 0x0a3d91, zee: 0x050f2a, lijnen: [K.ZON, K.KORAAL, K.CREAM, K.MINT, K.BUBBLEGUM], zon: [K.KORAAL, K.ZON], tint: 0xe8f0ff },
+];
+const themaLucht = new THREE.Color(K.BLAUW), themaTint = new THREE.Color(0xffffff), _tk = new THREE.Color();
+function kleurThema(dt) {
+  const f = Math.max(0, focus.y) / PIEK_AFSTAND, i = Math.floor(f), mix = klem((f - i - 0.85) / 0.15, 0, 1);   // net voor de volgende piek loopt het over
+  const A = THEMAS[i % THEMAS.length], B = THEMAS[(i + 1) % THEMAS.length], k = Math.min(1, dt * 2);
+  themaLucht.lerp(_tk.setHex(A.lucht).lerp(new THREE.Color(B.lucht), mix), k);
+  zeeU.uZee.value.lerp(_tk.setHex(A.zee).lerp(new THREE.Color(B.zee), mix), k);
+  zeeU.uKl.value.forEach((c, j) => c.lerp(_tk.setHex(A.lijnen[j >> 1]).lerp(new THREE.Color(B.lijnen[j >> 1]), mix), k));
+  zeeBodem.material.color.copy(zeeU.uZee.value);
+  themaTint.lerp(_tk.setHex(A.tint).lerp(new THREE.Color(B.tint), mix), k);
+  MAT.color.copy(themaTint); MAT_STIL.color.copy(themaTint); for (const m of stippelCache.values()) m.color.copy(themaTint);
+  zon.material.color.lerp(_tk.setHex(A.zon[0]).lerp(new THREE.Color(B.zon[0]), mix).lerp(new THREE.Color(0xffffff), 0.35), k);
+}
+// Gestippeld tekenen: een schaakbord van pixelblokjes valt weg, zodat je erdoorheen kijkt (zelfde vorm en kleuren).
+const stippelCache = new Map();
+function stippelMat(m) {
+  if (m !== MAT && m !== MAT_STIL) return m;
+  if (!stippelCache.has(m)) {
+    const st = m.clone(), voor = m.onBeforeCompile;
+    st.onBeforeCompile = sh => { voor(sh); sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'void main() {\n  if (mod(floor(gl_FragCoord.x / 2.0) + floor(gl_FragCoord.y / 2.0), 2.0) < 1.0) discard;'); };
+    st.customProgramCacheKey = () => 'stippel' + (m === MAT ? '' : '-stil');
+    stippelCache.set(m, st);
+  }
+  return stippelCache.get(m);
+}
+function zetZicht(s, stand) {
+  if ((s.zicht || 'normaal') === stand) return;
+  s.zicht = stand;
+  s.mesh.visible = stand !== 'weg';
+  s.mesh.traverse(o => {
+    if (o.isLineSegments2) o.visible = stand === 'normaal';
+    else if (o.isMesh && o.material) { if (!o.userData.mat) o.userData.mat = o.material; o.material = stand === 'stippel' ? stippelMat(o.userData.mat) : o.userData.mat; }
+  });
+}
 function volgCamera(dt) {
   const doelY = Math.max(S.pos.y, S.veiligY - 3);
   focus.y += (doelY - focus.y) * (1 - Math.exp(-dt * 4));
@@ -2867,7 +3028,7 @@ function volgCamera(dt) {
   const d = gewenst, by = S.pos.y + 1.2, bx = S.pos.x, bz = S.pos.z;
   const cxp = tx + ux * d, cyp = ty + uy * d, czp = tz + uz * d, sx_ = cxp - bx, sy_ = cyp - by, sz_ = czp - bz;
   for (const s of solids) {
-    if (!s.aan) { if (s.verborgen) { s.verborgen = false; if (s.soort !== 'kist') s.mesh.visible = true; } continue; }
+    if (!s.aan) { if (s.zicht && s.zicht !== 'normaal' && s.soort !== 'kist') zetZicht(s, 'normaal'); continue; }
     const o = s.box, onder = s.rond && !s.eenrichting ? s.h * 2.6 : 0;   // de puntige onderkant van een rots hangt onder het blok
     let t0 = 0, t1 = 1, raak = true;
     for (const [p, u, a, b] of [[bx, sx_, o.minX, o.maxX], [by, sy_, o.minY - onder, o.maxY], [bz, sz_, o.minZ, o.maxZ]]) {
@@ -2876,7 +3037,9 @@ function volgCamera(dt) {
       t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) { raak = false; break; }
     }
     const inDeWeg = raak && t0 * d > 0.8 && s !== S.grond && s !== (S.hang && S.hang.s);   // niet waar je op staat of aan hangt
-    if (inDeWeg !== !!s.verborgen) { s.verborgen = inDeWeg; s.mesh.visible = !inDeWeg; }
+    // zit de camera er zelf in: helemaal weg; hangt het tussen de camera en Botto: gestippeld
+    const cIn = cxp > o.minX && cxp < o.maxX && czp > o.minZ && czp < o.maxZ && cyp > o.minY - onder && cyp < o.maxY + 0.3;
+    zetZicht(s, cIn && s !== S.grond ? 'weg' : inDeWeg ? 'stippel' : 'normaal');
   }
   camera.position.set(tx + ux * d, ty + uy * d, tz + uz * d);
   camera.lookAt(tx, ty, tz);
@@ -2895,10 +3058,12 @@ function volgCamera(dt) {
   // Spyro: hoog boven de zee zie je de vloer niet meer; de bergen schuiven als achtergrond mee omhoog
   const hoogBoven = focus.y - ZEE > 45;
   zee.visible = zeeBodem.visible = !hoogBoven;
-  zeeU.uTijd.value = tijd; zeeU.uPuls.value = kickPuls; zeeBanden(); zon.scale.setScalar(1 + 0.04 * eenPuls); achtergrondDingen(dt);
-  const nacht = klem((focus.y - 165) / 60, 0, 1), disco = klem((focus.y - 38) / 10, 0, 1) * klem((96 - focus.y) / 10, 0, 1), arcade = klem((focus.y - 86) / 8, 0, 1) * klem((140 - focus.y) / 8, 0, 1);
+  zeeU.uTijd.value = tijd; zeeU.uPuls.value = kickPuls; zeeBanden(); achtergrondDingen(dt);
+  zon.scale.setScalar(0.55 * (1 + 0.04 * eenPuls)); zon.position.set(tx, focus.y + 15, tz - 122);   // altijd even hoog boven de horizon
+  const nacht = klem((focus.y - 165) / 60, 0, 1);
+  kleurThema(dt);
   for (const b of discoballen) { b.rotation.y += dt * 0.6; b.scale.setScalar(1 + 0.05 * kickPuls); }
-  scene.background.copy(lucht).lerp(discoPaars, disco * 0.7).lerp(arcadeNacht, arcade * 0.85).lerp(luchtHoog, nacht).lerp(flits, 0.07 * eenPuls); sterMat.opacity = nacht * (0.7 + 0.3 * kickPuls);
+  scene.background.copy(themaLucht).lerp(luchtHoog, nacht * 0.6).lerp(flits, 0.07 * eenPuls); sterMat.opacity = nacht * (0.7 + 0.3 * kickPuls);
   for (const w of wolken) {
     const ver_ = Math.hypot(w.position.x - tx, w.position.z - tz);
     if (w.position.y < focus.y - 20 || ver_ > 70) {
@@ -3028,7 +3193,7 @@ function lus() {
   renderer.render(scene, camera);
 }
 lus();
-window.__spel = { S, get solids() { return solids; }, renderer, test: { gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
+window.__spel = { S, get solids() { return solids; }, renderer, test: { galerij: (deel = 0) => { const namen = DING_NAMEN.slice(deel * 26, deel * 26 + 26); namen.forEach((n, i) => { const s = maakDing(n, 500 + (i % 7) * 9, 300, (Math.floor(i / 7)) * 9, 1, true); }); S.pos.set(500 + 27, 300, 14); S.grond = null; cam.yaw = 0; cam.pitch = 0.75; cam.dist = 34; cam.x = 527; cam.z = 14; focus.y = 300; renderer.render(scene, camera); camera.position.set(527, 330, 48); camera.lookAt(527, 300, 12); renderer.render(scene, camera); return namen.length; }, dingTest: () => { const fout = []; let x = 0; for (const n of DING_NAMEN) { try { const s = maakDing(n, 200 + (x++) * 9, 300, 0, 1, true); if (!s) fout.push(n + ': null'); } catch (e) { fout.push(n + ': ' + e.message); } } return { aantal: DING_NAMEN.length, fout }; }, gen: () => ({ y: gen.y, volgendePiek: gen.volgendePiek, piekNr: gen.piekNr, nr: gen.nr }), probeer: naam => { const uit = []; for (let i = 0; i < 6; i++) { try { uit.push(STUK[naam](0.5)); } catch (e) { uit.push('fout: ' + e.message); } } return { uit, liften: liften.length, ballonnen: solids.filter(s => s.soort === 'ballon').length }; }, dansers: () => { tekenDansers(); renderer.render(scene, camera); }, zetYaw: v => { cam.yaw = v; cam.pitch = 0.15; cam.hand = 0; }, melodie: n => { const namen = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B']; const uit = []; const o = STEM.pluk; STEM.pluk = (t, f) => { const m = Math.round(69 + 12 * Math.log2(f / 440)); uit.push(namen[m % 12] + Math.floor(m / 12 - 1)); }; for (let i = 0; i < n; i++) { melT = tijd; klank('sprong'); } STEM.pluk = o; return uit.join(' '); }, klankTest: l => { const fout = []; for (const k of l) { try { klank(k, 2); } catch (e) { fout.push(k + ': ' + e.message); } } return { ok: l.length - fout.length, fout, akkoord: ac && ac.state === 'running' ? Object.keys(AKK).find(k => AKK[k] === opDeMaat().ak) : 'geen audio' }; }, camYaw: () => cam.yaw, zetBeat: v => { beat = v; }, muziek: () => ({ rij: rij.map(x => [x.naam, x.tempo, x.tr, +(x.eind - x.t0).toFixed(2)]), klaar: [...sectieKlaar.keys()], beat: +beat.toFixed(2) }), update, animeer, toets, spring, buk, teken: () => { volgCamera(1); animeer(0.001); renderer.render(scene, camera); }, pauze: v => { testPauze = v; } } };
 </script>
 </body>
 </html>
