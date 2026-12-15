@@ -110,7 +110,8 @@
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"
 } }
 </script>
 </head>
@@ -192,6 +193,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { MeshBVH } from 'three-mesh-bvh';
 
 // ------------------------------------------------------------------ kleuren (Studio Wotto huisstijl)
 const K = { KORAAL:0xff5757, BLAUW:0x0061e0, MINT:0x38c789, ZON:0xfff069, BUBBLEGUM:0xf9b3d5, INK:0x1a1a2e, CREAM:0xfffefb };
@@ -1567,7 +1569,7 @@ function maakBlok(x, top, z, w, h, d, soort = 'gewoon', kegel = true) {
   const s = { mesh, rond, w, h, d, soort, aan: true, box: {}, dv: new THREE.Vector3(), basis: new THREE.Vector3(x, top, z), t: 0, ph: Math.random() * TAU,
     amp: rnd(1.6, 2.6), snel: rnd(0.8, 1.4), brok: -1, vy: 0, veer: 0, balk: null, op: null,
     // kei: rechte zijkant tot de rand, dan schuin omhoog naar het midden, net als het plaatje (je loopt er schuin overheen)
-    profiel: soort === 'kei' && !kegel ? { t: 'lijn', h, pt: [[0, 0.78 * r], [0.68 * h, 0.78 * r], [h, 0.1 * r]] } : null };
+    profiel: null, vorm3d: soort === 'kei' && !kegel };
   zetBox(s); solids.push(s);
   return s;
 }
@@ -2120,7 +2122,7 @@ function helling(moeilijk) {
   if (botst(cx, cy + dh / 2, cz, alsX ? lw : W, dh + 1, alsX ? W : lw)) return false;
   gen.laatste = 'helling';
   const s = maakBlok(cx, cy + dh / 2, cz, alsX ? lw : W, dh + 0.8, alsX ? W : lw, 'gewoon', false);
-  s.eenrichting = true; s.rond = 0;
+  s.vorm3d = true; s.rond = 0;
   s.helling = { alsX, k, L: lw, W, tan: Math.tan(hoek) };
   s.mesh.position.y = cy; zetBox(s); s.box.maxY = cy + dh / 2; s.box.minY = cy - dh / 2 - 0.8;
   const doos = new THREE.BoxGeometry(L, 0.8, W).translate(0, -0.4, 0);
@@ -2154,7 +2156,7 @@ function donutRij(moeilijk) {
     if (botst(a.x, top, a.z, 2 * (R + r), 1, 2 * (R + r))) return !!s;
     gen.laatste = 'donut';
     s = maakBlok(a.x, top - r * 0.7, a.z, 2 * (R + r), r * 1.4, 2 * (R + r), 'gewoon', false);
-    s.eenrichting = true; s.rond = 0; s.donut = { rin: R - r * 0.9, rout: R + r * 0.9, top: r * 0.7 };
+    s.vorm3d = true; s.rond = 0; s.donut = { rin: R - r * 0.9, rout: R + r * 0.9, top: r * 0.7 };
     vervangDoor(s, { geo: donutGeo(R, r) });
     if (moeilijk > 0.3 && Math.random() < 0.4) { s.soort = 'beweeg'; s.as = Math.random() < 0.5 ? 'x' : 'z'; s.amp = rnd(1, 2); s.snel = rnd(0.6, 1); }
     if (Math.random() < 0.5) maakSteen(a.x, top + 0.3, a.z);   // in het gat: spring erdoor of pak hem!
@@ -2378,10 +2380,10 @@ function maakDing(naam, x, grond, z, schaal = 1, opGrond = false) {
   const hoek = D.rond ? Math.random() * TAU : kwart * Math.PI / 2;
   s.mesh.levels[0].object.rotation.y = hoek;
   s.mesh.scale.setScalar(schaal); s.dingSchaal = schaal; s.anim = D.anim; s.t = Math.random() * 10;
-  // de botsing zit op de onderdelen zelf; het ding zelf botst niet
-  s.geenBotsing = true; s.botsers = [];
+  // de botsing is de echte vorm van het ding (de driehoeken van het plaatje)
+  s.vorm3d = true; s.rond = 0; s.botsers = []; if (D.veer) s.soort = 'veer';
   const c = Math.cos(hoek), sn = Math.sin(hoek);
-  for (const b of dingBotsers(naam)) {
+  if (false) for (const b of dingBotsers(naam)) {
     const ox = (b.x * c + b.z * sn) * schaal, oz = (-b.x * sn + b.z * c) * schaal, dw = kwart % 2 ? b.d : b.w, dd = kwart % 2 ? b.w : b.d;
     const k = maakBotser(x + ox, top + b.top * schaal, z + oz, dw * schaal, b.h * schaal, dd * schaal, b.rond * schaal,
       b.profiel && Object.fromEntries(Object.entries(b.profiel).map(([n, v]) => [n, typeof v === 'number' ? v * schaal : n === 'pt' ? v.map(q => q.map(x => x * schaal)) : v])));
@@ -2456,7 +2458,7 @@ const S = {};
 function nieuweSpeler(start) {
   Object.assign(S, { pos: new THREE.Vector3(0, 0, 0.5), vel: new THREE.Vector3(), grond: null, coyote: 0, buffer: 0, extra: 1, afgekapt: true,
     muurN: null, muurT: 0, hang: null, klim: null, los: 0, slot: 0, onkw: 0, salto: 0, saltoDuur: 0.42, saltoRicht: 1, platt: 1, fase: 0,
-    veilig: start, veiligY: 0, feest: 0, zone: 0, piek: 0, inLift: false, paraplu: 0, kanonCool: 0, renT: 0, rent: false, stampSprong: 0, skid: 0, skidDir: null, draaitStil: false, renRichting: null, maxY: 0, levens: 3, stenen: 0, dood: false, valSnel: 0, combo: 0, comboT: 0, stil: 0,
+    veilig: start, veiligY: 0, feest: 0, zone: 0, piek: 0, inLift: false, paraplu: 0, kanonCool: 0, renT: 0, rent: false, koers: null, draaiDoel: null, omHoud: false, stampSprong: 0, skid: 0, skidDir: null, draaitStil: false, renRichting: null, maxY: 0, levens: 3, stenen: 0, dood: false, valSnel: 0, combo: 0, comboT: 0, stil: 0,
     reeks: 0, landT: 9, buk: false, lang: false, stamp: null, stampT: 0, achter: false, kijk: new THREE.Vector3(1, 0, 0),
     flip: 1, voor: 1, rug: 0, knipper: 0, au: 0, wind: 0 });
 }
@@ -2506,7 +2508,7 @@ function routeDoel() {
   }
   return w ? { x: x / w, y: y / w, z: z / w } : null;
 }
-function camAchter() { cam.terug = Math.atan2(-S.kijk.x, -S.kijk.z); cam.hand = 9; }
+function camAchter() { cam.terug = S.koers ?? Math.atan2(-S.kijk.x, -S.kijk.z); cam.hand = 9; }
 const sleep = { id: null, x: 0, y: 0 };
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 renderer.domElement.addEventListener('pointerdown', e => {
@@ -2595,6 +2597,38 @@ function invoerRuw() {
   if (toets.has('ArrowDown') || toets.has('KeyS')) z += 1;
   return { x: x + stick.x, z: z + stick.y };
 }
+// Tankbesturing: links en rechts draaien Botto, omhoog is vooruit lopen (rennen gaat vanzelf), omlaag is omdraaien.
+// Werkt met 4 pijltjes of één joystick. De camera hangt achter Botto en draait mee (zie volgCamera).
+const hoekVerschil = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+function tankInvoer(dt) {
+  const ruw = invoerRuw(), tx = klem(ruw.x, -1, 1), fwd = klem(-ruw.z, -1, 1);
+  if (S.koers === undefined || S.koers === null) S.koers = Math.atan2(-S.kijk.x, -S.kijk.z);
+  const hor = Math.hypot(S.vel.x, S.vel.z), uit = new THREE.Vector3();
+  S.draaitStil = false; S.tankIn = Math.abs(tx) > 0.15 || Math.abs(fwd) > 0.15;
+  if (S.hang || S.klim) {   // hangend: omhoog = naar de muur toe, omlaag = weg
+    S.koers = Math.atan2(-S.kijk.x, -S.kijk.z); S.draaiDoel = null;
+    return uit.set(-Math.sin(S.koers), 0, -Math.cos(S.koers)).multiplyScalar(fwd);
+  }
+  // omlaag: in één vloeiende beweging omdraaien (uit rennen: een skid, springen = zijwaartse salto), daarna vooruit
+  if (fwd < -0.5 && !S.omHoud) {
+    S.omHoud = true; S.draaiDoel = S.koers + Math.PI;
+    if (S.grond && hor > SNEL * 0.85) { S.skid = 0.22; S.skidDir = new THREE.Vector3(-Math.sin(S.draaiDoel), 0, -Math.cos(S.draaiDoel)); klank('glij', 1); stof(S.pos, 6); }
+  }
+  if (fwd > -0.3) S.omHoud = false;
+  if (S.draaiDoel !== null && S.draaiDoel !== undefined) {
+    const d = hoekVerschil(S.draaiDoel, S.koers), st = Math.sign(d) * Math.min(Math.abs(d), 12 * dt);
+    S.koers += st; if (Math.abs(d) < 0.03) S.draaiDoel = null;
+  } else {
+    // draaisnelheid: stilstaand vlot, lopend iets rustiger, rennend nog iets rustiger, in de lucht beperkt
+    const snel = S.grond ? (hor < 0.6 ? 3.1 : 2.7 - 0.6 * klem(hor / REN, 0, 1)) : 2.0;
+    S.koers -= tx * snel * dt;
+  }
+  const vooruit = S.omHoud ? (S.draaiDoel === null || S.draaiDoel === undefined ? Math.abs(fwd) : 0) : Math.max(0, fwd);
+  const hv = uit.set(-Math.sin(S.koers), 0, -Math.cos(S.koers));
+  if (S.grond && vooruit < 0.1 && hor < 0.8 && !S.achter) S.kijk.copy(hv);   // stilstaand draait hij zichtbaar mee
+  if (S.grond && vooruit < 0.1 && Math.abs(tx) > 0.15) S.draaitStil = true;
+  return hv.clone().multiplyScalar(vooruit);
+}
 function invoer() {
   let x = pad.x, z = pad.y;
   if (toets.has('ArrowLeft') || toets.has('KeyA')) x -= 1;
@@ -2617,6 +2651,93 @@ const invoerVast = { yaw: 0, hoek: null };
 // ------------------------------------------------------------------ botsen (speler als doos tegen alle blokken)
 const E = 1e-4;
 function spelerBox(p = S.pos) { return { minX: p.x - R, maxX: p.x + R, minY: p.y, maxY: p.y + H, minZ: p.z - R, maxZ: p.z + R }; }
+// ---- Echte 3D-botsing. Botto heeft een onzichtbaar lichaam: een capsule (straal R, van zijn voeten tot zijn hoofd).
+// Ronde en schuine dingen (objecten, donuts, hellingen, keien) botsen met hun echte vorm: de driehoeken van het plaatje
+// zelf, zonder inktrand. Schuin tot ~57 graden is grond (daar sta en loop je op), steiler is muur, eronder is plafond.
+const CAP = R, GROND_NY = 0.55;
+const _m4 = new THREE.Matrix4(), _seg = new THREE.Line3(), _box3 = new THREE.Box3(), _tp = new THREE.Vector3(), _cp = new THREE.Vector3(), _sc = new THREE.Vector3();
+function botsVorm(s) {   // botsingsvorm (in de ruimte van het plaatje) met een BVH, één keer per solid
+  if (s.bvh !== undefined) return s.bvh;
+  const obj = s.mesh.levels ? s.mesh.levels[0].object : s.mesh;
+  const g = obj.geometry; if (!g) return (s.bvh = null);
+  const pos = g.attributes.position, rn = g.attributes.rn, idx = g.index, uit = [];
+  const n = idx ? idx.count : pos.count, v = i => (idx ? idx.getX(i) : i);
+  for (let i = 0; i < n; i += 3) {
+    const a = v(i), b = v(i + 1), c = v(i + 2);
+    if (rn && (rn.getX(a) || rn.getY(a) || rn.getZ(a))) continue;   // inktrand: telt niet mee
+    for (const k of [a, b, c]) uit.push(pos.getX(k), pos.getY(k), pos.getZ(k));
+  }
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(uit, 3));
+  s.bvh = uit.length ? new MeshBVH(cg) : null; s.bvhObj = obj;
+  return s.bvh;
+}
+// duw de capsule (voeten op p) uit de vorm van s; geeft de verschuiving in de wereld terug (of null)
+function vormDuw(s, p) {
+  const bvh = botsVorm(s); if (!bvh) return null;
+  const obj = s.bvhObj; obj.updateWorldMatrix(true, false);
+  _m4.copy(obj.matrixWorld).invert(); _sc.setFromMatrixScale(obj.matrixWorld); const schaal = Math.max(1e-3, (_sc.x + _sc.y + _sc.z) / 3), r = CAP / schaal;
+  _seg.start.set(p.x, p.y + CAP, p.z).applyMatrix4(_m4); _seg.end.set(p.x, p.y + H - CAP, p.z).applyMatrix4(_m4);
+  const s0 = _seg.start.clone();
+  _box3.makeEmpty(); _box3.expandByPoint(_seg.start); _box3.expandByPoint(_seg.end); _box3.min.addScalar(-r); _box3.max.addScalar(r);
+  let raak = false; vormDuw.ny = -1;
+  for (let it = 0; it < 2; it++) bvh.shapecast({
+    intersectsBounds: b => b.intersectsBox(_box3),
+    intersectsTriangle: tri => {
+      const d = tri.closestPointToSegment(_seg, _tp, _cp);
+      if (d < r) { const dir = _cp.sub(_tp); if (dir.lengthSq() < 1e-12) tri.getNormal(dir); dir.normalize(); _seg.start.addScaledVector(dir, r - d); _seg.end.addScaledVector(dir, r - d); raak = true;
+        _sc.copy(dir).transformDirection(obj.matrixWorld); vormDuw.ny = Math.max(vormDuw.ny, _sc.y); }
+    },
+  });
+  if (!raak) return null;
+  return _seg.start.clone().applyMatrix4(obj.matrixWorld).sub(s0.applyMatrix4(obj.matrixWorld));
+}
+function vormRaakt(s, p) { const d = vormDuw(s, p); return !!d && d.lengthSq() > 1e-6; }
+// na de gewone (doos)botsing: de capsule tegen alle echte vormen in de buurt
+function botsVormen() {
+  const b = spelerBox();
+  for (let ronde = 0; ronde < 2; ronde++) for (const s of solids) {
+    if (!s.aan || !s.vorm3d) continue;
+    const o = s.box; if (b.maxX < o.minX - 0.5 || b.minX > o.maxX + 0.5 || b.maxZ < o.minZ - 0.5 || b.minZ > o.maxZ + 0.5 || b.maxY < o.minY - 0.5 || b.minY > o.maxY + 0.5) continue;
+    const d = vormDuw(s, S.pos); if (!d) continue;
+    const l = d.length(); if (l < 1e-5) continue;
+    const n = d.clone().divideScalar(l), grondRaak = vormDuw.ny > GROND_NY;
+    if (n.y > GROND_NY) {   // grond: staan, ook op een schuine rand
+      S.pos.y += l / n.y;   // recht omhoog (zo glij je niet van een schuine rand af)
+      if (S.vel.y < 0) S.vel.y = 0; geland = s;
+    } else if (grondRaak && n.y > -0.2) {   // grond en tegelijk een kant (tussen twee vormen in): gewoon uitduwen, wel staan
+      S.pos.add(d); if (S.vel.y < 0) S.vel.y = 0; geland = s;
+    } else if (n.y < -0.5) {   // plafond
+      S.pos.add(d); if (S.vel.y > 0) S.vel.y = 0;
+    } else {   // muur of te steil: opzij, en (op de grond) proberen een trapje op te stappen
+      const nh = new THREE.Vector3(n.x, 0, n.z); if (nh.lengthSq() > 1e-6) nh.normalize();
+      // trapje op: alleen als je er echt tegenaan loopt
+      if ((S.grond || S.coyote > 0) && S.vel.y <= 0.5 && S.vel.x * nh.x + S.vel.z * nh.z < -0.8 && trapOp(s)) continue;
+      S.pos.add(d); if (nh.lengthSq() > 1e-6) { nh.normalize(); const vn = S.vel.x * nh.x + S.vel.z * nh.z; if (vn < 0) { S.vel.x -= nh.x * vn; S.vel.z -= nh.z * vn; } if (Math.abs(n.y) < 0.35) muurRaak = { s, n: nh }; }
+    }
+  }
+}
+// trapje: kan Botto 0,6 m hoger vrij staan? Dan stapt hij erop (en zakt hij tot op de trede)
+function trapOp(s) {
+  const oud = S.pos.clone();
+  S.pos.y += 0.62;
+  if (vormRaakt(s, S.pos) || solids.some(q => q.aan && q !== s && raaktS(spelerBox(), q))) { S.pos.copy(oud); return false; }
+  let grond = false;
+  for (let i = 0; i < 14; i++) {
+    S.pos.y -= 0.05; const d = vormDuw(s, S.pos);
+    if (d && d.lengthSq() > 1e-6) { S.pos.y += 0.05; grond = d.y / d.length() > GROND_NY; break; }   // er moet een trede onder je zitten, geen steile kant
+  }
+  if (!grond || S.pos.y <= oud.y + 0.01) { S.pos.copy(oud); return false; }
+  geland = s; if (S.vel.y < 0) S.vel.y = 0; return true;
+}
+// grond onder een punt op een echte vorm (voor de schaduw en het vastplakken bij schuin omlaag lopen)
+const _ray = new THREE.Ray();
+function vormGrond(s, p) {
+  const bvh = botsVorm(s); if (!bvh) return null;
+  const obj = s.bvhObj; obj.updateWorldMatrix(true, false); _m4.copy(obj.matrixWorld).invert();
+  _ray.origin.set(p.x, p.y + 0.6, p.z).applyMatrix4(_m4); _ray.direction.set(0, -1, 0).transformDirection(_m4);
+  const hit = bvh.raycastFirst(_ray, THREE.DoubleSide); if (!hit) return null;
+  return hit.point.applyMatrix4(obj.matrixWorld).y;
+}
 // ---- draaiprofielen (kegels, bollen, taps): de straal hangt af van de hoogte. De speler is daartegen een smalle zuil (VR).
 const VR = R * 0.6;
 const afstAs = (s, x, z) => Math.hypot(x - s.mesh.position.x, z - s.mesh.position.z);
@@ -2680,6 +2801,7 @@ function profDuw(s) {   // opzij duwen, weg van de as
 function raaktS(b, s) {
   if (s.eenrichting || s.geenBotsing) return false;   // hellingen en donuts: alleen erop landen (zie beweeg); dingen: via hun onderdelen
   if (!raakt(b, s.box)) return false;
+  if (s.vorm3d) return vormRaakt(s, { x: (b.minX + b.maxX) / 2, y: b.minY, z: (b.minZ + b.maxZ) / 2 });
   if (s.profiel) return profRaakt(s, (b.minX + b.maxX) / 2, b.minY, (b.minZ + b.maxZ) / 2);
   if (!s.rond) return true;
   const px = (b.minX + b.maxX) / 2, pz = (b.minZ + b.maxZ) / 2, p = s.mesh.position, rr = s.rond + (b.maxX - b.minX) / 2;
@@ -2715,7 +2837,7 @@ function beweeg(as, d) {
     if (y !== null && S.pos.y <= y && S.pos.y - d >= y - (s.helling ? 0.45 : 0.08)) { S.pos.y = y; S.vel.y = 0; geland = s; }
   }
   for (const s of solids) {
-    if (!s.aan) continue;
+    if (!s.aan || s.vorm3d) continue;   // echte vormen: zie botsVormen
     const o = s.box;
     if (!raaktS(spelerBox(), s)) continue;
     if (s.profiel) {
@@ -2866,16 +2988,10 @@ function update(dt) {
     zetBox(s);
   }
 
-  const inp = invoer();
+  const inp = tankInvoer(dt);
   S.buffer -= dt; bukDruk -= dt; S.muurT -= dt; S.slot -= dt; S.onkw -= dt; S.landT += dt; S.au -= dt; S.stampSprong -= dt; S.skid -= dt;
   const hor = Math.hypot(S.vel.x, S.vel.z);
-  // Stilstaan met alleen links of rechts (pijltje of stick opzij): de camera draait om Botto heen en hij draait mee.
-  // Met omhoog erbij loop je. Stuur je de camera zelf (muis, rechterstick, Q/E), dan is opzij gewoon opzij lopen.
-  const ruw = invoerRuw(); S.draaitStil = false;
-  if (S.grond && !S.hang && !S.klim && hor < 1.2 && Math.abs(ruw.z) < 0.35 && Math.abs(ruw.x) > 0.45 && cam.hand > 1.5 && !S.buk) {
-    cam.yaw -= Math.sign(ruw.x) * Math.min(1, Math.abs(ruw.x)) * 2.6 * dt; cam.terug = null; cam.pijl = 0; invoerVast.yaw = cam.yaw;
-    S.kijk.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)); inp.set(0, 0, 0); S.draaitStil = true;
-  }
+
 
   if (S.klim) {
     const k = S.klim; k.t += dt / 0.32;
@@ -2992,7 +3108,17 @@ function update(dt) {
     // bewegen in kleine stapjes
     geland = null; muurRaak = null;
     const stappen = S.stamp === 'val' ? 4 : 2, st = dt / stappen;
-    for (let i = 0; i < stappen; i++) { beweeg('x', S.vel.x * st); beweeg('z', S.vel.z * st); beweeg('y', S.vel.y * st); }
+    const vorigeGrond = S.grond;
+    for (let i = 0; i < stappen; i++) { beweeg('x', S.vel.x * st); beweeg('z', S.vel.z * st); beweeg('y', S.vel.y * st); botsVormen(); }
+    // schuin omlaag lopen over een echte vorm: blijf op het oppervlak
+    if (!geland && vorigeGrond && vorigeGrond.vorm3d && vorigeGrond.aan && S.vel.y <= 0.01) {
+      const y = vormGrond(vorigeGrond, S.pos);
+      if (y !== null && S.pos.y - y < 0.5 && S.pos.y - y > -0.05) { S.pos.y = y; S.vel.y = 0; geland = vorigeGrond; }
+      else {   // midden boven een gat (sok, hoofdtelefoon) maar met je randen op de vorm: voel even met de capsule omlaag
+        const proef = S.pos.clone(); proef.y -= 0.08;
+        const d = vormDuw(vorigeGrond, proef); if (d && vormDuw.ny > GROND_NY) { S.vel.y = 0; geland = vorigeGrond; }
+      }
+    }
     const wasLucht = !S.grond;
     if (!geland) S.valSnel = Math.max(0, -S.vel.y);
     S.grond = geland;
@@ -3026,6 +3152,7 @@ function update(dt) {
         else if (g.soort !== 'kist') {
           if (g.noot !== undefined && wasLucht) { klank('piano', g.noot); g.dip = 0.25; }
           if (g.ouder && g.ouder.ding && wasLucht) { klank('dingLand', g.ouder.ding); g.ouder.dip = 0.25; }
+          if (g.ding && wasLucht) { klank('dingLand', g.ding); g.dip = 0.25; }
           if (g.piekNr && g.piekNr > S.piek) {   // een nieuwe piek: voortgang onthouden
             S.piek = g.piekNr; bewaarPiek(g.piekNr, g.box.maxY); S.levens = 3; harten();
             feliciteer(g.piekNr); klank('feest'); applaus(); juichen = tijd + 4.5; S.feest = 4;
@@ -3157,7 +3284,7 @@ function update(dt) {
       S.pos.set(v.mesh.position.x, v.box.maxY + 0.5, v.mesh.position.z);
       if (v.donut) { S.pos.x += (v.donut.rin + v.donut.rout) / 2; S.pos.y = v.mesh.position.y + v.donut.top + 0.5; }   // op de ring, niet in het gat
       else if (v.helling) S.pos.y = oppervlak(v, S.pos.x, S.pos.z) + 0.5; S.vel.set(0, 0, 0); S.onkw = 1.4; setTimeout(() => klank('terug'), 400);
-      S.hang = S.klim = S.stamp = null; S.lang = false;
+      S.hang = S.klim = S.stamp = null; S.lang = false; S.koers = cam.yaw; S.draaiDoel = null;
       melding('Nog ' + S.levens + (S.levens === 1 ? ' leven' : ' levens'));
     }
   }
@@ -3178,6 +3305,7 @@ function grondOnder(p, r) {
     if (s.geenBotsing) continue;
     if (s.eenrichting) { const y = oppervlak(s, p.x, p.z); if (y !== null && y <= p.y + 0.05 && (best === null || y > best)) best = y; continue; }
     if (s.profiel) { const y = profTop(s, afstAs(s, p.x, p.z) - VR); if (y !== null && y <= p.y + 0.05 && (best === null || y > best)) best = y; continue; }
+    if (s.vorm3d) { if (p.x < o.minX || p.x > o.maxX || p.z < o.minZ || p.z > o.maxZ) continue; const y = vormGrond(s, p); if (y !== null && y <= p.y + 0.05 && (best === null || y > best)) best = y; continue; }
     const boven = s.rond ? Math.hypot(p.x - s.mesh.position.x, p.z - s.mesh.position.z) < s.rond + r : (p.x + r > o.minX && p.x - r < o.maxX && p.z + r > o.minZ && p.z - r < o.maxZ);
     if (boven && o.maxY <= p.y + 0.05 && (best === null || o.maxY > best)) best = o.maxY;
   }
@@ -3499,16 +3627,22 @@ function volgCamera(dt) {
   if (cam.terug !== null && cam.terug !== undefined) {
     const d = Math.atan2(Math.sin(cam.terug - cam.yaw), Math.cos(cam.terug - cam.yaw));
     cam.yaw += d * Math.min(1, dt * 10); if (Math.abs(d) < 0.01) cam.terug = null;
-  } else if (auto > 0 && !S.klim) {
-    // Kijken naar het speelveld: de camera draait zo dat je vanachter Botto de volgende platforms van de route ziet.
-    // In de lucht draait hij niet (dan klopt je sprong), lopend langzaam, stilstaand vlot.
+  } else if (auto > 0 && !S.klim && S.koers !== undefined && (S.tankIn || !S.grond || hor > 0.6)) {
+    // achter Botto aan: stilstaand draaien = strak mee, lopen en rennen = vlot (hoe harder, hoe sneller), in de lucht rustiger
+    const d = hoekVerschil(S.koers, cam.yaw);
+    const snel = !S.grond ? 1.6 : S.draaitStil ? 9 : 3.2 + 2.6 * klem(hor / REN, 0, 1);
+    cam.yaw += d * Math.min(1, dt * snel * auto);
+    cam.rust = 0;
+    if (cam.hand > 2.5) cam.pitch += (0.42 - cam.pitch) * Math.min(1, dt * 0.8);
+  } else if (auto > 0 && !S.klim && (cam.rust = (cam.rust || 0) + dt) > 1.2) {
+    // stil zonder te sturen: kijk naar het speelveld (de volgende platforms), en Botto draait er rustig naartoe
     const doel = routeDoel();
     if (doel && S.grond) {
       const dx = doel.x - S.pos.x, dz = doel.z - S.pos.z, l = Math.hypot(dx, dz);
       if (l > 1.5) {
         const wil = Math.atan2(-dx, -dz), d = Math.atan2(Math.sin(wil - cam.yaw), Math.cos(wil - cam.yaw));
-        const snel = (hor < 0.5 ? 2.2 : 0.7) * auto;
-        cam.yaw += d * Math.min(1, dt * snel);
+        cam.yaw += d * Math.min(1, dt * 1.6 * auto);
+        S.koers += hoekVerschil(wil, S.koers) * Math.min(1, dt * 1.6 * auto); S.kijk.set(-Math.sin(S.koers), 0, -Math.cos(S.koers));
       }
       // ligt het volgende stuk hoger, dan iets lager kijken (meer omhoog), lager dan juist van boven
       const wilP = klem(0.45 - (doel.y - S.pos.y) * 0.035, 0.2, 0.75);

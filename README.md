@@ -10,7 +10,15 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 
 **▶ https://jwotto.github.io/banaan-klimt/** (direct in de browser, op laptop, telefoon en tablet)
 
-- **Besturing zoals Mario Odyssey:** je hebt alleen een joystick of 4 pijltjes nodig, plus springen en bukken (rennen gaat vanzelf). Stilstaan met alleen links of rechts draait rond. De camera kijkt vanzelf naar het speelveld: hij draait zo dat je vanachter Botto de volgende platforms van de route ziet (`routeDoel`), stilstaand vlot, lopend langzaam en in de lucht niet; zolang je dezelfde kant op duwt blijft Botto rechtdoor lopen, ook als de camera draait (`invoerVast`). Hij blijft rustig bij sprongen. Muis of rechterstick nemen de camera over. Extra: skid + springen = zijwaartse salto, stampen + springen = duik, springen meteen na een stamp = stampsprong.
+- **Tankbesturing:** je hebt alleen een joystick of 4 pijltjes nodig, plus springen en bukken (rennen gaat vanzelf).
+  Links en rechts draaien Botto (ook stilstaand), omhoog is vooruit, omlaag is in één beweging omdraaien (uit rennen een
+  skid; springen dan = zijwaartse salto). De camera hangt achter Botto en draait mee: strak bij stilstaand draaien, vlot
+  bij lopen en rennen, rustiger in de lucht (`tankInvoer`). Sta je even stil zonder te sturen, dan kijkt de camera naar de
+  volgende platforms van de route en draait Botto daar rustig naartoe (`routeDoel`). Muis of rechterstick nemen de
+  camera over. Extra: stampen + springen = duik, springen meteen na een stamp = stampsprong.
+- **Echte 3D-botsing:** Botto heeft een onzichtbaar lichaam (capsule) dat botst met de echte vorm van objecten, donuts,
+  hellingen en keien (de driehoeken van het plaatje zelf, zonder inktrand, met three-mesh-bvh: `botsVormen`). Je staat op
+  schuine randen tot ~57 graden, steiler glij je af, en trapjes stap je vanzelf op.
 - **Toetsen:** pijltjes of WASD, spatie springen, shift of C bukken, Q/E camera draaien, slepen met de muis is
   rondkijken (de muis blijft dan vast staan), scrollen is zoomen, M muziek, Esc instellingen. Op een scherm: links
   slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Eerst laadt alles in (beat, eerste muziekstuk, applaus, lettertypes; de knop zegt dan "Laden…"), zodat het geluid meteen klopt. Op het startscherm (geel met roze spikkels) dansen Botto, Jantje Willie en Jaimy op een kale beat. Staat het geluid nog uit (de browser wacht op een klik), dan zet de eerste tik of toets de beat aan en start de volgende het spel; de Start-knop start altijd meteen.
@@ -33,7 +41,7 @@ randjes pakken en omhoog klimmen.
 
 | Bestand | Wat |
 |---|---|
-| `index.html` | de hele game in één bestand (three.js 0.170 van jsdelivr) |
+| `index.html` | de hele game in één bestand (three.js 0.170 en three-mesh-bvh 0.8.3 van jsdelivr) |
 | `snd/applaus.mp3` | applaus bij een promotie, van muziekfles.nl ("crowdyayapplause25pplshort", jessepash, freesound.org) |
 
 - **Soepel op elk apparaat:** de scherpte regelt zichzelf (`stuurKwaliteit`): haalt een apparaat geen 45 beelden per
