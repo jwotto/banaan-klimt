@@ -11,8 +11,8 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 **▶ https://jwotto.github.io/banaan-klimt/** (direct in de browser, op laptop, telefoon en tablet)
 
 - **Tankbesturing:** je hebt alleen een joystick of 4 pijltjes nodig, plus springen en bukken (rennen gaat vanzelf).
-  Links en rechts draaien Botto (ook stilstaand), omhoog is vooruit, omlaag is in één beweging omdraaien (uit rennen een
-  skid; springen dan = zijwaartse salto). De camera hangt achter Botto en draait mee: strak bij stilstaand draaien, vlot
+  Links en rechts draaien Botto (ook stilstaand), omhoog is vooruit, omlaag is rustig achteruit lopen (Botto blijft vooruit kijken; uit rennen eerst een
+  skid, springen dan = zijwaartse salto). De camera hangt achter Botto en draait mee: strak bij stilstaand draaien, vlot
   bij lopen en rennen, rustiger in de lucht (`tankInvoer`). Sta je even stil zonder te sturen, dan kijkt de camera naar de
   volgende platforms van de route en draait Botto daar rustig naartoe (`routeDoel`). Muis of rechterstick nemen de
   camera over. Extra: stampen + springen = duik, springen meteen na een stamp = stampsprong.

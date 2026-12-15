@@ -158,7 +158,7 @@
       <label class="schakel"><span>Omhoog en omlaag omdraaien <small>rechterstick</small></span><input type="checkbox" id="padOmY"><i></i></label>
       <label class="schakel"><span>Links en rechts omdraaien <small>rechterstick</small></span><input type="checkbox" id="padOmX"><i></i></label>
     </div>
-    <p class="toetsen">A of B springen, X, ZL of ZR bukken, linkerstick of kruistoets sturen (opzij draaien, vooruit lopen, terug omdraaien), rechterstick rondkijken, LB camera achter Botto, Start instellingen.</p>
+    <p class="toetsen">A of B springen, X, ZL of ZR bukken, linkerstick of kruistoets sturen (opzij draaien, vooruit lopen, terug achteruit), rechterstick rondkijken, LB camera achter Botto, Start instellingen.</p>
     <h2 class="uitlegkop">Het verhaal</h2>
     <p class="klein verhaalUitleg">Botto is stagiair bij Studio Wotto en wil carrière maken. Elke piek is een promotie. Hij klimt en klimt, op zoek naar de top. Die is er vast wel. Toch?</p>
     <h2 class="uitlegkop">Hoe speel je?</h2>
@@ -171,7 +171,7 @@
       <li><b>Muursprong</b><span>tegen een muur aan en nog eens springen</span></li>
       <li><b>Hangen</b><span>randjes pak je vanzelf, springen is klimmen, wegsturen is loslaten</span></li>
     </ul>
-    <p class="toetsen">Pijltjes of WASD, links en rechts draaien, omhoog lopen (rennen gaat vanzelf), omlaag omdraaien. Spatie springen, shift of C bukken, M muziek.<br>Zelf rondkijken met de muis slepen of Q en E, R zet de camera achter Botto, scrollen is zoomen.<br>Op een scherm stuur je met links, rechts slepen is rondkijken.</p>
+    <p class="toetsen">Pijltjes of WASD, links en rechts draaien, omhoog lopen (rennen gaat vanzelf), omlaag achteruit. Spatie springen, shift of C bukken, M muziek.<br>Zelf rondkijken met de muis slepen of Q en E, R zet de camera achter Botto, scrollen is zoomen.<br>Op een scherm stuur je met links, rechts slepen is rondkijken.</p>
     <div class="instelknoppen"><button class="knop twee" id="instelStop">Stoppen</button><button class="knop" id="instelKlaar">Verder spelen</button></div>
   </div>
 </div>
@@ -2606,27 +2606,19 @@ function tankInvoer(dt) {
   const hor = Math.hypot(S.vel.x, S.vel.z), uit = new THREE.Vector3();
   S.draaitStil = false; S.tankIn = Math.abs(tx) > 0.15 || Math.abs(fwd) > 0.15;
   if (S.hang || S.klim) {   // hangend: omhoog = naar de muur toe, omlaag = weg
-    S.koers = Math.atan2(-S.kijk.x, -S.kijk.z); S.draaiDoel = null;
+    S.koers = Math.atan2(-S.kijk.x, -S.kijk.z);
     return uit.set(-Math.sin(S.koers), 0, -Math.cos(S.koers)).multiplyScalar(fwd);
   }
-  // omlaag: in één vloeiende beweging omdraaien (uit rennen: een skid, springen = zijwaartse salto), daarna vooruit
-  if (fwd < -0.5 && !S.omHoud) {
-    S.omHoud = true; S.draaiDoel = S.koers + Math.PI;
-    if (S.grond && hor > SNEL * 0.85) { S.skid = 0.22; S.skidDir = new THREE.Vector3(-Math.sin(S.draaiDoel), 0, -Math.cos(S.draaiDoel)); klank('glij', 1); stof(S.pos, 6); }
-  }
-  if (fwd > -0.3) S.omHoud = false;
-  if (S.draaiDoel !== null && S.draaiDoel !== undefined) {
-    const d = hoekVerschil(S.draaiDoel, S.koers), st = Math.sign(d) * Math.min(Math.abs(d), 12 * dt);
-    S.koers += st; if (Math.abs(d) < 0.03) S.draaiDoel = null;
-  } else {
-    // draaisnelheid: stilstaand vlot, lopend iets rustiger, rennend nog iets rustiger, in de lucht beperkt
-    const snel = S.grond ? (hor < 0.6 ? 3.1 : 2.7 - 0.6 * klem(hor / REN, 0, 1)) : 2.0;
-    S.koers -= tx * snel * dt;
-  }
-  const vooruit = S.omHoud ? (S.draaiDoel === null || S.draaiDoel === undefined ? Math.abs(fwd) : 0) : Math.max(0, fwd);
+  // draaisnelheid: stilstaand vlot, lopend iets rustiger, rennend nog iets rustiger, in de lucht beperkt
+  const snel = S.grond ? (hor < 0.6 ? 3.1 : 2.7 - 0.6 * klem(hor / REN, 0, 1)) : 2.0;
+  S.koers -= tx * snel * dt;
+  // omlaag = rustig achteruit lopen (moonwalk): Botto blijft vooruit kijken, de camera blijft staan
+  const vooruit = fwd >= 0 ? fwd : fwd * 0.6;
+  S.achteruit = fwd < -0.15;
   const hv = uit.set(-Math.sin(S.koers), 0, -Math.cos(S.koers));
-  if (S.grond && vooruit < 0.1 && hor < 0.8 && !S.achter) S.kijk.copy(hv);   // stilstaand draait hij zichtbaar mee
-  if (S.grond && vooruit < 0.1 && Math.abs(tx) > 0.15) S.draaitStil = true;
+  if (S.achteruit && !S.hang && !S.achter) S.kijk.copy(hv);
+  if (S.grond && Math.abs(vooruit) < 0.1 && hor < 0.8 && !S.achter) S.kijk.copy(hv);   // stilstaand draait hij zichtbaar mee
+  if (S.grond && Math.abs(vooruit) < 0.1 && Math.abs(tx) > 0.15) S.draaitStil = true;
   return hv.clone().multiplyScalar(vooruit);
 }
 function invoer() {
@@ -3318,7 +3310,7 @@ const DANSEN = ['disco', 'wiegen', 'robot', 'twist', 'zwaai', 'headbang', 'moonw
 let beat = 0;
 function animeer(dt) {
   const v = S.vel, hor = Math.hypot(v.x, v.z);
-  if (hor > 0.8 && !S.hang && !S.klim && S.slot <= 0 && !S.achter) S.kijk.set(v.x, 0, v.z).normalize();
+  if (hor > 0.8 && !S.hang && !S.klim && S.slot <= 0 && !S.achter && !S.achteruit) S.kijk.set(v.x, 0, v.z).normalize();
   S.stil = (S.grond && hor < 0.3 && !S.buk) ? S.stil + dt : 0;
   { const n = S.grond ? dansers.find(d => d.sp.visible && Math.hypot(d.sp.position.x - S.pos.x, d.sp.position.z - S.pos.z) < 4.5 && Math.abs(d.sp.position.y - S.pos.y) < 2) : null;
     S.nabijPas = n ? n.pas : null; }
