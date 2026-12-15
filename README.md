@@ -15,7 +15,7 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
   slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Op het startscherm (geel met roze spikkels) dansen Botto, Jantje Willie en Jaimy op een kale beat; elke toets of klik start het spel en zuigt je de wereld in.
 - **Instellingen (tandwiel):** muziek, geluidjes, god mode (onkwetsbaar, vallen kost geen leven) en de uitleg.
 - **Pieken = promoties:** elke 35 m een groot eiland met Jantje Willie en Jaimy. Ze feliciteren Botto met zijn nieuwe functie
-  (junior stagiair, hoofd koffie, teamleider, CEO, opperbanaan …), juichen en klappen. Je voortgang wordt bewaard en je gaat daar verder.
+  (altijd iets met stagiair: junior stagiair, hoofdstagiair, CEO-stagiair, keizer der stagiairs …), juichen en klappen. Je voortgang wordt bewaard en je gaat daar verder.
 
 ## Bewegingen
 
