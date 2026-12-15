@@ -50,7 +50,8 @@ randjes pakken en omhoog klimmen.
   Achter het dichte startscherm wordt de wereld niet getekend.
 - **Licht houden:** geen lampen of schaduwberekening; vlakschaduw per vlak (PS1-stijl) zit in de vertexkleuren.
   Eén materiaal voor alles. Inktranden zijn een binnenstebuiten-kopie die in de shader een vast aantal pixels naar
-  buiten gaat, en randlijnen zijn `LineSegments2`: alle zwarte lijnen zijn overal even dik. Verre platforms worden
+  buiten gaat, en randlijnen zijn `LineSegments2`: alle zwarte lijnen zijn overal even dik, en die dikte schaalt mee
+  met de korte kant van het scherm (`schermDik`), zodat ze op een telefoon en een groot scherm even dik ogen. Verre platforms worden
   grover en zonder lijnen (`THREE.LOD`, `LOD_AFSTAND`), zoals bij Spyro. Deeltjes zijn één `InstancedMesh`.
 - **Botto** is een plat plaatje dat elk frame op een canvas wordt getekend (`tekenBotto`) en als sprite naar de camera
   kijkt. Hij danst altijd op de tel: de danslaag komt uit de Dansende banaan van
