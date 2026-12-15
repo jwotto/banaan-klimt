@@ -240,9 +240,11 @@ function ditherMat(m, a) {
   return u;
 }
 // de lucht: een koepel om de camera die tussen twee merkkleuren dithert (gebied-overgang) en 's nachts naar ink
-const luchtU = { uA: { value: new THREE.Color(K.BLAUW) }, uB: { value: new THREE.Color(K.BLAUW) }, uMix: { value: 0 }, uNacht: { value: 0 }, uInk: { value: new THREE.Color(K.INK) } };
-const DITHER_KLEUR = `uniform vec3 uA; uniform vec3 uB; uniform float uMix; uniform float uNacht; uniform vec3 uInk;
-  vec3 ditherKleur() { float d = dither(); vec3 c = d < uMix ? uB : uA; float d2 = bayer4(floor(gl_FragCoord.xy / 3.0) + vec2(2.0, 1.0)) + 0.03125; return d2 < uNacht ? uInk : c; }`;
+const luchtU = { uA: { value: new THREE.Color(K.BLAUW) }, uB: { value: new THREE.Color(K.BLAUW) }, uMix: { value: 0 }, uNacht: { value: 0 }, uInk: { value: new THREE.Color(K.INK) }, uCel: { value: 30 } };
+// lucht en zeebodem: grote ronde stippen (halftoon, zoals het startscherm): hoe verder de overgang, hoe groter de stippen
+const DITHER_KLEUR = `uniform vec3 uA; uniform vec3 uB; uniform float uMix; uniform float uNacht; uniform vec3 uInk; uniform float uCel;
+  bool stip(float m, vec2 off) { vec2 c = fract(gl_FragCoord.xy / uCel + off) - 0.5; return length(c) < 0.75 * sqrt(clamp(m, 0.0, 1.0)); }
+  vec3 ditherKleur() { vec3 c = stip(uMix, vec2(0.0)) ? uB : uA; return stip(uNacht, vec2(0.5)) ? uInk : c; }`;
 const luchtKoepel = new THREE.Mesh(new THREE.SphereGeometry(100, 16, 8), new THREE.ShaderMaterial({
   uniforms: luchtU, side: THREE.BackSide, depthTest: false, depthWrite: false,
   vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -253,12 +255,12 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 14
 
 // Eén materiaal voor alles. Inktranden = binnenstebuiten-kopie (inverted hull) die in de vertex-shader
 // een vast aantal schermpixels naar buiten wordt geduwd, dus overal even dik.
-const uRand = { uDik: { value: DIK }, uRes: { value: new THREE.Vector2(1, 1) }, uWiebel: { value: 0 }, uKlok: { value: 0 } };
+const uRand = { uDik: { value: DIK }, uRes: { value: new THREE.Vector2(1, 1) }, uWiebel: { value: 0 }, uKlok: { value: 0 }, uRandWit: { value: 0 }, uWit: { value: new THREE.Color(K.CREAM) } };
 let PR = 1;   // pixelratio, voor de lijndiktes die op de muziek meekloppen
 const MAT = new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 MAT.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, uRand);
-  sh.vertexShader = 'attribute vec3 rn;\nuniform float uDik;\nuniform vec2 uRes;\nuniform float uWiebel;\nuniform float uKlok;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  sh.vertexShader = 'attribute vec3 rn;\nuniform float uDik;\nuniform vec2 uRes;\nuniform float uWiebel;\nuniform float uKlok;\nuniform float uRandWit;\nuniform vec3 uWit;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   { vec4 wp = modelMatrix * vec4(transformed, 1.0);            // de punten bewegen mee op de muziek;
     float diep = clamp((-transformed.y - 0.25) / 1.4, 0.0, 1.0);  // de bovenkant (waar je staat) blijft stil, de onderkant gaat het meest
     float w = uWiebel * diep;
@@ -270,6 +272,9 @@ MAT.onBeforeCompile = sh => {
     vec4 c2 = projectionMatrix * modelViewMatrix * vec4(transformed + rn / rl * 0.05, 1.0);
     vec2 d = (c2.xy / c2.w - gl_Position.xy / gl_Position.w) * uRes;
     if (dot(d, d) > 1e-12) gl_Position.xy += normalize(d) / uRes * 2.0 * uDik * rl * gl_Position.w;
+    #ifdef USE_COLOR
+    if (uRandWit > 0.5) vColor.rgb = uWit;   // op een zwarte lucht worden de inktranden wit
+    #endif
   }`);
 };
 // zelfde materiaal zonder wiebelen: voor dingen met plakplaatjes (de luidsprekers op de speakerkast)
@@ -298,7 +303,7 @@ function maat() {
   camera.fov = camera.aspect < 1 ? 62 : 55;
   camera.updateProjectionMatrix();
   const pr = renderer.getPixelRatio();
-  PR = pr; uRand.uRes.value.set(innerWidth * pr, innerHeight * pr); uRand.uDik.value = DIK * pr;
+  PR = pr; uRand.uRes.value.set(innerWidth * pr, innerHeight * pr); uRand.uDik.value = DIK * pr; if (typeof luchtU !== 'undefined') luchtU.uCel.value = 30 * pr;
   for (const l of [LIJN, LIJN_C, LIJN_STIL]) { l.resolution.set(innerWidth * pr, innerHeight * pr); l.linewidth = 2 * DIK * pr; }
   try { for (const l of LASER_MAT) l.resolution.set(innerWidth * pr, innerHeight * pr); } catch {}   // (bestaat pas na het laden)
 }
@@ -762,7 +767,7 @@ const zee = new THREE.Mesh(zeeGeo, new THREE.ShaderMaterial({
 }));
 zee.position.y = ZEE; scene.add(zee);
 // de donkere zeebodem tot achter de bergen, zodat die uit het water oprijzen
-const zeeBodemU = { uA: { value: new THREE.Color(K.INK) }, uB: { value: new THREE.Color(K.INK) }, uMix: { value: 0 }, uNacht: { value: 0 }, uInk: luchtU.uInk };
+const zeeBodemU = { uA: { value: new THREE.Color(K.INK) }, uB: { value: new THREE.Color(K.INK) }, uMix: { value: 0 }, uNacht: { value: 0 }, uInk: luchtU.uInk, uCel: luchtU.uCel };
 const zeeBodem = new THREE.Mesh(new THREE.CircleGeometry(124, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: zeeBodemU,
   vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: DITHER_GLSL + DITHER_KLEUR + 'void main() { gl_FragColor = vec4(ditherKleur(), 1.0);\n#include <colorspace_fragment>\n}' }));
@@ -1574,6 +1579,30 @@ function maakSteen(x, y, z) {
   const m = new THREE.Mesh(y > 30 && Math.random() < 0.35 ? muntGeo : steenGeo, MAT); m.position.set(x, y, z); scene.add(m);
   stenen.push({ m, y, weg: -1 });
 }
+// Na een val: alles boven het platform waar je terugkomt gaat weg en wordt opnieuw (anders) gegenereerd.
+function herbouwBoven(v) {
+  if (!v || !v.genSnap) return false;
+  const cut = v.box.maxY + 0.05, boven = y => y > cut;
+  const weg = new Set(solids.filter(s => s !== v && (s.rad ? boven(s.rad.c.y - s.rad.R) : boven((s.basis ? s.basis.y : s.mesh.position.y) - s.h))));
+  for (const s of weg) { scene.remove(s.mesh); s.aan = false; }
+  solids = solids.filter(s => !weg.has(s));
+  const filter = (arr, isWeg, ruim) => { for (let i = arr.length - 1; i >= 0; i--) if (isWeg(arr[i])) { ruim(arr[i]); arr.splice(i, 1); } };
+  stenen = stenen.filter(st => { if (st.y > cut + 1.5) { scene.remove(st.m); return false; } return true; });
+  filter(dingen, d => weg.has(d), () => {});
+  filter(stofzuigers, d => weg.has(d), () => {});
+  filter(blobs, b => weg.has(b.s), () => {});
+  filter(liften, l => boven(l.y0), l => scene.remove(l.ufo));
+  filter(discoballen, b => boven(b.position.y - 9), b => scene.remove(b));
+  filter(pongBallen, p => boven(Math.min(p.a.y, p.b.y) - 1.3), p => scene.remove(p.m));
+  filter(raderen, r => boven(r.c.y - r.R), r => scene.remove(r.rad));
+  filter(kanonnen, k => boven(k.y), k => scene.remove(k.m));
+  filter(krachten, k => boven(k.y - 0.5), k => scene.remove(k.m));
+  filter(lasers, l => l.y > cut + 2.6, l => scene.remove(l.l));
+  filter(dansers, d => boven(d.sp.position.y), d => { scene.remove(d.sp); d.tex.dispose(); d.sp.material.dispose(); });
+  gen = { ...v.genSnap, blok: v };
+  while (gen.y < focus.y + 40) volgende();
+  return true;
+}
 function nieuwWereld(h = 0, piekNr = 0) {
   for (const s of solids) scene.remove(s.mesh);
   for (const s of stenen) scene.remove(s.m);
@@ -1593,6 +1622,7 @@ function nieuwWereld(h = 0, piekNr = 0) {
   maakDanser('jan', -4.2, -2.6); maakDanser('jaimy', 4.2, -2.6);
   for (const d of dansers) d.sp.position.y = h;
   gen = { volgendePiek: h + PIEK_AFSTAND, piekNr: piekNr, blok: start, x: 0, y: h, z: 0, w: 18, d: 18, nr: 0, laatste: '', draai: Math.random() < 0.5 ? 1 : -1 };
+  start.genSnap = { ...gen };
   return start;
 }
 // De route: één klimpad dat in een grote spiraal om het midden heen omhoog slingert.
@@ -1646,7 +1676,11 @@ const STUKKEN = [   // naam, vanaf hoogte, gewicht
 STUK.pixel = m => pixelStap(m);
 Object.assign(STUK, { mega: m => megaEiland(m), helling: m => helling(m), donuts: m => donutRij(m), knoppen: m => knoppenveld(m), petri: m => petrischaal(m),
   laser: m => laserharp(m), tunnel: m => tunnel(m) });
-function volgende() {
+function volgende() {   // één stuk route bijbouwen, en op het laatste platform onthouden hoe de generator er toen voor stond
+  volgendeStuk();
+  if (gen.blok) gen.blok.genSnap = { ...gen };
+}
+function volgendeStuk() {
   const h = gen.y, moeilijk = klem(h / 180, 0, 1);
   gen.nr++;
   if (gen.nr % 18 === 0 && Math.random() < 0.4) gen.draai *= -1;
@@ -3101,6 +3135,7 @@ function update(dt) {
     if (S.levens <= 0) einde();
     else {
       const v = S.veilig.aan ? S.veilig : solids.find(s => s.aan && s.box.maxY <= S.veiligY + 0.1 && s.soort !== 'brokkel');
+      herbouwBoven(v);   // het stuk erboven is nu anders: elke poging een nieuwe route
       S.pos.set(v.mesh.position.x, v.box.maxY + 0.5, v.mesh.position.z);
       if (v.donut) { S.pos.x += (v.donut.rin + v.donut.rout) / 2; S.pos.y = v.mesh.position.y + v.donut.top + 0.5; }   // op de ring, niet in het gat
       else if (v.helling) S.pos.y = oppervlak(v, S.pos.x, S.pos.z) + 0.5; S.vel.set(0, 0, 0); S.onkw = 1.4; setTimeout(() => klank('terug'), 400);
@@ -3396,6 +3431,10 @@ function kleurThema(dt) {
   zeeU.uKl.value.forEach((c, j) => c.setHex(mix > ((j * 7) % 20 + 0.5) / 20 ? B.lijnen[j >> 1] : A.lijnen[j >> 1]));
   MAT.color.setHex(0xffffff); MAT_STIL.color.setHex(0xffffff); for (const m of stippelCache.values()) m.color.setHex(0xffffff);
   zonU.uZA.value.setHex(A.zon[0]); zonU.uZB.value.setHex(B.zon[0]); zonU.uZMix.value = mix; zon.material.color.setHex(0xffffff);
+  // hoeveel van de lucht is zwart (ink-gebied of nacht)? Meer dan de helft: alle zwarte randen worden wit
+  const ink = (A.lucht === K.INK ? 1 - mix : 0) + (B.lucht === K.INK ? mix : 0), zwart = ink + (1 - ink) * luchtU.uNacht.value;
+  const wit = zwart > 0.5;
+  if (wit !== !!uRand.uRandWit.value) { uRand.uRandWit.value = wit ? 1 : 0; for (const l of [LIJN, LIJN_STIL]) l.color.setHex(wit ? K.CREAM : K.INK); }
 }
 // Gestippeld tekenen: een schaakbord van pixelblokjes valt weg, zodat je erdoorheen kijkt (zelfde vorm en kleuren).
 const stippelCache = new Map();

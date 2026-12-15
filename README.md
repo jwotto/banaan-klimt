@@ -10,6 +10,7 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
 
 **▶ https://jwotto.github.io/banaan-klimt/** (direct in de browser, op laptop, telefoon en tablet)
 
+- **Besturing zoals Mario Odyssey:** je hebt alleen een joystick of 4 pijltjes nodig, plus springen en bukken (rennen gaat vanzelf). Stilstaan met alleen links of rechts draait rond; de camera draait lui mee als je opzij loopt en blijft rustig bij sprongen. Muis of rechterstick nemen de camera over. Extra: skid + springen = zijwaartse salto, stampen + springen = duik, springen meteen na een stamp = stampsprong.
 - **Toetsen:** pijltjes of WASD, spatie springen, shift of C bukken, Q/E camera draaien, slepen met de muis is
   rondkijken (de muis blijft dan vast staan), scrollen is zoomen, M muziek, Esc instellingen. Op een scherm: links
   slepen is lopen, rechts slepen is rondkijken, knoppen SPRING en BUK. Eerst laadt alles in (beat, eerste muziekstuk, applaus, lettertypes; de knop zegt dan "Laden…"), zodat het geluid meteen klopt. Op het startscherm (geel met roze spikkels) dansen Botto, Jantje Willie en Jaimy op een kale beat. Staat het geluid nog uit (de browser wacht op een klik), dan zet de eerste tik of toets de beat aan en start de volgende het spel; de Start-knop start altijd meteen.
@@ -18,6 +19,7 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
   zone en assen omdraaien (`leesPad`, bewaard in `localStorage`).
 - **Volledig scherm:** bij Start gaat de game meteen schermvullend; Esc of de schakelaar in de instellingen maakt hem weer klein.
 - **Instellingen (tandwiel, altijd rechtsboven in beeld):** muziek, geluidjes, volledig scherm, het verhaal, de uitleg en Stoppen (terug naar het startscherm).
+- **Elke poging anders:** val je, dan wordt alles boven het platform waar je terugkomt opnieuw gegenereerd (`herbouwBoven`).
 - **Pieken = promoties:** elke 35 m een groot eiland met Jantje Willie en Jaimy. Ze feliciteren Botto met zijn nieuwe functie
   (altijd iets met stagiair: junior stagiair, hoofdstagiair, CEO-stagiair, keizer der stagiairs …), juichen en klappen. Je voortgang wordt bewaard en je gaat daar verder; "Vanaf het begin" wist alle voortgang.
 
@@ -57,7 +59,7 @@ randjes pakken en omhoog klimmen.
   laserharp, robotstofzuiger, petrischaal, pianotrap, draaitafel, maatplatforms, tetris-blokken, flipperkast, arcadekast,
   kanon, reuzenrad, wolken, luchtballon en ufo-lift, plus ruim 50 losse objecten (`DINGEN`, botsing per onderdeel; kegels, bollen, taps toelopende vormen en keien botsen als hun echte gladde vorm (`profiel`: `profTop`, `profBodem`, `profRmax`), dus je loopt er schuin op en af: cassettebandje, boombox,
   tamagotchi, gelukskat, kopje koffie, sokken, badeend, pizza, lavalamp, vuurtoren …) in willekeurige kleuren en standen.
-  Elk gebied tussen twee pieken heeft een eigen volle merkkleur als lucht (`THEMAS`, huisstijl: koraal, blauw, bubblegum, zon, ink). Er zijn nooit tussenkleuren of halfdoorzichtige dingen: overgangen (lucht, zeebodem, nacht) worden in een pixelpatroon geditherd (`DITHER_GLSL`, `ditherMat`), golflijnen en zonstrepen slaan één voor één om. Wat tussen de camera en Botto hangt, wordt
+  Elk gebied tussen twee pieken heeft een eigen volle merkkleur als lucht (`THEMAS`, huisstijl: koraal, blauw, bubblegum, zon, ink). Er zijn nooit tussenkleuren of halfdoorzichtige dingen: overgangen (lucht, zeebodem, nacht) gaan met grote ronde stippen (halftoon, zoals het startscherm), half zichtbare dingen met een fijn pixelpatroon (`DITHER_GLSL`, `ditherMat`); is de lucht zwart, dan worden alle inktranden wit, golflijnen en zonstrepen slaan één voor één om. Wat tussen de camera en Botto hangt, wordt
   gestippeld getekend; zit de camera ergens in, dan verdwijnt het.
   Elke 35 m een piek-eiland (`piekEiland`) met Jantje Willie en Jaimy; de voortgang staat in `localStorage`.
 - **Zee:** één vlak met 40 lijnen rond de speler, dat als een plat plaatje met de camera meedraait; elke lijn is een
