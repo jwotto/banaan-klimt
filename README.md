@@ -26,7 +26,7 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
   rechterstick rondkijken, LB en RB camera draaien, Start instellingen. In de instellingen: hoe snel je rondkijkt, de dode
   zone en assen omdraaien (`leesPad`, bewaard in `localStorage`).
 - **Telefoons:** zonder MSAA, met maximaal 1,5x scherpte, en het plaatje van Botto en de dansers op halve snelheid bijgewerkt.
-- **Volledig scherm:** bij Start gaat de game meteen schermvullend; Esc of de schakelaar in de instellingen maakt hem weer klein.
+- **Volledig scherm:** bij Start gaat de game meteen schermvullend; het icoontje rechtsboven (naast het tandwiel), Esc of de schakelaar in de instellingen maakt hem weer klein. Op studiowotto.com/banaan staat de game in een kader; daar maakt de pagina hem schermvullend en verdwijnen header en footer.
 - **Instellingen (tandwiel, altijd rechtsboven in beeld):** compact: muziek, geluidjes, volledig scherm en Stoppen (terug naar het startscherm). De knoppen Controller en Info klappen de controller-instellingen of het verhaal en de uitleg open.
 - **Nieuwe wereld na game over:** ben je alle drie je levens kwijt, dan begin je vanaf je laatste piek in een opnieuw gegenereerde wereld. Een gewone val zet je terug op hetzelfde level.
 - **Pieken = promoties:** elke 35 m een groot eiland met Jantje Willie en Jaimy. Ze feliciteren Botto met zijn nieuwe functie

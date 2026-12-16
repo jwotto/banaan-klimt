@@ -19,7 +19,8 @@
   .hud > div { display:flex; align-items:center; gap:0.4rem; min-width:7rem; }
   .hud .mid { justify-content:center; font-size:1.62rem; min-width:0; }
   .instelVast { position:fixed; top:calc(env(safe-area-inset-top) + 12px); right:16px; z-index:7; pointer-events:auto; }
-  .tandwielplek { display:inline-block; width:2.6rem; }
+  .tandwielplek { display:inline-block; width:5.4rem; }
+  .volVast { position:fixed; top:calc(env(safe-area-inset-top) + 12px); right:calc(16px + 2.9rem); z-index:7; pointer-events:auto; }
   .hud .rechts { justify-content:flex-end; font-size:1.5rem; color:var(--zon); }
   .txt { text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
   .hart { width:1.7rem; height:1.55rem; }
@@ -62,7 +63,6 @@
   .klein { font-size:0.938rem; font-weight:500; margin:0 0 16px; }
   .verborgen { display:none !important; }
   .startscherm { overflow:hidden; }
-  .ingebed .startscherm { padding-bottom:4.6rem; }   /* in een pagina met knoppen rechtsonder (studiowotto.com/banaan): inhoud iets omhoog */
   /* laadscherm: zelfde geel met roze spikkels, een dikke laadbalk en grappige stappen */
   .laadscherm { z-index:8; background-color:var(--zon); background-image: radial-gradient(circle, var(--bubblegum) 0 22%, transparent 23%); background-size:3.4rem 3.4rem; transition:opacity .4s; }
   .laadscherm.klaar { opacity:0; pointer-events:none; }
@@ -145,6 +145,7 @@
   <div class="mid txt"><span id="hoogte">0 m</span></div>
   <div class="rechts txt"><svg style="width:1.4rem;height:1.8rem" viewBox="0 0 22 28"><path d="M11 1 L21 14 L11 27 L1 14 Z" fill="#fff069" stroke="#1a1a2e" stroke-width="2.5" stroke-linejoin="round"/></svg><span id="stenen">x0</span><span class="tandwielplek"></span></div>
 </div>
+<button id="volKnop" class="hudknop volVast" aria-label="Volledig scherm"><svg viewBox="0 0 24 24"><path id="volIcoon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fffefb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(1.5px 1.5px 0 #1a1a2e)"/></svg></button>
 <button id="instelKnop" class="hudknop instelVast" aria-label="Instellingen"><svg viewBox="0 0 24 24"><path d="M12 1.8 L14 4.3 L17.1 3.6 L17.8 6.7 L20.7 8 L19.6 11 L21.4 13.6 L18.8 15.4 L18.9 18.6 L15.7 18.9 L14 21.6 L12 19.4 L10 21.6 L8.3 18.9 L5.1 18.6 L5.2 15.4 L2.6 13.6 L4.4 11 L3.3 8 L6.2 6.7 L6.9 3.6 L10 4.3 Z" fill="#fffefb" stroke="#1a1a2e" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.8" r="3.4" fill="#0061e0" stroke="#1a1a2e" stroke-width="1.8"/></svg></button>
 <div id="melding" class="txt"></div>
 <div id="ballon"><b>Jantje en Jaimy</b><span id="ballonTekst"></span></div>
@@ -3990,6 +3991,12 @@ function volScherm(aan) {
   if (!aan && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 document.getElementById('setVol').addEventListener('change', e => volScherm(e.target.checked));
+let volNu = false;   // schermvullend? (in een pagina vertelt de pagina het ons)
+const volIcoon = () => document.getElementById('volIcoon').setAttribute('d', volNu ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+document.getElementById('volKnop').addEventListener('click', e => { e.stopPropagation(); volScherm(!volNu); e.currentTarget.blur(); });
+document.addEventListener('fullscreenchange', () => { if (window.parent === window) { volNu = !!document.fullscreenElement; volIcoon(); } });
+addEventListener('message', e => { if (e.data && typeof e.data.banaanVol === 'boolean') { volNu = e.data.banaanVol; volIcoon(); document.getElementById('setVol').checked = volNu; } });
+if (!kanVol && window.parent === window) document.getElementById('volKnop').classList.add('verborgen');   // iPhone: kan niet
 for (const [id, sleutel] of [['padGevoel', 'gevoel'], ['padDood', 'dood']]) {
   const el = document.getElementById(id); el.value = padInst[sleutel];
   el.addEventListener('input', () => { padInst[sleutel] = +el.value; bewaarPad(); });
