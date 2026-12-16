@@ -3972,7 +3972,7 @@ document.getElementById('instelKnop').addEventListener('click', e => { e.stopPro
 document.getElementById('instelKlaar').addEventListener('click', () => { const start = !speelt; toonInstel(false); klank('klik'); if (start && magStarten()) verder(); });
 // stoppen: terug naar het startscherm (je voortgang per piek blijft bewaard), en uit volledig scherm
 document.getElementById('instelStop').addEventListener('click', () => {
-  if (!speelt) { volScherm(false); location.href = 'https://studiowotto.com/'; return; }   // op het startscherm: Sluiten = terug naar studiowotto.com
+  if (!speelt) { volScherm(false); try { (window.top || window).location.href = 'https://studiowotto.com/'; } catch { location.href = 'https://studiowotto.com/'; } return; }   // op het startscherm: Sluiten = terug naar studiowotto.com
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   location.reload();
 });
@@ -3981,7 +3981,8 @@ const kanVol = !!(document.documentElement.requestFullscreen && document.fullscr
 if (!kanVol) document.getElementById('volRij').classList.add('verborgen');   // iPhone kan het niet
 function volScherm(aan) {
   if (!kanVol) return;
-  if (aan && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  let ouderVol = false; try { ouderVol = window.top !== window && !!window.top.document.fullscreenElement; } catch {}   // in een pagina die zelf al schermvullend is (studiowotto.com/banaan)
+  if (aan && !document.fullscreenElement && !ouderVol) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
   if (!aan && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 document.getElementById('setVol').addEventListener('change', e => volScherm(e.target.checked));
