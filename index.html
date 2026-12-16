@@ -3927,6 +3927,7 @@ function begin(hoogte, piekNr = 0) {
   harten();
   document.getElementById('start').classList.add('verborgen'); document.getElementById('einde').classList.add('verborgen');
   speelt = true; naarSpelMuziek(); geluidVanaf = tijd + 1;
+  try { if (window.parent !== window) window.parent.postMessage({ banaan: 'speelt' }, '*'); } catch {}   // de pagina eromheen (studiowotto.com/banaan) haalt dan zijn knoppen weg
   if (zuigt) { S.pos.y += 9; S.vel.y = -4; S.grond = null; S.salto = 0; salto(S.flip, 0.7); }   // na het lanceren: van boven het spel in vallen   // de eerste seconde stil: geen start- of valgeluidje
 }
 // meteen starten: elke toets of een klik ergens op het start- of eindscherm
