@@ -2718,6 +2718,9 @@ function tankInvoer(dt) {
     S.koers = Math.atan2(-S.kijk.x, -S.kijk.z);
     return uit.set(-Math.sin(S.koers), 0, -Math.cos(S.koers)).multiplyScalar(fwd);
   }
+  S.stuurt = Math.abs(tx) > 0.15; if (S.stuurt) cam.duw = 0;
+  if (S.stuurt && !S.draaide && S.grond && hor < 0.8 && !handmatig() && Math.abs(hoekVerschil(cam.yaw, S.koers)) < 0.9) S.koers = cam.yaw;
+  S.draaide = S.stuurt;
   // draaisnelheid: stilstaand vlot, lopend iets rustiger, rennend nog iets rustiger, in de lucht beperkt
   const snel = S.grond ? (hor < 0.6 ? 3.1 : 2.7 - 0.6 * klem(hor / REN, 0, 1)) : 2.0;
   const txC = analoog() ? Math.sign(tx) * Math.pow(Math.abs(tx), 1.8) : tx;   // joystick: precies richten bij een kleine uitslag
@@ -3269,7 +3272,7 @@ function update(dt) {
         S.landT = 0;
         if (g.genSnap && g !== cam.laatstePlat) {   // geland op een nieuw platform: eenmalig een klein duwtje richting het volgende
           cam.laatstePlat = g; const doel = routeDoel();
-          if (doel && !handmatig()) { const dx = doel.x - S.pos.x, dz = doel.z - S.pos.z; if (Math.hypot(dx, dz) > 2) { const v = hoekVerschil(Math.atan2(-dx, -dz), cam.yaw); if (Math.abs(v) < 1.6) cam.duw = klem(v, -0.6, 0.6) * 0.55; } }
+          if (doel && !handmatig()) { const dx = doel.x - S.pos.x, dz = doel.z - S.pos.z; if (Math.hypot(dx, dz) > 2) { const v = hoekVerschil(Math.atan2(-dx, -dz), cam.yaw); if (Math.abs(v) > 0.26 && Math.abs(v) < 1.6) cam.duw = klem(v, -0.5, 0.5) * 0.4; } }   // kijk je al ongeveer goed: niets doen
         }
         S.platt = klem(1 - S.valSnel * 0.022, 0.6, 0.85);
         if (S.stamp !== 'val') klank(g.soort === 'beweeg' || g.soort === 'brokkel' ? 'plaat' : g.soort === 'muur' ? 'speaker' : 'land', S.valSnel);
@@ -3778,13 +3781,13 @@ function volgCamera(dt) {
     // alleen net na een landing op een nieuw platform: even een stukje vooruitkijken naar het volgende
     const d = hoekVerschil(wilYaw, cam.yaw);
     const snel = !S.grond ? 1.6 : 3.2 + 2.6 * klem(hor / REN, 0, 1);
-    if (S.draaitStil && auto >= 1) cam.yaw = wilYaw;   // stilstaand rondkijken met links/rechts: de camera draait precies mee
+    if (S.draaitStil && auto >= 1) cam.yaw += d * Math.min(1, dt * 16);   // stilstaand rondkijken met links/rechts: de camera draait (vrijwel) precies mee
     else cam.yaw += d * Math.min(1, dt * snel * auto);
     cam.rust = 0;
     if (cam.hand > 2.5) cam.pitch += (0.42 - cam.pitch) * Math.min(1, dt * 0.8);
   }
-  if (cam.duw && auto >= 1) {   // het duwtje na een landing: rustig in ~0,8 s, daarna klaar (geen terugsturen)
-    const st = cam.duw * Math.min(1, dt * 3.5); cam.yaw += st; if (S.tankIn) S.koers += st; cam.duw -= st;
+  if (cam.duw && auto >= 1 && !S.stuurt) {   // het duwtje na een landing: rustig in ~1,5 s, daarna klaar; zelf sturen stopt het
+    const st = cam.duw * Math.min(1, dt * 2); cam.yaw += st; if (S.tankIn) S.koers += st; cam.duw -= st;
     if (Math.abs(cam.duw) < 0.003) cam.duw = 0;
   } else cam.duw = 0;
   // iets uitzoomen bij rennen en hoge sprongen
