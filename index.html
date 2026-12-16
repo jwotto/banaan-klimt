@@ -3972,7 +3972,7 @@ document.getElementById('instelKnop').addEventListener('click', e => { e.stopPro
 document.getElementById('instelKlaar').addEventListener('click', () => { const start = !speelt; toonInstel(false); klank('klik'); if (start && magStarten()) verder(); });
 // stoppen: terug naar het startscherm (je voortgang per piek blijft bewaard), en uit volledig scherm
 document.getElementById('instelStop').addEventListener('click', () => {
-  if (!speelt) { toonInstel(false); return; }
+  if (!speelt) { volScherm(false); location.href = 'https://studiowotto.com/'; return; }   // op het startscherm: Sluiten = terug naar studiowotto.com
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   location.reload();
 });
