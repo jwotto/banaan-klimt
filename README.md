@@ -14,7 +14,7 @@ de Dansende banaan ([muziekfles.nl](https://muziekfles.nl)).
   Links en rechts draaien Botto (ook stilstaand; met een joystick draait een kleine uitslag maar een klein beetje, zodat je precies richt), omhoog is vooruit (met een joystick: half duwen is langzaam lopen, helemaal duwen is meteen rennen), omlaag is rustig achteruit lopen (Botto blijft vooruit kijken; uit rennen eerst een
   skid, springen dan = zijwaartse salto). De camera hangt achter Botto en draait mee: strak bij stilstaand draaien, vlot
   bij lopen en rennen, rustiger in de lucht (`tankInvoer`). Sta je even stil zonder te sturen, dan kijkt de camera naar de
-  volgende platforms van de route en draait Botto daar rustig naartoe (`routeDoel`). Muis of rechterstick nemen het over: dan is links en rechts
+  volgende platforms van de route en draait Botto daar rustig naartoe (`routeDoel`). Land je op een nieuw platform, dan draait de camera eenmalig een klein stukje richting het volgende platform en stuurt daarna niet meer bij; ga je lopen vanuit stilstand, dan loopt Botto altijd recht het beeld in, en stilstaand rondkijken met links/rechts draait de camera precies mee. Muis of rechterstick nemen het over: dan is links en rechts
   zijwaarts lopen (zoals in een shooter) en draait de camera niet vanzelf, tot 3 seconden erna of tot R/LB (`vrijeInvoer`). Extra: stampen + springen = duik, springen meteen na een stamp = stampsprong.
 - **Echte 3D-botsing:** Botto heeft een onzichtbaar lichaam (capsule) dat botst met de echte vorm van objecten, donuts,
   hellingen en keien (de driehoeken van het plaatje zelf, zonder inktrand, met three-mesh-bvh: `botsVormen`). Je staat op

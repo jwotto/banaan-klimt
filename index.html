@@ -2710,6 +2710,9 @@ function tankInvoer(dt) {
   S.koers -= txC * snel * dt;
   // omlaag = rustig achteruit lopen (moonwalk): Botto blijft vooruit kijken, de camera blijft staan
   const vooruit = fwd >= 0 ? fwd : fwd * 0.6;
+  // vanuit stilstand gaan lopen: Botto loopt recht het beeld in (de camera hoeft niet eerst nog bij te draaien)
+  if (vooruit > 0.15 && !S.liep && S.grond && hor < 0.8 && !handmatig() && Math.abs(hoekVerschil(cam.yaw, S.koers)) < 0.9) S.koers = cam.yaw;
+  S.liep = vooruit > 0.15;
   S.achteruit = fwd < -0.15;
   const hv = uit.set(-Math.sin(S.koers), 0, -Math.cos(S.koers));
   if (S.achteruit && !S.hang && !S.achter) S.kijk.copy(hv);
@@ -3250,7 +3253,10 @@ function update(dt) {
       const g = S.grond;
       if (wasLucht) {
         S.landT = 0;
-        if (g.genSnap && g !== cam.laatstePlat) { cam.laatstePlat = g; cam.vooruit = 1.6; }
+        if (g.genSnap && g !== cam.laatstePlat) {   // geland op een nieuw platform: eenmalig een klein duwtje richting het volgende
+          cam.laatstePlat = g; const doel = routeDoel();
+          if (doel && !handmatig()) { const dx = doel.x - S.pos.x, dz = doel.z - S.pos.z; if (Math.hypot(dx, dz) > 2) { const v = hoekVerschil(Math.atan2(-dx, -dz), cam.yaw); if (Math.abs(v) < 1.6) cam.duw = klem(v, -0.6, 0.6) * 0.55; } }
+        }
         S.platt = klem(1 - S.valSnel * 0.022, 0.6, 0.85);
         if (S.stamp !== 'val') klank(g.soort === 'beweeg' || g.soort === 'brokkel' ? 'plaat' : g.soort === 'muur' ? 'speaker' : 'land', S.valSnel);
         stof(S.pos, 4 + Math.floor(S.valSnel / 2)); if (S.valSnel > 18) { schud = Math.max(schud, 0.15); }
@@ -3756,19 +3762,17 @@ function volgCamera(dt) {
     // achter Botto, maar een stukje gedraaid richting het volgende platform (als dat ongeveer voor je ligt)
     let wilYaw = S.koers;
     // alleen net na een landing op een nieuw platform: even een stukje vooruitkijken naar het volgende
-    // het vooruitkijken vloeit zacht in (en weer uit), en zolang het meedoet draait de camera rustiger
-    cam.vm = (cam.vm || 0) + ((cam.vooruit > 0 && S.grond && !S.draaitStil ? 1 : 0) - (cam.vm || 0)) * Math.min(1, dt * 1.3);
-    if (cam.vm > 0.01) {
-      const doelC = routeDoel();
-      if (doelC) { const dx = doelC.x - S.pos.x, dz = doelC.z - S.pos.z; if (Math.hypot(dx, dz) > 2) { const v = hoekVerschil(Math.atan2(-dx, -dz), S.koers); if (Math.abs(v) < 0.9) wilYaw += klem(v, -0.5, 0.5) * 0.4 * cam.vm; } }
-    }
     const d = hoekVerschil(wilYaw, cam.yaw);
-    const snel = (!S.grond ? 1.6 : S.draaitStil ? 9 : 3.2 + 2.6 * klem(hor / REN, 0, 1)) * (1 - 0.45 * cam.vm);
-    cam.yaw += d * Math.min(1, dt * snel * auto);
+    const snel = !S.grond ? 1.6 : 3.2 + 2.6 * klem(hor / REN, 0, 1);
+    if (S.draaitStil && auto >= 1) cam.yaw = wilYaw;   // stilstaand rondkijken met links/rechts: de camera draait precies mee
+    else cam.yaw += d * Math.min(1, dt * snel * auto);
     cam.rust = 0;
     if (cam.hand > 2.5) cam.pitch += (0.42 - cam.pitch) * Math.min(1, dt * 0.8);
   }
-  cam.vooruit = Math.max(0, (cam.vooruit || 0) - dt);
+  if (cam.duw && auto >= 1) {   // het duwtje na een landing: rustig in ~0,8 s, daarna klaar (geen terugsturen)
+    const st = cam.duw * Math.min(1, dt * 3.5); cam.yaw += st; if (S.tankIn) S.koers += st; cam.duw -= st;
+    if (Math.abs(cam.duw) < 0.003) cam.duw = 0;
+  } else cam.duw = 0;
   // iets uitzoomen bij rennen en hoge sprongen
   cam.zoom = (cam.zoom || 1) + ((1 + 0.14 * klem(hor / REN, 0, 1) + (S.grond ? 0 : 0.06)) - (cam.zoom || 1)) * Math.min(1, dt * 2);
   const ver = camera.aspect < 1 ? 1.3 : 1, gewenst = cam.dist * ver * cam.zoom;
