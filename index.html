@@ -3418,7 +3418,7 @@ function update(dt) {
   }
   if (S.maxY > 150 && !S.dood) {   // vallende stekelballen: pas vanaf 150 m, en niet te veel
     kegelTimer -= dt;
-    if (kegelTimer <= 0) {
+    if (kegelTimer <= 0 && !VIDEO) {   // in een filmpje geen vallende stekelballen (leiden af)
       kegelTimer = lerp(9, 4.5, klem((S.maxY - 150) / 150, 0, 1)) * rnd(0.8, 1.2);
       const m = new THREE.Mesh(kegelGeo, MAT), w = new THREE.Mesh(schaduwGeo, waarschuwMat);
       m.position.set(S.pos.x + rnd(-2.5, 2.5), focus.y + 15, S.pos.z + rnd(-1.2, 1.2)); w.renderOrder = 1;
