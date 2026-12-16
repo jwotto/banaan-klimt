@@ -3973,11 +3973,12 @@ function toonInstel(aan) {
 }
 document.getElementById('instelKnop').addEventListener('click', e => { e.stopPropagation(); maakAudio(); toonInstel(instEl.classList.contains('verborgen')); e.currentTarget.blur(); });
 document.getElementById('instelKlaar').addEventListener('click', () => { const start = !speelt; toonInstel(false); klank('klik'); if (start && magStarten()) verder(); });
-// stoppen: terug naar het startscherm (je voortgang per piek blijft bewaard), en uit volledig scherm
+// stoppen: naar de homepage van studiowotto.com, en uit volledig scherm
 document.getElementById('instelStop').addEventListener('click', () => {
   if (!speelt) { volScherm(false); try { (window.top || window).location.href = 'https://studiowotto.com/'; } catch { location.href = 'https://studiowotto.com/'; } return; }   // op het startscherm: Sluiten = terug naar studiowotto.com
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-  location.reload();
+  // stoppen = terug naar de homepage van Studio Wotto (je voortgang per piek blijft bewaard)
+  try { (window.top || window).location.href = 'https://studiowotto.com/'; } catch { location.href = 'https://studiowotto.com/'; }
 });
 // volledig scherm: gaat vanzelf aan bij Start, Esc (de browser) of de schakelaar zet hem uit
 const kanVol = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
