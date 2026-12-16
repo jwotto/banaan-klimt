@@ -1,0 +1,60 @@
+name: Game naar studiowotto.com
+
+# Bij elke push naar main gaat de game naar de website: de bestanden worden
+# gekopieerd naar werk/botto-werkt-zich-omhoog/spel/ in studio-wotto-website.
+# Die push start daar vanzelf de deploy naar Vimexx.
+#
+# Let op: wat je hier naar main pusht, staat dus een paar minuten later live.
+#
+# De toegang loopt via een deploy key die alleen in studio-wotto-website mag
+# schrijven. De geheime helft staat hier als secret WEBSITE_DEPLOY_KEY.
+
+on:
+  push:
+    branches: [main]
+    paths: ["index.html", "snd/**", ".github/workflows/naar-website.yml"]
+  workflow_dispatch:        # ook met de hand te starten via de Actions-tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: naar-website
+
+jobs:
+  kopieer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Game ophalen
+        uses: actions/checkout@v4
+        with:
+          path: game
+
+      - name: Website ophalen
+        uses: actions/checkout@v4
+        with:
+          repository: jwotto/studio-wotto-website
+          ssh-key: ${{ secrets.WEBSITE_DEPLOY_KEY }}
+          path: website
+
+      - name: Kopiëren en pushen
+        run: |
+          DOEL=website/werk/botto-werkt-zich-omhoog
+          # Staat de blog er niet meer, dan is hij verhuisd: stoppen in plaats van
+          # een losse map met alleen de game achterlaten.
+          test -f "$DOEL/index.html"
+          test -s game/index.html
+          rsync -a --delete --exclude='.*' --exclude='README.md' game/ "$DOEL/spel/"
+
+          VERSIE=$(git -C game rev-parse --short HEAD)
+          cd website
+          git add -A werk/botto-werkt-zich-omhoog/spel
+          if git diff --cached --quiet; then
+            echo "De game op de site is al gelijk."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "🍌 Game bijgewerkt vanuit banaan-klimt ($VERSIE)"
+          git pull --rebase
+          git push
