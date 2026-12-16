@@ -3780,9 +3780,11 @@ function volgCamera(dt) {
     let wilYaw = S.koers;
     // alleen net na een landing op een nieuw platform: even een stukje vooruitkijken naar het volgende
     const d = hoekVerschil(wilYaw, cam.yaw);
-    const snel = !S.grond ? 1.6 : 3.2 + 2.6 * klem(hor / REN, 0, 1);
-    if (S.draaitStil && auto >= 1) cam.yaw += d * Math.min(1, dt * 16);   // stilstaand rondkijken met links/rechts: de camera draait (vrijwel) precies mee
-    else cam.yaw += d * Math.min(1, dt * snel * auto);
+    // hoe strak de camera volgt: stilstaand draaien strak, lopen en rennen vlot, in de lucht rustig. De snelheid zelf
+    // loopt vloeiend op en af, zodat de overgang (bijv. van rennend draaien naar stilstaand draaien) niet schokt.
+    const wilSnel = !S.grond ? 1.6 : S.draaitStil ? 10 : 3.2 + 2.6 * klem(hor / REN, 0, 1);
+    cam.snelS = (cam.snelS ?? wilSnel) + (wilSnel - (cam.snelS ?? wilSnel)) * Math.min(1, dt * 3);
+    cam.yaw += d * Math.min(1, dt * cam.snelS * auto);
     cam.rust = 0;
     if (cam.hand > 2.5) cam.pitch += (0.42 - cam.pitch) * Math.min(1, dt * 0.8);
   }
