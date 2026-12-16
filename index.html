@@ -2625,8 +2625,10 @@ renderer.domElement.addEventListener('pointerdown', e => {
     return;
   }
   if (stick.id !== null) return;
-  Object.assign(stick, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
-  stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px'; stickKnop.style.transform = '';
+  // de joystick valt altijd helemaal binnen het scherm (ook in portret, aan de rand, en in een kader op de website)
+  const m = 64 + 14, ox = klem(e.clientX, m, Math.max(m, innerWidth - m)), oy = klem(e.clientY, m, Math.max(m, innerHeight - m));
+  Object.assign(stick, { id: e.pointerId, ox, oy, x: 0, y: 0 });
+  stickEl.style.left = ox + 'px'; stickEl.style.top = oy + 'px'; stickKnop.style.transform = '';
   stickEl.classList.remove('verborgen');
 });
 addEventListener('pointermove', e => {
