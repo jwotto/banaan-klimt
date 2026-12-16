@@ -2704,9 +2704,9 @@ function invoerRuw() {
   if (toets.has('ArrowDown') || toets.has('KeyS')) z += 1;
   return { x: x + stick.x, z: z + stick.y };
 }
-// Muis of rechterstick gebruikt (tot 3 s erna, of tot R/LB): die nemen het over. Links en rechts is dan zijwaarts lopen,
+// Muis of rechterstick gebruikt (tot 1 s erna, of tot R/LB): die nemen het over. Links en rechts is dan zijwaarts lopen,
 // vooruit en achteruit gaan ten opzichte van de camera, en de camera draait niet vanzelf mee.
-const HANDMATIG_S = 3;
+const HANDMATIG_S = 1;
 const handmatig = () => cam.hand < HANDMATIG_S && cam.terug === null;
 function vrijeInvoer() {
   const ruw = invoerRuw(); let x = klem(ruw.x, -1, 1), z = klem(ruw.z, -1, 1);
@@ -3779,7 +3779,8 @@ function volgCamera(dt) {
   cam.hand += dt;
   cam.pijl = (cam.pijl ?? 9) + dt;
   // muis, rechterstick of Q/E: geen automaat; 3 s na loslaten komt hij zacht terug
-  const auto = speelt ? klem((cam.hand - HANDMATIG_S) / 1.2, 0, 1) : 0;
+  // daarna komt de automaat zacht terug (rustig op gang, rustig op volle sterkte)
+  const autoU = speelt ? klem((cam.hand - HANDMATIG_S) / 1.4, 0, 1) : 0, auto = autoU * autoU * (3 - 2 * autoU);
   // terugzetten achter Botto (R, of LB op de controller): snel en vloeiend
   const yawVoor = cam.yaw;
   if (cam.terug !== null && cam.terug !== undefined) {
